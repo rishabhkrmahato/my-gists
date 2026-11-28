@@ -25,12 +25,14 @@
 | Entry | What it does | Platform |
 | :--- | :--- | :--- |
 | [**Best Quality `yt-dlp` Setup**](./guides/yt-dlp-windows.md) | Native highest-bitrate (`tbr`) video + non-DRC, original-language audio config via `winget` & `Deno` | Windows |
+| [**Retired Ideas Archive**](./guides/retired-ideas.md) | Graveyard of old monorepo scripts & the native Windows / FOSS one-liners that replaced them | Windows / CLI |
 
 ### Scripts & Configs
 
 | Entry | What it does | Platform |
 | :--- | :--- | :--- |
 | [**Bookmarks HTML → TXT & CSV**](./guides/bookmarks-to-txt-csv.md) ([script](./scripts/bookmarks-to-txt-csv.py)) | Zero-dependency Python converter preserving folders & dates, with Excel-safe UTF-8 CSV output | Windows / Python |
+| [**IMDb ID Clipboard Watcher**](./guides/imdb-id-clipboard.md) ([script](./scripts/imdb-id-clipboard.py)) | Zero-dependency Windows clipboard monitor that converts copied IMDb links straight into `tt`/`nm` IDs | Windows / Python |
 
 <!--
 ### Bookmarklets
