@@ -15,7 +15,7 @@ Requires Python 3 on Windows (no `pip install` needed—uses Windows' native cli
 Download [`scripts/imdb-id-clipboard.py`](../scripts/imdb-id-clipboard.py) or pull it in PowerShell:
 
 ```powershell
-Invoke-WebRequest -Uri "https://www.google.com/search?q=https://raw.githubusercontent.com/rishabhkrmahato/my-gists/refs/heads/main/scripts/imdb-id-clipboard.py" -OutFile "imdb-id-clipboard.py"
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/rishabhkrmahato/my-gists/refs/heads/main/scripts/imdb-id-clipboard.py" -OutFile "imdb-id-clipboard.py"
 ```
 
 Start watching:

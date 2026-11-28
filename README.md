@@ -5,10 +5,17 @@
 **Bite-sized guides, scripts, configs, and bookmarklets that actually work.**  
 *Zero bloat · Native tools · Copy, run, done.*
 
-![Entries](https://img.shields.io/badge/Entries-2-0F172A?style=for-the-badge)
+<!--
+#####################################################################
+#  REMINDER: UPDATE THE "Entries-X" BADGE RIGHT BELOW THIS COMMENT  #
+#####################################################################
+-->
+
+![Entries](https://img.shields.io/badge/Entries-4-0F172A?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Focus-Windows_%7C_Android_%7C_Web-2563EB?style=for-the-badge)
 ![Philosophy](https://img.shields.io/badge/Stack-FOSS_%26_Native-10B981?style=for-the-badge)
 
+<!-- ^^^ DID YOU BUMP "Entries-X" AT THE TOP OF THIS FILE? ^^^ -->
 </div>
 
 ---
