@@ -75,7 +75,7 @@ New-Item -ItemType Directory -Path "$env:APPDATA\yt-dlp" -Force | Out-Null
 
 2. **Test stream selection without downloading:**
    ```powershell
-   yt-dlp --simulate --no-playlist "[https://www.youtube.com/watch?v=dQw4w9WgXcQ](https://www.youtube.com/watch?v=dQw4w9WgXcQ)"
+   yt-dlp --simulate --no-playlist "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
    ```
    Cross-check the chosen format IDs against `yt-dlp -F --no-playlist "<URL>"` to confirm `-drc` and auto-dubbed tracks were skipped.
 
