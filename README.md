@@ -5,7 +5,7 @@
 **Bite-sized guides, scripts, configs, and bookmarklets that actually work.**  
 *Zero bloat · Native tools · Copy, run, done.*
 
-![Entries](https://img.shields.io/badge/Entries-1-0F172A?style=for-the-badge)
+![Entries](https://img.shields.io/badge/Entries-2-0F172A?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Focus-Windows_%7C_Android_%7C_Web-2563EB?style=for-the-badge)
 ![Philosophy](https://img.shields.io/badge/Stack-FOSS_%26_Native-10B981?style=for-the-badge)
 
@@ -26,16 +26,17 @@
 | :--- | :--- | :--- |
 | [**Best Quality `yt-dlp` Setup**](./guides/yt-dlp-windows.md) | Native highest-bitrate (`tbr`) video + non-DRC, original-language audio config via `winget` & `Deno` | Windows |
 
+### Scripts & Configs
+
+| Entry | What it does | Platform |
+| :--- | :--- | :--- |
+| [**Bookmarks HTML → TXT & CSV**](./guides/bookmarks-to-txt-csv.md) ([script](./scripts/bookmarks-to-txt-csv.py)) | Zero-dependency Python converter preserving folders & dates, with Excel-safe UTF-8 CSV output | Windows / Python |
+
 <!--
 ### Bookmarklets
 | Entry | What it does | Platform |
 | :--- | :--- | :--- |
 | [**Name**](./bookmarklets/file.md) | One-line pitch | Browser |
-
-### Scripts & Configs
-| Entry | What it does | Platform |
-| :--- | :--- | :--- |
-| [**Name**](./scripts/file.ps1) | One-line pitch | Windows |
 -->
 
 ---

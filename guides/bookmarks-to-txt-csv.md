@@ -1,4 +1,72 @@
-waiting for main .py push
-.
-.
-.
+[← Back to `my-gists` Index](../README.md)
+
+# Browser Bookmarks HTML to `.txt` & `.csv` on Windows
+
+A **zero-dependency** Python script that converts exported browser bookmarks (`bookmarks.html`) into a clean `.txt` list and an Excel-ready `.csv` spreadsheet—preserving **folder paths** and **date added**.
+
+Works with **Chrome, Edge, Firefox, Brave, Vivaldi, Opera, and Safari** (any Netscape Bookmark HTML export).
+
+> **Direct script file:** [`scripts/bookmarks-to-txt-csv.py`](../scripts/bookmarks-to-txt-csv.py)
+
+---
+
+## 1. Check Python on Windows
+
+Open **Windows Terminal** (or **PowerShell**) and check if Python 3 is installed:
+
+```powershell
+py --version
+```
+
+If Python is not installed yet:
+* **Fastest:** Run `python` in PowerShell to open the official Microsoft Store Python 3 installer, **or**
+* **Via `winget`:** Run `winget search --id Python.Python.3` and install the latest listed version (e.g., `winget install --id Python.Python.3.x -e`), then close and reopen your terminal.
+
+*(No `pip install` needed — the script uses Python's built-in standard library only.)*
+
+---
+
+## 2. Export Your Bookmarks as HTML
+
+* **Chrome / Edge / Brave:** Open Bookmarks Manager (`Ctrl+Shift+O`) → `⋮` / `...` menu → **Export bookmarks**.
+* **Firefox:** Open Library (`Ctrl+Shift+O`) → **Import and Backup** → **Export Bookmarks to HTML...**.
+
+---
+
+## 3. Download & Run the Script
+
+Download [`scripts/bookmarks-to-txt-csv.py`](../scripts/bookmarks-to-txt-csv.py) (click **Raw** → `Ctrl+S`), or pull it directly in PowerShell:
+
+```powershell
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/rishabhkrmahato/my-gists/refs/heads/main/scripts/bookmarks-to-txt-csv.py" -OutFile "bookmarks-to-txt-csv.py"
+```
+
+### Option A — Pass the file directly
+```powershell
+py bookmarks-to-txt-csv.py "C:\Users\<You>\Downloads\bookmarks.html"
+```
+
+### Option B — Interactive prompt (supports drag & drop)
+```powershell
+py bookmarks-to-txt-csv.py
+```
+When prompted, drag and drop your exported `.html` file straight into the terminal window and press **Enter**.
+
+---
+
+## 4. Output Files
+
+Both files are saved right next to your input `.html` file using the same base name:
+
+| Output | Format | Notes |
+| :--- | :--- | :--- |
+| `<name>.txt` | `[Folder / Subfolder] Title - <URL>` | One bookmark per line; easy to search with `Ctrl+F` or `Select-String`. |
+| `<name>.csv` | `Folder, Title, URL, Date Added` | Saved as `UTF-8-SIG` (with BOM) so Microsoft Excel opens Unicode & emojis without garbled characters. |
+
+---
+
+## 5. Troubleshooting
+
+* **`py` is not recognized:** Try `python bookmarks-to-txt-csv.py` instead, or reopen your terminal after installing Python.
+* **`PermissionError` when saving:** Close the existing `.csv` file in Excel before rerunning the script.
+* **Windows Store opens instead of Python:** Go to **Settings → Apps → Advanced app settings → App execution aliases** and disable the `python.exe` / `python3.exe` Microsoft Store aliases if you installed Python via `winget` or python.org.
