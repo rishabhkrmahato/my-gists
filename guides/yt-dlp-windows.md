@@ -1,0 +1,115 @@
+[← Back to `my-gists` Index](../README.md)
+
+# Best Quality `yt-dlp` on Windows (Highest Bitrate + Non-DRC Audio)
+
+A zero-script, native `yt-dlp` setup for Windows. Once configured, simply run `yt-dlp "URL"` and it automatically grabs the **original-language, highest-bitrate (`tbr`) video + highest-bitrate non-DRC audio** (skipping YouTube's "Stable Volume" `-drc` compressed tracks and AI auto-dubs) and merges them into `.mp4`.
+
+---
+
+## 1. Install `yt-dlp`, `FFmpeg`, and `Deno`
+
+Open **Windows Terminal** (or **PowerShell**) and pick **one** option:
+
+### Option A — Standard Windows via `winget` *(Recommended, no Python required)*
+*(Bundles `yt-dlp-ejs` and automatically pulls `FFmpeg` as a dependency; running the `Deno` line ensures it is present even if skipped.)*
+```powershell
+winget install --id yt-dlp.yt-dlp -e
+winget install --id DenoLand.Deno -e
+```
+
+### Option B — Python `pip` + `yt-dlp`'s Patched `FFmpeg`
+```powershell
+pip install -U "yt-dlp[default]"
+winget install --id yt-dlp.FFmpeg -e
+winget install --id DenoLand.Deno -e
+```
+
+> [!IMPORTANT]
+> **Close and reopen your terminal** after installing so Windows loads the updated `PATH`.
+
+> [!NOTE]
+> **Why Deno?** Modern `yt-dlp` uses `Deno` + `yt-dlp-ejs` to solve YouTube's JS challenges cleanly so full-quality 1080p/4K and high-bitrate streams aren't withheld.
+
+---
+
+## 2. Create the Permanent Config (`%APPDATA%\yt-dlp\config.txt`)
+
+Run this in PowerShell to create `C:\Users\<You>\AppData\Roaming\yt-dlp\config.txt`:
+
+```powershell
+New-Item -ItemType Directory -Path "$env:APPDATA\yt-dlp" -Force | Out-Null
+@'
+-f "bv+ba[format_id!*=-drc]/bv+ba/b"
+-S "lang,tbr"
+--merge-output-format mp4
+# Uncomment below to always save to Downloads instead of the current folder:
+# -P "~/Downloads"
+'@ | Set-Content -Path "$env:APPDATA\yt-dlp\config.txt" -Encoding UTF8
+```
+
+### What each flag does
+
+| Flag | Purpose |
+| :--- | :--- |
+| `-f "bv+ba[format_id!*=-drc]/bv+ba/b"` | Picks video-only (`bv`) + best audio excluding any `-drc` format ID (including multi-language variants like `251-drc-0`), with clean fallbacks if none exist. |
+| `-S "lang,tbr"` | Keeps the original audio language first (preventing AI auto-dubbed tracks from winning on bitrate), then sorts by highest total bitrate (`tbr`). |
+| `--merge-output-format mp4` | Merges streams into `.mp4` via `FFmpeg`. |
+| `# -P "~/Downloads"` | Optional. Uncomment to always save to your `Downloads` folder instead of the current directory. |
+
+*(Filename format `Video Title [VideoID].ext` is already `yt-dlp`'s built-in default, so no `-o` flag is needed.)*
+
+> [!TIP]
+> **Two quick tweaks if you need them:**
+> * **Missing audio in Windows Media Player / Photos / video editors?** Highest `tbr` on YouTube often selects **VP9/AV1 + Opus**. VLC, mpv, and browsers play Opus-in-MP4 fine, but stock Windows players often mute Opus inside `.mp4`. Change `mp4` to `mkv` in `config.txt` if you run into this.
+> * **Prefer highest resolution over raw bitrate?** Pure `tbr` can occasionally pick a higher-bitrate 1080p stream over a more efficient 1440p/4K AV1 stream. Change `-S "lang,tbr"` to `-S "lang,res,tbr"` to prioritize resolution first.
+
+---
+
+## 3. Verify It Works
+
+1. **Confirm `config.txt` and `Deno` are detected:**
+   ```powershell
+   yt-dlp --verbose
+   ```
+   Check the top lines for `[debug] User config "...\yt-dlp\config.txt"` and `[debug] JS runtimes: deno-...` *(ignore the expected `ERROR: You must provide at least one URL.` at the end)*.
+
+2. **Test stream selection without downloading:**
+   ```powershell
+   yt-dlp --simulate --no-playlist "[https://www.youtube.com/watch?v=dQw4w9WgXcQ](https://www.youtube.com/watch?v=dQw4w9WgXcQ)"
+   ```
+   Cross-check the chosen format IDs against `yt-dlp -F --no-playlist "<URL>"` to confirm `-drc` and auto-dubbed tracks were skipped.
+
+---
+
+## 4. Daily Usage & Updates
+
+* **Download a video or playlist:** `yt-dlp "URL"`
+* **Download only the current video from a `&list=` link:** `yt-dlp --no-playlist "URL"`
+* **Temporarily bypass `config.txt`:** `yt-dlp --ignore-config "URL"`
+* **Update via `winget`:**
+  ```powershell
+  winget upgrade --id yt-dlp.yt-dlp -e
+  winget upgrade --id DenoLand.Deno -e
+  ```
+* **Update via `pip`:**
+  ```powershell
+  pip install -U "yt-dlp[default]"
+  winget upgrade --id yt-dlp.FFmpeg -e
+  winget upgrade --id DenoLand.Deno -e
+  ```
+
+---
+
+## 5. Troubleshooting (Cluttered PC / Existing Installs)
+
+If `yt-dlp --verbose` shows an outdated version, missing `deno`, or ignores `config.txt`:
+
+1. **Check for duplicate binaries hijacking `PATH`:**
+   ```powershell
+   where.exe yt-dlp ffmpeg deno
+   ```
+   Windows runs the **first** path listed for each command. If an old copy (from `pip`, Scoop, Chocolatey, or a manual folder) appears above WinGet's link, uninstall or delete the older copy.
+2. **Check for conflicting config files:**
+   Inspect the top of `yt-dlp --verbose` for any unexpected `Portable config`, `Home config`, or older `User config` (such as `yt-dlp.conf` or an extensionless `%APPDATA%\yt-dlp\config`) and remove it.
+3. **`winget` not recognized on Windows 10?**
+   Install or update **App Installer** from the Microsoft Store, reopen your terminal, and rerun Step 1.
