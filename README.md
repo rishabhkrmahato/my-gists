@@ -11,7 +11,7 @@
 #####################################################################
 -->
 
-![Entries](https://img.shields.io/badge/Entries-4-0F172A?style=for-the-badge)
+![Entries](https://img.shields.io/badge/Entries-5-0F172A?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Focus-Windows_%7C_Android_%7C_Web-2563EB?style=for-the-badge)
 ![Philosophy](https://img.shields.io/badge/Stack-FOSS_%26_Native-10B981?style=for-the-badge)
 
@@ -32,6 +32,7 @@
 | Entry | What it does | Platform |
 | :--- | :--- | :--- |
 | [**Best Quality `yt-dlp` Setup**](./guides/yt-dlp-windows.md) | Native highest-bitrate (`tbr`) video + non-DRC, original-language audio config via `winget` & `Deno` | Windows |
+| [**Fix WhatsApp Media Dates on Android**](./guides/whatsapp-media-date-fix.md) | Restore EXIF & `Date Modified` timestamps in place via Termux + `ExifTool` & `Perl` (Personal & Business) | Android / Termux |
 | [**Retired Ideas Archive**](./guides/retired-ideas.md) | Graveyard of old monorepo scripts & the native Windows / FOSS one-liners that replaced them | Windows / CLI |
 
 ### Scripts & Configs
