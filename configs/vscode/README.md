@@ -1,4 +1,4 @@
-[← Back to my-gists Index](../../README.md)
+[← Back to `my-gists` Index](../../README.md)
 
 # VS Code AMOLED Zero-AI Setup
 
@@ -6,16 +6,29 @@ Pure-black (`#000000`) AMOLED customization on top of **GitHub Dark Default** + 
 
 ---
 
-## Target Path (Windows)
+## Prerequisites
 
-- `settings.json` → `%APPDATA%\Code\User\settings.json`
+- Install **`Cascadia Code`** and **`CaskaydiaCove NF`** (from [Nerd Fonts Releases](https://github.com/ryanoasis/nerd-fonts/releases)) so editor ligatures and terminal glyphs render cleanly.
 
 ---
 
-## Install Extensions
+## 1. Install Extensions
 
-Run in PowerShell from `configs/vscode/`:
+Install extensions **first** so the theme, icon pack, and formatters exist before loading `settings.json`. Run in PowerShell from `configs/vscode/`:
 
 ```powershell
 Get-Content extensions.txt | ForEach-Object { code --install-extension $_ }
 ```
+
+---
+
+## 2. Copy `settings.json`
+
+Copy `settings.json` to:
+
+- `%APPDATA%\Code\User\settings.json`
+
+> [!NOTE]
+> **Heads-Up (Opinionated Defaults):**
+> * `settings.json` enables `"explorer.confirmDelete": false` and `"git.confirmSync": false` for fast keyboard-first workflows.
+> * `extensions.txt` includes language extensions like Kotlin and Python—feel free to trim any lines you don't need before running Step 1.

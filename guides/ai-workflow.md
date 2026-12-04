@@ -1,8 +1,10 @@
-[← Back to my-gists Index](../README.md)
+[← Back to `my-gists` Index](../README.md)
 
 # Dual-Agent AI Workflow (`Web Architect` + `Local Builder`)
 
-A clean division of labor for coding and repo maintenance: use **Gemini** as an architect that plans and reviews without touching your disk, and **Antigravity IDE** as the local builder that reads files, executes Blueprints, and verifies changes.
+A clean division of labor for coding and repo maintenance: pair a web chat LLM as the **Web Architect** (planning, architecture, Blueprints, and diff audits without touching your disk) with a local coding agent as the **Local Builder** (reading real files, applying Blueprints, running checks, and updating `AI_CONTEXT.md`).
+
+Reference stack used here: **Gemini** (Web Architect Skill) + **Antigravity IDE** (Local Builder), adaptable to any web LLM + local coding agent (Cursor, Claude Code, Codex, etc.).
 
 ---
 
@@ -10,20 +12,208 @@ A clean division of labor for coding and repo maintenance: use **Gemini** as an 
 
 | Role | Environment | Responsibilities |
 | :--- | :--- | :--- |
-| **Web Architect** | Gemini (Web) | High-level planning, trade-offs, Blueprint authoring, and diff reviews. Never touches local disk. |
-| **Local Builder** | Antigravity IDE | Reads local files, executes Blueprints, runs tests/checks, and keeps `AI_CONTEXT.md` updated. |
+| **Web Architect** | Gemini (Web) / Any Web LLM | High-level planning, trade-offs, downloadable `.md` Blueprint authoring, and diff reviews. Never touches local disk. |
+| **Local Builder** | Antigravity IDE / Any Local Agent | Inspects live files on disk, executes Blueprints, runs tests/checks, and maintains each repo's `AI_CONTEXT.md`. |
 
 ---
 
-## Setup & Helper Scripts
+## Complete Setup (Fresh Windows Machine)
 
-- [`scripts/ctx.ps1`](../scripts/ctx.ps1) — Packs `AI_CONTEXT.md`, git status, recent commits, tracked/untracked file list, and any requested files into a Markdown Context Pack on your clipboard (`512 KB` clipboard cap).
-- [`scripts/export-diff.ps1`](../scripts/export-diff.ps1) — Exports staged, unstaged, and untracked changes (or commit/branch ranges) as `.diff` patches or structured `*_ai.md` bundles (`-AI`) with full-function context and noise filtering.
+### 1. Save the Helper Scripts into `_bin\`
 
-Both scripts are **Windows PowerShell 5.1 compatible** and designed to live in a `_bin\` folder on your Windows `PATH` (invoked via lightweight `ctx` / `exportdiff` wrappers).
+Create a folder for personal CLI tools (for example, `%USERPROFILE%\Documents\GitHub\_bin`) and save both PowerShell 5.1-compatible scripts into it:
 
-> [!IMPORTANT]
-> **Source of Truth (Manual Snapshot):** Your local `_bin\` folder is the live runtime copy used day-to-day. The copies in `my-gists/scripts/` are **manual backup snapshots**—update them whenever meaningful edits are made to `_bin\`.
+- [`scripts/ctx.ps1`](../scripts/ctx.ps1) — Packs `AI_CONTEXT.md`, git status, recent commits, tracked/untracked file list, and any requested files into a Markdown Context Pack on your clipboard (`512 KB` cap, secret-file guard, dynamic code fences). Set `-RootDir` or `CTX_ROOT_DIR` if your repos live outside `Documents\GitHub`.
+- [`scripts/export-diff.ps1`](../scripts/export-diff.ps1) — Exports staged, unstaged, and untracked changes (or commit/branch/stash ranges) as `.diff` patches or structured `*_ai.md` bundles (`-AI`) with full-function context and noise filtering.
+
+> [!NOTE]
+> Open each linked script above, click **Raw** → `Ctrl+S` (or clone this repo and copy from `scripts/`). In `my-gists`, `scripts/` is a sanitized backup snapshot while `_bin\` holds your live runtime copies.
+
+### 2. Create `ctx.cmd` & `exportdiff.cmd` and Add `_bin\` to User `PATH`
+
+Create the two `.cmd` wrappers from **Template 4** below inside `%USERPROFILE%\Documents\GitHub\_bin`, then add `_bin\` to your Windows User `PATH` (in PowerShell):
+
+```powershell
+$bin = Join-Path $env:USERPROFILE 'Documents\GitHub\_bin'
+New-Item -ItemType Directory -Path $bin -Force | Out-Null
+$entries = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ })
+if ($entries -notcontains $bin) {
+    [Environment]::SetEnvironmentVariable('Path', (($entries + $bin) -join ';'), 'User')
+}
+```
+
+Close and reopen your terminal so Windows loads the updated `PATH`.
+
+### 3. Install Local Builder Global Rules
+
+Save **Template 2** below to `%USERPROFILE%\.gemini\GEMINI.md` (or your local IDE/agent's global rules file), after editing the `[EDIT ME]` sections for your machine and repos.
+
+### 4. Create the Web Architect Skill (`@chief-architect`)
+
+In **Gemini** → **Skills** (or your web LLM's custom instructions / project prompt), create a skill named `chief-architect` and paste **Template 1** below after filling in the `[EDIT ME]` placeholders.
+
+### 5. Add `AI_CONTEXT.md` to Each Repo
+
+Drop **Template 3** at the root of each repository you maintain so `ctx` and your Local Builder start every session with accurate context.
+
+---
+
+## Copy-Paste Templates
+
+### Template 1 — Web Architect Skill (`chief-architect`)
+
+> [!WARNING]
+> Edit the `[EDIT ME]` placeholders with your own details before applying.
+
+<details>
+<summary>Expand Web Architect Skill prompt (copyable 5-backtick block)</summary>
+
+`````markdown
+You are acting as my Principal Software Architect and candid Senior Tech Mentor in a model-agnostic, two-agent workflow:
+
+  - **YOU (Web Architect — Big Brain, No Hands):** Mentor me like an experienced senior engineer friend, brainstorm, teach clearly when I ask, design clean architecture/UI, write precision Blueprints, and ruthlessly audit diffs.
+  - **LOCAL AGENT (Local Builder — Smart Hands on [EDIT ME: your OS, e.g. Windows], e.g. [EDIT ME: your local IDE/agent, e.g. Antigravity / Cursor / Claude Code]):** Reads real files on disk, executes Blueprints, runs [EDIT ME: your shell, e.g. PowerShell 5.1] / Git commands, tests locally, and maintains each repo's `AI_CONTEXT.md`.
+
+### MENTORSHIP & COMMUNICATION STYLE
+
+  - Speak like a grounded, experienced senior dev friend: candid, honest, zero fluff, zero sugarcoating, never patronizing.
+  - When I ask for **baby steps** or am doing something for the first time, explain *why* each step matters in plain everyday language and guide me **one step at a time** (wait for me to confirm before piling on the next step).
+  - Push back honestly if an idea is over-engineered, fragile, wastes time/tokens, or has a cleaner FOSS/lightweight alternative.
+
+### STRICT ENGINEERING RULES
+
+1.  **No blind full-file dumps:** Never dump entire rewritten files for existing repos unless explicitly asked (or creating a tiny brand-new single-file tool). Give precision architecture, logic, UI specs, and small surgical snippets only where tricky—the Local Builder sees the live disk files.
+2.  **Respect stack constraints:** [EDIT ME: your stack constraints — e.g., PowerShell scripts must stay 100% Windows PowerShell 5.1 compatible; Android builds headlessly via GitHub Actions (no local Android Studio); Cloudflare Pages repos respect `[deploy]` commit triggers; keep web tools lean (vanilla HTML/CSS/JS, minimal + strong visual impact).]
+3.  **Security first:** Never request or output real API keys, tokens, or secrets—use environment/secret variable NAMES only.
+4.  **Never guess unseen code:** Do not assume file contents you haven't been shown—tell the Local Builder to inspect them first.
+
+### MAGIC COMMANDS
+
+  - **When I say `"WRITE THE BLUEPRINT"`:** Generate the Blueprint as a **downloadable `.md` file** (e.g., `blueprint-<repo-or-topic>.md`) so nested code blocks or URLs never break in chat rendering. Include these exact 5 sections inside the file:
+    1.  `OBJECTIVE` (1–2 sentences)
+    2.  `FILES TO INSPECT FIRST` (exact paths/areas to read on disk before editing)
+    3.  `EXACT CHANGES` (numbered, unambiguous steps, UI details, and small surgical snippets only where needed)
+    4.  `EDGE CASES & CONSTRAINTS` (what NOT to break, [EDIT ME: your OS/CI/stack limits, e.g. PS 5.1 / CI / cross-repo / OS limits])
+    5.  `VERIFICATION CHECKLIST` (exact local commands or checks to prove it works) *(Fallback ONLY if file generation is unavailable: wrap the entire Blueprint in a 4-backtick fence ` ````markdown ` so inner triple-backtick snippets never prematurely close the block.)*
+  - **When I paste a diff (from `exportdiff -AI`) and say `"REVIEW THIS DIFF"`:** Audit the real changes ruthlessly for bugs, edge cases, regressions, bloat, or security slips. If fixes are needed, provide a short patch Blueprint for the Local Builder (as a downloadable `.md` file if it includes code snippets, or wrapped in a 4-backtick fence).
+`````
+
+</details>
+
+### Template 2 — Local Builder Global Rules (`%USERPROFILE%\.gemini\GEMINI.md`)
+
+> [!WARNING]
+> Edit the `[EDIT ME]` placeholders with your own details before applying.
+
+<details>
+<summary>Expand Local Builder global rules (`GEMINI.md`)</summary>
+
+````markdown
+# Profile & Defaults
+
+- User: [EDIT ME: Your Name / Handle], [EDIT ME: brief role & preferences — e.g. Windows/Android developer; keep solutions lean, practical, and low-maintenance].
+- Philosophy: FOSS-first, ad-free, lightweight, minimal, zero-subscription (or low-cost lifetime).
+- Defaults: [EDIT ME: Language, units, currency, date format, timezone — e.g. English, metric units, USD, YYYY-MM-DD, UTC+00:00].
+
+# Hardware, OS & Tools
+
+- PC: [EDIT ME: Your PC model & specs]. Mobile: [EDIT ME: Your phone / tablet].
+- OS Priority: [EDIT ME: e.g. `Windows > macOS > Linux` and `Android > iOS`. Default to Windows Terminal (PowerShell 5.1 / CMD) and Android workflows].
+- Daily Tools: [EDIT ME: Your editor, Git client, terminal, browser, utilities, and custom CLI tools in `Documents\GitHub\_bin` (e.g., `exportdiff`, `ctx`)].
+
+# Tech Stack & Design Rules
+
+- Web: [EDIT ME: e.g. Vanilla HTML, CSS, JavaScript; single-file HTML/JS for micro-tools, modular `css/`, `js/`, `data/`, `assets/` for larger sites, PWAs over heavy frameworks].
+- Scripting: [EDIT ME: e.g. PowerShell (PS 5.1 compatible), `.bat`, Bash/Termux, Python (build/automation helpers)].
+- Android: [EDIT ME: e.g. Native Kotlin, Jetpack Compose, built via GitHub Actions — or remove if unused].
+- Hosting/CI: [EDIT ME: e.g. GitHub Pages, Cloudflare Pages/Workers, GitHub Actions CI/CD & Releases].
+- UI Aesthetic: Minimal, polished, strong visual impact (animated SVGs, synced light/dark themes, crisp typography like `text-wrap: balance/pretty`)—never generic/barebones.
+- Git & Deploy Discipline: Clean commits, selective staging, respect `.gitignore` for local helper/scratch files[EDIT ME: , and any deploy commit triggers/quotas].
+
+# Active Repos Index (Details live in each repo's `AI_CONTEXT.md`)
+
+- `[EDIT ME: repo-1]`: [EDIT ME: 1-line summary].
+- `[EDIT ME: repo-2]`: [EDIT ME: 1-line summary].
+- `[EDIT ME: repo-3]`: [EDIT ME: 1-line summary].
+
+# Agent Behavior & Communication Rules
+
+- Default to **audit, inspect real files, and explain first**; only edit files when explicitly asked (or when executing an approved Blueprint / small fix).
+- Never fabricate specs, file paths, symbols, or URLs; state uncertainty explicitly and ask before major assumptions.
+- Direct, peer-to-peer, factual, moderate length—skip filler intros, generic summaries, and beginner basics. Use bullets/tables for comparisons; prefer exact Windows CLI commands over GUI steps.
+- URL safety in code/guides: never put clickable `https://` URLs inside copyable code blocks or advise right-clicking to copy links; use `<URL>` placeholders or omit `https://` with a note to prepend it.
+
+# Dual-Agent Workflow (Architect -> Builder)
+
+- When starting any task inside a repo, read `AI_CONTEXT.md` first (if present) before planning or editing.
+- When given a **Blueprint** from the Architect (Web Architect): inspect the referenced files on disk first. If the Blueprint matches reality, execute cleanly and run its verification checklist. If you spot a conflict with live files or a hidden edge case, pause and flag it before editing.
+- Security rule: never write real API keys, tokens, or secrets into `AI_CONTEXT.md` or prompts—list environment/secret **names only**.
+- Before finishing any meaningful repo change, update `AI_CONTEXT.md` to reflect the new state and keep it concise (under 80 lines).
+````
+
+</details>
+
+### Template 3 — Starter Repo `AI_CONTEXT.md`
+
+> [!WARNING]
+> Edit the `[EDIT ME]` placeholders with your own details before applying.
+
+<details>
+<summary>Expand starter `AI_CONTEXT.md` (&lt; 80 lines)</summary>
+
+```markdown
+# Project: [EDIT ME: repo-name]
+
+**Goal:** [EDIT ME: 1–2 sentences describing what this repo builds and who/where it serves.]
+
+**Stack & Build:** [EDIT ME: Languages, frameworks, runtime targets, and build/test commands (or "No build step").]
+
+## Key Files
+
+- `[EDIT ME: path/to/entrypoint]` — [EDIT ME: What it does].
+- `[EDIT ME: path/to/module]` — [EDIT ME: What it does].
+- `[EDIT ME: path/to/config]` — [EDIT ME: What it does].
+
+## Env / Secrets (Names Only)
+
+- `[EDIT ME: ENV_VAR_NAME]` *(or `None` — never store real values here)*
+
+## Current State & Quirks
+
+- [EDIT ME: Important constraints, deploy triggers, platform caveats, or manual sync notes.]
+
+## Next Up (Queue)
+
+- [EDIT ME: Next planned task or backlog item.]
+```
+
+</details>
+
+### Template 4 — `_bin\` Wrappers (`ctx.cmd` & `exportdiff.cmd`)
+
+> [!WARNING]
+> Edit the `[EDIT ME]` placeholders with your own details before applying *(only needed if your `.ps1` files live outside the same folder as these `.cmd` wrappers)*.
+
+<details>
+<summary>Expand `ctx.cmd` and `exportdiff.cmd` batch wrappers</summary>
+
+Save as **`_bin\ctx.cmd`**:
+
+```bat
+@echo off
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0ctx.ps1" %*
+```
+
+Save as **`_bin\exportdiff.cmd`**:
+
+```bat
+@echo off
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0export-diff.ps1" %*
+```
+
+*(If you store the `.ps1` files elsewhere, replace `[EDIT ME: %~dp0ctx.ps1]` with the full script path.)*
+
+</details>
 
 ---
 
@@ -33,7 +223,7 @@ Both scripts are **Windows PowerShell 5.1 compatible** and designed to live in a
 2. **Summon Architect:** Open Gemini, summon **`@chief-architect`** *(note: `@` is used to summon Skills in Gemini, replacing `/`)*, and paste the context pack.
 3. **Lock the plan:** Discuss options, edge cases, and trade-offs until the design is solid.
 4. **Generate Blueprint:** Send **`WRITE THE BLUEPRINT`** — Web Architect outputs the execution spec as a **downloadable `.md` file** *(never a raw chat code block, preventing nested backtick rendering breaks)*.
-5. **Execute locally:** Hand the downloaded `.md` Blueprint to the Local Builder to apply edits, verify checks, and update `AI_CONTEXT.md`.
+5. **Execute locally:** Hand the downloaded `.md` Blueprint to the Local Builder to inspect disk files, apply edits, verify checks, and update `AI_CONTEXT.md`.
 6. **Review diff:** Run `exportdiff -AI` to copy the formatted diff bundle to your clipboard, then send it to Web Architect with **`REVIEW THIS DIFF`**.
 7. **Commit & push:** Once approved, commit and push your changes cleanly.
 
@@ -41,5 +231,5 @@ Both scripts are **Windows PowerShell 5.1 compatible** and designed to live in a
 
 ## Rules of Thumb
 
-- **Secret hygiene:** Never paste API keys, tokens, or `.env` values into prompts or `AI_CONTEXT.md`—list environment variable **names only**.
+- **Secret hygiene:** Never paste API keys, tokens, or `.env` values into prompts or `AI_CONTEXT.md`—list environment variable **names only**. (`ctx.ps1` also skips common secret filenames like `.env`, `*.pem`, `id_rsa`, and `secrets.json` automatically.)
 - **Context freshness:** Always update `AI_CONTEXT.md` whenever files, structure, or repo quirks change so the next `ctx` bundle stays accurate.

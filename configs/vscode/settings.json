@@ -7,7 +7,7 @@
   "workbench.enableExperiments": false,
   "update.showReleaseNotes": false,
 
-  // === THEME, ICONS & ANTIGRAVITY AMOLED LOOK ===
+  // === THEME, ICONS & AMOLED LOOK ===
   "workbench.colorTheme": "GitHub Dark Default",
   "workbench.iconTheme": "symbols",
   "workbench.colorCustomizations": {

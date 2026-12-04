@@ -90,13 +90,15 @@ class BookmarkParser(HTMLParser):
 
 
 def format_timestamp(raw: str) -> str:
-    """Convert Unix seconds (or milliseconds) timestamp to YYYY-MM-DD (UTC)."""
+    """Convert Unix seconds, milliseconds, or microseconds timestamp to YYYY-MM-DD (UTC)."""
     raw = raw.strip()
     if not raw.isdigit():
         return ""
     ts = int(raw)
-    if ts > 10**12:
-        ts //= 1000
+    if ts > 10**15:
+        ts //= 1_000_000
+    elif ts > 10**12:
+        ts //= 1_000
     try:
         return datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d")
     except (OSError, OverflowError, ValueError):
@@ -170,7 +172,7 @@ def main() -> int:
     print("Browser Bookmarks HTML -> TXT & CSV Converter\n")
 
     if len(sys.argv) > 1:
-        raw_path = sys.argv[1]
+        raw_path = " ".join(sys.argv[1:])
     else:
         try:
             raw_path = input("Path to bookmarks HTML (or drag & drop file here): ")

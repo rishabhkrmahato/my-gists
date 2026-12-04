@@ -53,9 +53,9 @@ kernel32.GlobalUnlock.restype = wintypes.BOOL
 kernel32.GlobalFree.argtypes = [wintypes.HGLOBAL]
 kernel32.GlobalFree.restype = wintypes.HGLOBAL
 
-# Matches imdb.com, www.imdb.com, m.imdb.com (title or name pages, with or without trailing slash)
+# Matches imdb.com, www.imdb.com, m.imdb.com with optional locale prefix (title or name URLs only)
 IMDB_PATTERN = re.compile(
-    r"(?:^|[\s/])(?:(?:www|m)\.)?imdb\.com/(?:title|name)/((?:tt|nm)\d+)(?!\d)",
+    r"^(?:https?://)?(?:(?:www|m)\.)?imdb\.com/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:title|name)/((?:tt|nm)\d+)(?!\d)(?:[/?#]\S*)?$",
     re.IGNORECASE,
 )
 
@@ -118,7 +118,8 @@ def set_clipboard_text(text: str) -> bool:
 
 
 def extract_imdb_id(text: str) -> str | None:
-    match = IMDB_PATTERN.search(text)
+    stripped = text.strip()
+    match = IMDB_PATTERN.match(stripped)
     return match.group(1).lower() if match else None
 
 

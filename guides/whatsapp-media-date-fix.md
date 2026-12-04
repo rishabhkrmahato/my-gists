@@ -167,6 +167,8 @@ find "$BASE" -type f \( -iname "AUD-20*-WA*" -o -iname "PTT-20*-WA*" -o -iname "
 
 ## 6. Optional — Non-WhatsApp-Named Files in `WhatsApp Documents`
 
+*(Swap `WhatsApp Documents` to `WhatsApp Business Documents` if `ls "$BASE"` showed that naming.)*
+
 Photos and videos sent via WhatsApp's **Document** option keep their original filenames (such as `20240814_173753.jpg`, `IMG20220604134618.jpg`, `IMG_20180406_160542.jpg`, or `PXL_...`) and usually retain original EXIF metadata too.
 
 **1. List all remaining non-`DOC-` files in `WhatsApp Documents`:**
@@ -179,7 +181,7 @@ find "$BASE/WhatsApp Documents" -type f ! -name ".nomedia" ! -iname "DOC-20*-WA*
 exiftool -r -overwrite_original_in_place -ext jpg -ext jpeg -ext png -ext heic -ext mp4 -ext mov -if '$filename !~ /^DOC-20\d{6}-WA/i and $filename =~ /20\d{6}/' '-AllDates<Filename' '-FileModifyDate<Filename' "$BASE/WhatsApp Documents"
 ```
 
-*(Prefer restoring strictly from intact internal EXIF `DateTimeOriginal` without rewriting image data? Run `exiftool -r -ext jpg -ext jpeg -ext heic '-FileModifyDate<DateTimeOriginal' "$BASE/WhatsApp Documents"` first, then run the filename command above for any leftovers.)*
+*(Prefer restoring strictly from intact internal EXIF `DateTimeOriginal` without rewriting image data? Run `exiftool -r -ext jpg -ext jpeg -ext heic '-FileModifyDate<DateTimeOriginal' "$BASE/WhatsApp Documents"` first, then run the filename command above for any leftovers—this is recommended if any camera files have non-timestamp trailing numbers.)*
 
 **3. Optional — Original-name PDFs (e.g., `Invoice.pdf`):**  
 These have no WhatsApp receive date in the filename. If you want PDFs to fall back to the date each **PDF itself was originally created** *(creation date ≠ WhatsApp receive date)*, update only `FileModifyDate` without rewriting the PDFs:

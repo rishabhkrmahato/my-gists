@@ -47,7 +47,7 @@ New-Item -ItemType Directory -Path "$env:APPDATA\yt-dlp" -Force | Out-Null
 --merge-output-format mp4
 # Uncomment below to always save to Downloads instead of the current folder:
 # -P "~/Downloads"
-'@ | Set-Content -Path "$env:APPDATA\yt-dlp\config.txt" -Encoding UTF8
+'@ | Set-Content -Path "$env:APPDATA\yt-dlp\config.txt" -Encoding Ascii
 ```
 
 ### What each flag does

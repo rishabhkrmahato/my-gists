@@ -1,6 +1,7 @@
 param(
     [Parameter(Position = 0, ValueFromRemainingArguments = $true)]
     [string[]]$ArgsList,
+    [string]$RootDir = $(if ($env:CTX_ROOT_DIR) { $env:CTX_ROOT_DIR } else { Join-Path $env:USERPROFILE 'Documents\GitHub' }),
     [switch]$NoClip,
     [switch]$Print,
     [Alias('h')][switch]$Help
@@ -15,7 +16,7 @@ try {
 } catch {}
 
 $script:ExitCode = 0
-$script:GhRoot = Join-Path $env:USERPROFILE 'Documents\GitHub'
+$script:SecretFileRegex = '(?i)(^\.env(\..+)?$|\.(pem|key|p12|pfx|jks)$|id_rsa|id_ed25519|secrets?\.(json|ya?ml|toml))$'
 $script:LangMap = @{
     ps1 = 'powershell'; psm1 = 'powershell'; js = 'javascript'; mjs = 'javascript'
     ts = 'typescript'; py = 'python'; kt = 'kotlin'; kts = 'kotlin'
@@ -59,22 +60,34 @@ function Resolve-RepoRoot {
     return [System.IO.Path]::GetFullPath(($res.Out.Trim() -replace '/', '\'))
 }
 
+function Get-SafeFence {
+    param([AllowEmptyString()][string]$Content)
+    $maxRun = 0
+    if (-not [string]::IsNullOrEmpty($Content)) {
+        foreach ($m in [regex]::Matches($Content, '`+')) {
+            if ($m.Length -gt $maxRun) { $maxRun = $m.Length }
+        }
+    }
+    return ('`' * [Math]::Max(4, $maxRun + 1))
+}
+
 function Show-Usage {
     param([switch]$WithRepos)
     @(
         'ctx - Pack repo AI_CONTEXT.md, git status/commits, files & requested files for Web Architect.',
         'Usage:',
-        '  ctx <repo|dir> [file ...] [-Print] [-NoClip] [-Help|-h]',
+        '  ctx <repo|dir> [file ...] [-RootDir <dir>] [-Print] [-NoClip] [-Help|-h]',
         '  ctx [file ...]            (inside a Git repository)',
         'Options:',
+        '  -RootDir   Base folder scanned for repo names (default: CTX_ROOT_DIR or ~/Documents/GitHub)',
         '  -Print     Print generated Markdown to stdout',
         '  -NoClip    Skip copying to clipboard',
         '  -Help, -h  Show this usage block',
         'Examples:',
-        '  ctx my-links _redirects   |   ctx -Print -NoClip'
+        '  ctx my-repo README.md     |   ctx -Print -NoClip'
     ) | ForEach-Object { Write-Host $_ }
-    if ($WithRepos -and (Test-Path -LiteralPath $script:GhRoot -PathType Container)) {
-        $dirs = @(Get-ChildItem -LiteralPath $script:GhRoot -Directory -ErrorAction SilentlyContinue | Sort-Object Name)
+    if ($WithRepos -and (Test-Path -LiteralPath $RootDir -PathType Container)) {
+        $dirs = @(Get-ChildItem -LiteralPath $RootDir -Directory -ErrorAction SilentlyContinue | Sort-Object Name)
         $repos = @($dirs | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName '.git') } | ForEach-Object { $_.Name })
         if ($repos.Count -gt 0) { Write-Host ('Available repos: ' + ($repos -join ', ')) }
     }
@@ -99,17 +112,26 @@ function Main {
         return
     }
 
+    if (-not (Get-Command 'git' -ErrorAction SilentlyContinue)) {
+        Write-Host 'Error: git was not found on PATH. Install Git and reopen your terminal.' -ForegroundColor Red
+        $script:ExitCode = 1
+        return
+    }
+
     $cwdPath = (Get-Location).ProviderPath
+    if (-not [string]::IsNullOrWhiteSpace($RootDir) -and -not [System.IO.Path]::IsPathRooted($RootDir)) {
+        $RootDir = [System.IO.Path]::GetFullPath((Join-Path $cwdPath $RootDir))
+    }
     $repoRoot = $null; $reqFiles = @(); $fromCwd = $false
 
     if ($posArgs.Count -gt 0) {
         $first = $posArgs[0]; $matchedDir = $null
         if ($first -notmatch '[/\\:]' -and $first -ne '.' -and $first -ne '..') {
-            $ghCandidate = Join-Path $script:GhRoot $first
+            $ghCandidate = Join-Path $RootDir $first
             if (Test-Path -LiteralPath $ghCandidate -PathType Container) { $matchedDir = $ghCandidate }
         }
         if (-not $matchedDir -and (Test-Path -LiteralPath $first -PathType Container)) {
-            $matchedDir = [System.IO.Path]::GetFullPath($first)
+            $matchedDir = (Resolve-Path -LiteralPath $first).ProviderPath
         }
         if ($matchedDir) {
             $repoRoot = Resolve-RepoRoot -DirPath $matchedDir
@@ -145,7 +167,7 @@ function Main {
     $shaRes = Invoke-Git -RepoDir $repoRoot -GitArgs @('rev-parse', '--short', 'HEAD')
     $headSha = if ($shaRes.Code -eq 0 -and -not [string]::IsNullOrWhiteSpace($shaRes.Out)) { $shaRes.Out.Trim() } else { '(none)' }
 
-    $bt = '`'; $f3 = '```'; $f4 = '````'
+    $bt = '`'; $f3 = '```'
     $sb = New-Object System.Text.StringBuilder
     [void]$sb.Append("# Context Pack: $repoName`nBranch: $bt$branch$bt | HEAD: $bt$headSha$bt`n`n## AI_CONTEXT.md`n")
 
@@ -185,6 +207,13 @@ function Main {
                 $full.Substring($repoRoot.Length + 1) -replace '\\', '/'
             } else { $rf -replace '\\', '/' }
 
+            $fileName = [System.IO.Path]::GetFileName($full)
+            if ($fileName -match $script:SecretFileRegex) {
+                Write-Host ("Warning: skipped potential secret file '$relLabel'") -ForegroundColor Yellow
+                [void]$sb.Append("`n### $relLabel`n_Skipped: potential secret file._`n")
+                continue
+            }
+
             if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
                 Write-Host ("Warning: skipped missing or non-file path '$rf'") -ForegroundColor Yellow
                 [void]$sb.Append("`n### $relLabel`n_Skipped: file not found or is a directory._`n")
@@ -204,7 +233,8 @@ function Main {
             $content = ([System.IO.File]::ReadAllText($full, [System.Text.UTF8Encoding]::new($false)) -replace "`r`n", "`n").TrimEnd("`n")
             $ext = [System.IO.Path]::GetExtension($full).ToLowerInvariant().TrimStart('.')
             $lang = if ($script:LangMap.ContainsKey($ext)) { $script:LangMap[$ext] } else { $ext }
-            [void]$sb.Append("`n### $relLabel`n$f4$lang`n$content`n$f4`n")
+            $fence = Get-SafeFence -Content $content
+            [void]$sb.Append("`n### $relLabel`n$fence$lang`n$content`n$fence`n")
             $includedFull++
         }
     }

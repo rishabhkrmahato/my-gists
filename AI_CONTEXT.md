@@ -2,32 +2,31 @@
 
 **Goal:** Compact repository of practical Windows, Android/Termux, and Web guides, zero-dependency Python helper scripts, and terminal/editor configs. Consumed directly via GitHub markdown/raw links and local scripts.
 
-**Stack & Build:** Markdown guides, Python 3 stdlib & PowerShell 5.1 scripts (`guides/` + `scripts/`), Windows/Termux CLI & editor setups (`configs/`). No CI/CD or build step.
+**Stack & Build:** Markdown guides, Python 3 stdlib & PowerShell 5.1 scripts (`guides/` + `scripts/`), Windows/Termux CLI & editor setups (`configs/`), SVG cover (`assets/`). No CI/CD or build step.
 
 ## Key Files
 
-- `README.md` — Central index (3 tables: Guides & Setups, Scripts & Workflows, Configs) with `Entries-8` badge.
-- `guides/yt-dlp-windows.md` — Native Windows `yt-dlp` + `Gyan.FFmpeg` + `Deno` (`winget`) highest-bitrate non-DRC setup.
+- `README.md` — Book-style chapter index (`I. Field Guides`, `II. Scripts & Workflows`, `III. Machine Setups`, `Colophon`) with `Entries-7` badge and `assets/banner.svg` cover.
+- `assets/banner.svg` — Minimalist AMOLED book-cover SVG (`960x220`) using system font fallbacks.
+- `guides/yt-dlp-windows.md` — Native Windows `yt-dlp` + `Gyan.FFmpeg` + `Deno` (`winget`) highest-bitrate non-DRC setup (`-Encoding Ascii` config).
 - `guides/whatsapp-media-date-fix.md` — Android Termux + `ExifTool` + `Perl` in-place media timestamp recovery.
-- `guides/micro-tools.md` — Pocket handbook of native CLI one-liners & lightweight FOSS utilities.
-- `guides/bookmarks-to-txt-csv.md` & `scripts/bookmarks-to-txt-csv.py` — Zero-dependency Netscape bookmark HTML -> `.txt` & Excel-safe UTF-8 BOM `.csv` converter.
-- `guides/imdb-id-clipboard.md` & `scripts/imdb-id-clipboard.py` — Windows `ctypes` clipboard watcher extracting `tt`/`nm` IMDb IDs.
-- `guides/ai-workflow.md`, `scripts/ctx.ps1` & `scripts/export-diff.ps1` — Dual-Agent AI Workflow guide (`Web Architect` + `Local Builder`) and sanitized PowerShell 5.1 context/diff helpers.
-- `configs/terminal/` — AMOLED Minimal Windows Terminal `settings.json`, `starship.toml`, PowerShell 7 `$PROFILE`, Git Bash `.bashrc`/`.bash_profile`, and `README.md`.
+- `guides/bookmarks-to-txt-csv.md` & `scripts/bookmarks-to-txt-csv.py` — Zero-dependency Netscape bookmark HTML -> `.txt` & Excel-safe UTF-8 BOM `.csv` converter (handles unquoted spaced paths & microsecond timestamps).
+- `guides/imdb-id-clipboard.md` & `scripts/imdb-id-clipboard.py` — Windows `ctypes` clipboard watcher extracting `tt`/`nm` IMDb IDs (supports locale prefixes; skips multi-word text).
+- `guides/ai-workflow.md`, `scripts/ctx.ps1` & `scripts/export-diff.ps1` — Portable Dual-Agent AI Workflow guide (`Web Architect` + `Local Builder` with 4 collapsible copy-paste templates) and PowerShell 5.1 context/diff helpers.
+- `configs/terminal/` — AMOLED Minimal Windows Terminal `settings.json`, `starship.toml`, PowerShell 7 `$PROFILE` (PSReadLine >= 2.2.0 prediction guard), Git Bash `.bashrc`/`.bash_profile`, and `README.md`.
 - `configs/vscode/` — AMOLED zero-AI `settings.json`, `extensions.txt`, and `README.md`.
-- `.gitignore` & `upcoming!/` — Gitignores `/upcoming!/` for WIP drafts (`meme_renamer.py` locally).
+- `.gitattributes` & `.gitignore` — Enforces `LF` on text/shell files (`.bashrc`, `.bash_profile`, `*.sh`), `CRLF` on `*.bat`/`*.cmd`; gitignores `/upcoming!/` for local WIP drafts.
 
 ## Env / Secrets (Names Only)
 
-None
+- `CTX_ROOT_DIR` *(optional override for `ctx.ps1` repo scan root; defaults to `Documents\GitHub`)*
 
 ## Current State & Quirks
 
-- **HEAD:** `9af4b79` (`Add LICENSE file with MIT License`); no tags or workflows.
 - **Badge Sync Quirk:** `README.md` contains explicit comment reminders to manually update the `Entries-X` shields.io badge whenever indexed entries are added or removed.
-- **Manual Snapshot Scripts:** `scripts/ctx.ps1` and `scripts/export-diff.ps1` are sanitized manual backup snapshots of the live `_bin\` runtime scripts on `PATH`.
+- **Live `_bin\` Sync:** `scripts/ctx.ps1` and `scripts/export-diff.ps1` are portable backup snapshots kept byte-identical with the live `_bin\` runtime copies (`ctx.cmd` / `exportdiff.cmd` wrappers use `-NoLogo -NoProfile -ExecutionPolicy Bypass`).
 - **Script Constraints:** Python scripts avoid third-party `pip` packages (`scripts/imdb-id-clipboard.py` enforces `sys.platform == "win32"`); PowerShell scripts maintain Windows PowerShell 5.1 compatibility.
 
 ## Next Up (Queue)
 
-- Graduate or clean up WIP items in `upcoming!/`.
+- Graduate or clean up local WIP drafts in `upcoming!/`.

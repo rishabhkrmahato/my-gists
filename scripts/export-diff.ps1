@@ -50,7 +50,7 @@
 .EXAMPLE
     exportdiff
 .EXAMPLE
-    exportdiff my-links -AI -FuncContext
+    exportdiff my-repo -AI -FuncContext
 .EXAMPLE
     exportdiff 1,3 -Open
 .EXAMPLE
@@ -98,7 +98,10 @@ try {
 } catch {}
 
 $script:UseColor = $false
-try { $script:UseColor = [bool]$Host.UI.SupportsVirtualTerminal } catch {}
+try {
+    if ($Host.UI.SupportsVirtualTerminal) { $script:UseColor = $true }
+    elseif ($env:WT_SESSION -or $env:TERM_PROGRAM) { $script:UseColor = $true }
+} catch {}
 $script:Esc = [char]27
 $script:EmptyTree = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 $script:NoiseRegex = '(^|/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|Cargo\.lock|poetry\.lock|Pipfile\.lock|composer\.lock)$|\.(min\.js|min\.css|map)$'
@@ -186,12 +189,23 @@ function Show-HelpCheatSheet {
     Write-Host ("    " + (C $script:Pal.Muted '[m] Mode  [a] AI .md  [v] View  [c] Clear _diffs  [r] Refresh  [h/?] Help  [q] Quit'))
     Write-Host ""
     Write-Host ("  " + (C $script:Pal.Bold 'EXAMPLES'))
-    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff my-links -AI -FuncContext'), (C $script:Pal.Muted '# AI context with full functions'))
+    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff my-repo -AI -FuncContext'), (C $script:Pal.Muted '# AI context with full functions'))
     Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff 1,3 -Open                '), (C $script:Pal.Muted '# Export repos #1 & #3 + open'))
     Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff -Dirty -NoClip           '), (C $script:Pal.Muted '# Batch-export all modified repos'))
     Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff . -Last 3 -AI            '), (C $script:Pal.Muted '# Last 3 commits of current repo'))
-    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff drrkm-app -Range main..dev'), (C $script:Pal.Muted '# Branch diff for drrkm-app'))
+    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff my-app -Range main..dev  '), (C $script:Pal.Muted '# Branch diff for my-app'))
     Write-Host ""
+}
+
+function Get-SafeFence {
+    param([AllowEmptyString()][string]$Content)
+    $maxRun = 0
+    if (-not [string]::IsNullOrEmpty($Content)) {
+        foreach ($m in [regex]::Matches($Content, '`+')) {
+            if ($m.Length -gt $maxRun) { $maxRun = $m.Length }
+        }
+    }
+    return ('`' * [Math]::Max(4, $maxRun + 1))
 }
 
 function ConvertTo-Win32Arg {
@@ -253,9 +267,17 @@ function Invoke-Git {
 
 function Resolve-RepoRoot {
     param([string]$PathArg)
-    $probe = if ([string]::IsNullOrWhiteSpace($PathArg)) { (Get-Location).ProviderPath } else { $PathArg }
+    $cwd = (Get-Location).ProviderPath
+    $probe = if ([string]::IsNullOrWhiteSpace($PathArg)) {
+        $cwd
+    } elseif ([System.IO.Path]::IsPathRooted($PathArg)) {
+        $PathArg
+    } else {
+        Join-Path $cwd $PathArg
+    }
     if (Test-Path -LiteralPath $probe -PathType Leaf) { $probe = [System.IO.Path]::GetDirectoryName([System.IO.Path]::GetFullPath($probe)) }
     if (-not (Test-Path -LiteralPath $probe -PathType Container)) { return $null }
+    $probe = [System.IO.Path]::GetFullPath($probe)
     $res = Invoke-Git -RepoDir $probe -GitArgs @('rev-parse', '--show-toplevel')
     if ($res.Code -ne 0 -or [string]::IsNullOrWhiteSpace($res.Out)) { return $null }
     return [System.IO.Path]::GetFullPath(($res.Out.Trim() -replace '/', '\'))
@@ -565,13 +587,18 @@ function Export-SingleRepo {
             $validUntracked = New-Object System.Collections.Generic.List[string]
             if ($untrackedRes.Code -eq 0 -and -not [string]::IsNullOrEmpty($untrackedRes.Out)) {
                 $scriptFull = [System.IO.Path]::GetFullPath($PSCommandPath)
-                $skipOut1 = [System.IO.Path]::GetFullPath((Join-Path $DestDir "$($Repo.Name)_changes.diff"))
-                $skipOut2 = [System.IO.Path]::GetFullPath((Join-Path $DestDir "$($Repo.Name)_changes_ai.md"))
-                $skipOut3 = [System.IO.Path]::GetFullPath((Join-Path $DestDir "$($Repo.Name)_unstaged.diff"))
+                $destProbe  = if ([System.IO.Path]::IsPathRooted($DestDir)) { $DestDir } else { Join-Path (Get-Location).ProviderPath $DestDir }
+                $destFull   = [System.IO.Path]::GetFullPath($destProbe).TrimEnd('\', '/')
+                $outPrefix  = "$($Repo.Name)_"
                 foreach ($rel in $untrackedRes.Out.Split([char]0)) {
                     if ([string]::IsNullOrEmpty($rel) -or $rel.EndsWith('/')) { continue }
                     $full = [System.IO.Path]::GetFullPath((Join-Path $Repo.Path ($rel -replace '/', '\')))
-                    if ($full -ieq $scriptFull -or $full -ieq $skipOut1 -or $full -ieq $skipOut2 -or $full -ieq $skipOut3) { continue }
+                    if ($full -ieq $scriptFull) { continue }
+                    $fileDir  = [System.IO.Path]::GetDirectoryName($full).TrimEnd('\', '/')
+                    $fileName = [System.IO.Path]::GetFileName($full)
+                    if ($fileDir -ieq $destFull -and $fileName.StartsWith($outPrefix, [System.StringComparison]::OrdinalIgnoreCase) -and ($fileName -like '*.diff' -or $fileName -like '*_ai.md')) {
+                        continue
+                    }
                     if (Test-Path -LiteralPath $full -PathType Container) { continue }
                     $validUntracked.Add($rel)
                 }
@@ -629,7 +656,7 @@ function Export-SingleRepo {
                     if ($excludedFiles.Count -eq $totalChanged) {
                         return [pscustomobject]@{
                             Ok = $false; Repo = $Repo
-                            Message = "Only lock/minified files changed ($($excludedFiles -join ', ')). Toggle [x] to include."
+                            Message = "Only lock/minified files changed ($($excludedFiles -join ', ')). Re-run with -IncludeLockfiles to include."
                         }
                     }
                     if ($pathSpecs.Count -eq 0) { $pathSpecs.Add('.') }
@@ -712,11 +739,13 @@ function Export-SingleRepo {
                 [void]$sb.AppendLine($statText)
                 [void]$sb.AppendLine('```')
             }
+            $patchBody  = $rawDiff.TrimEnd("`r", "`n")
+            $patchFence = Get-SafeFence -Content $patchBody
             [void]$sb.AppendLine('')
             [void]$sb.AppendLine('## Patch')
-            [void]$sb.AppendLine('````diff')
-            [void]$sb.AppendLine($rawDiff.TrimEnd("`r", "`n"))
-            [void]$sb.AppendLine('````')
+            [void]$sb.AppendLine("${patchFence}diff")
+            [void]$sb.AppendLine($patchBody)
+            [void]$sb.AppendLine($patchFence)
             $finalContent = $sb.ToString()
         }
 
@@ -946,7 +975,20 @@ function Main {
         return 0
     }
 
-    $destDir = if ($Here) { (Get-Location).ProviderPath } else { $OutDir }
+    if (-not (Get-Command 'git' -ErrorAction SilentlyContinue)) {
+        Write-Host (C $script:Pal.Red 'Error: git was not found on PATH. Install Git and reopen your terminal.')
+        return 1
+    }
+
+    $cwdPath = (Get-Location).ProviderPath
+    $destDir = if ($Here) {
+        $cwdPath
+    } elseif ([System.IO.Path]::IsPathRooted($OutDir)) {
+        $OutDir
+    } else {
+        Join-Path $cwdPath $OutDir
+    }
+    $destDir = [System.IO.Path]::GetFullPath($destDir).TrimEnd('\', '/')
     $excludeNoise = $NoLockfiles.IsPresent -or ($AI.IsPresent -and -not $IncludeLockfiles.IsPresent)
     $useFuncCtx   = $FuncContext.IsPresent -or ($AI.IsPresent -and -not $PSBoundParameters.ContainsKey('Context'))
     $state = @{
@@ -1072,11 +1114,18 @@ function Main {
         }
         if ($cmd -ieq 'c') {
             if (Test-Path -LiteralPath $state.OutDir -PathType Container) {
-                $files = @(Get-ChildItem -LiteralPath $state.OutDir -File -ErrorAction SilentlyContinue)
+                $files = @(Get-ChildItem -LiteralPath $state.OutDir -File -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Name -like '*.diff' -or $_.Name -like '*_ai.md' })
                 if ($files.Count -eq 0) {
-                    $banner = C $script:Pal.Muted '_diffs folder is already empty.'
+                    $banner = C $script:Pal.Muted 'No *.diff / *_ai.md files to clear.'
                 } else {
-                    Write-Host (C $script:Pal.Amber "  Delete $($files.Count) exported file(s) in $($state.OutDir)? [y/N] ") -NoNewline
+                    $inCwd = $state.OutDir -ieq (Get-Location).ProviderPath.TrimEnd('\', '/')
+                    $promptMsg = if ($inCwd) {
+                        "  Delete $($files.Count) *.diff / *_ai.md file(s) in CURRENT directory ($($state.OutDir))? [y/N] "
+                    } else {
+                        "  Delete $($files.Count) *.diff / *_ai.md file(s) in $($state.OutDir)? [y/N] "
+                    }
+                    Write-Host (C $script:Pal.Amber $promptMsg) -NoNewline
                     if ((Read-Host).Trim() -match '^(y|yes)$') {
                         $files | Remove-Item -Force
                         $banner = C $script:Pal.Green "$($script:Sym.Check) Cleaned $($files.Count) file(s)."
