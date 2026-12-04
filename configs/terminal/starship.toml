@@ -1,0 +1,59 @@
+"$schema" = "https://starship.rs/config-schema.json"
+
+add_newline = true
+command_timeout = 800
+
+format = """
+$directory\
+$git_branch\
+$git_status\
+$python\
+$java\
+$cmd_duration\
+$character"""
+
+[directory]
+style = "bold #e4e4e7"
+truncation_length = 3
+truncation_symbol = ".../"
+read_only = " 󰌾"
+read_only_style = "#f87171"
+
+[git_branch]
+symbol = " "
+style = "bold #60a5fa"
+format = "[$symbol$branch(:$remote_branch)]($style) "
+
+[git_status]
+style = "#fbbf24"
+format = '([\[$all_status$ahead_behind\]]($style) )'
+conflicted = "=$count"
+ahead = "⇡$count"
+behind = "⇣$count"
+diverged = "⇕⇡$ahead_count⇣$behind_count"
+untracked = "?$count"
+stashed = "*$count"
+modified = "!$count"
+staged = "+$count"
+renamed = "»$count"
+deleted = "✘$count"
+
+[python]
+symbol = " "
+style = "#4ade80"
+format = '[($symbol$pyenv_prefix($version )(\($virtualenv\) ))]($style)'
+
+[java]
+symbol = " "
+style = "#f87171"
+format = '[($symbol($version ))]($style)'
+
+[cmd_duration]
+min_time = 2000
+style = "#71717a"
+format = "[$duration]($style) "
+
+[character]
+success_symbol = "[❯](bold #fafafa)"
+error_symbol = "[❯](bold #f87171)"
+vimcmd_symbol = "[❮](bold #4ade80)"

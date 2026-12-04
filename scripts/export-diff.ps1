@@ -1,0 +1,1120 @@
+<#
+.SYNOPSIS
+    exportdiff - Colorful, fast Git diff & AI context exporter for Windows Terminal (PS 5.1+).
+.DESCRIPTION
+    Resolves repos via argument, current directory, or a stay-open multi-repo dashboard over RootDir.
+    Supports WIP+untracked (temp GIT_INDEX_FILE), staged, unstaged, HEAD, commit spans, branches,
+    stashes, pure .diff patches, and AI-ready .md context bundles with lossless UTF-8 clipboard copy.
+.PARAMETER Target
+    Repo name/substring, path, '.', or multi-select expression ('1,3', '1-4', 'dirty', 'all').
+.PARAMETER Mode
+    Comparison mode: wip (default), staged, unstaged, head, commits, branch, or stash.
+.PARAMETER Range
+    Explicit commit/branch rev or range (e.g. 'main...HEAD', 'HEAD~3..HEAD', 'a1b2c3d').
+.PARAMETER Last
+    Export the last N commits combined (HEAD~N..HEAD).
+.PARAMETER StashIndex
+    Export a specific stash index (e.g. 0 for stash@{0}).
+.PARAMETER Context
+    Unified diff context lines (default 5). Ignored when -FuncContext is set.
+.PARAMETER FuncContext
+    Include complete enclosing functions (-W / --function-context).
+.PARAMETER AI
+    Export structured Markdown AI context bundle (*_ai.md) and auto-exclude lockfiles/minified files.
+.PARAMETER NoLockfiles
+    Exclude lockfiles and minified assets (*.min.js, *.min.css, *.map, package-lock.json, etc.).
+.PARAMETER IncludeLockfiles
+    Keep lockfiles/minified assets even when -AI is enabled.
+.PARAMETER SubPath
+    Limit diff to a specific repo-relative path.
+.PARAMETER Dirty
+    Batch-export all repositories with uncommitted changes.
+.PARAMETER All
+    Batch-export all repositories in RootDir.
+.PARAMETER Menu
+    Force opening the full stay-open multi-repo dashboard even inside a repository.
+.PARAMETER Open
+    Open exported file(s) automatically in VS Code, Notepad++, registered .diff app, or Notepad.
+.PARAMETER Here
+    Save exported file(s) into the current working directory instead of OutDir.
+.PARAMETER NoClip
+    Skip copying output to the Windows clipboard.
+.PARAMETER ClipLimitKB
+    Maximum clipboard payload size in KB (default 512).
+.PARAMETER RootDir
+    Directory scanned for Git repositories (default $env:USERPROFILE\Documents\GitHub).
+.PARAMETER OutDir
+    Default directory for exported files (default $env:USERPROFILE\Documents\GitHub\_diffs).
+.PARAMETER Help
+    Display the full colorful cheat sheet and options reference.
+.EXAMPLE
+    exportdiff
+.EXAMPLE
+    exportdiff my-links -AI -FuncContext
+.EXAMPLE
+    exportdiff 1,3 -Open
+.EXAMPLE
+    exportdiff -Dirty -NoClip
+.EXAMPLE
+    exportdiff -Range main...HEAD
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Position = 0, ValueFromRemainingArguments = $true)]
+    [string[]]$Target,
+
+    [ValidateSet('wip', 'staged', 'unstaged', 'head', 'commits', 'branch', 'stash')]
+    [string]$Mode = 'wip',
+
+    [string]$Range,
+    [int]$Last = 0,
+    [int]$StashIndex = -1,
+    [int]$Context = 5,
+    [switch]$FuncContext,
+    [switch]$AI,
+    [switch]$NoLockfiles,
+    [switch]$IncludeLockfiles,
+    [string]$SubPath,
+    [switch]$Dirty,
+    [switch]$All,
+    [switch]$Menu,
+    [switch]$Open,
+    [switch]$Here,
+    [switch]$NoClip,
+    [int]$ClipLimitKB = 512,
+    [string]$RootDir = (Join-Path $env:USERPROFILE 'Documents\GitHub'),
+    [string]$OutDir = (Join-Path $env:USERPROFILE 'Documents\GitHub\_diffs'),
+
+    [Alias('h')]
+    [switch]$Help
+)
+
+$origOutEnc = [Console]::OutputEncoding
+$origInEnc  = [Console]::InputEncoding
+try {
+    $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+    [Console]::OutputEncoding = $utf8NoBom
+    [Console]::InputEncoding  = $utf8NoBom
+} catch {}
+
+$script:UseColor = $false
+try { $script:UseColor = [bool]$Host.UI.SupportsVirtualTerminal } catch {}
+$script:Esc = [char]27
+$script:EmptyTree = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+$script:NoiseRegex = '(^|/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|Cargo\.lock|poetry\.lock|Pipfile\.lock|composer\.lock)$|\.(min\.js|min\.css|map)$'
+
+$script:Sym = @{
+    Dot   = [char]0x25CF
+    Check = [char]0x2713
+    Cross = [char]0x2717
+    Arrow = [char]0x2192
+    Up    = [char]0x2191
+    Down  = [char]0x2193
+    Mid   = [char]0x00B7
+    TL    = [char]0x256D
+    TR    = [char]0x256E
+    BL    = [char]0x2570
+    BR    = [char]0x256F
+    H     = [char]0x2500
+    V     = [char]0x2502
+}
+
+$script:Pal = @{
+    Cyan   = '38;2;56;189;248'
+    Violet = '38;2;167;139;250'
+    Green  = '38;2;74;222;128'
+    Amber  = '38;2;251;191;36'
+    Red    = '38;2;248;113;113'
+    Muted  = '38;2;148;163;184'
+    Bold   = '1;38;2;248;250;252'
+    Dim    = '2'
+}
+
+function C {
+    param([string]$Style, [string]$Text)
+    if (-not $script:UseColor -or [string]::IsNullOrEmpty($Text)) { return $Text }
+    return "$($script:Esc)[${Style}m$Text$($script:Esc)[0m"
+}
+
+function Show-HelpCheatSheet {
+    $S = $script:Sym
+    $w = 74
+    $horiz = [string]::new($S.H, $w)
+    Write-Host ""
+    Write-Host (C $script:Pal.Cyan ("  $($S.TL)$horiz$($S.TR)"))
+    $hdr = "  EXPORTDIFF  $($S.Mid)  Command Reference & Cheat Sheet"
+    Write-Host ((C $script:Pal.Cyan "  $($S.V)") + (C $script:Pal.Bold $hdr.PadRight($w)) + (C $script:Pal.Cyan $S.V))
+    Write-Host (C $script:Pal.Cyan ("  $($S.BL)$horiz$($S.BR)"))
+    Write-Host ""
+    Write-Host ("  " + (C $script:Pal.Bold 'USAGE'))
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'exportdiff                   '), 'Inside repo: instant export + bar; outside: dashboard')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'exportdiff <target> [flags]  '), 'Direct export (non-interactive)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'exportdiff -Menu             '), 'Force stay-open multi-repo dashboard')
+    Write-Host ""
+    Write-Host ("  " + (C $script:Pal.Bold 'TARGETS & MULTI-SELECT'))
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Violet '1,3  |  1-4  |  dirty  |  all'), 'Pick indices, ranges, all dirty repos, or all repos')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Violet '<name>  |  <path>  |  .      '), 'Match repo by name/substring, path, or current dir')
+    Write-Host ""
+    Write-Host ("  " + (C $script:Pal.Bold 'GIT COMPARISON MODES'))
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-Mode wip      '), 'Staged + unstaged + untracked (default; HEAD if clean)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-Mode staged   '), 'Only staged changes (--cached)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-Mode unstaged '), 'Only unstaged + untracked changes')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-Mode head     '), 'Latest commit (HEAD -m --first-parent)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-Mode commits  '), 'Interactive last-15 commit / span picker')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-Mode branch   '), 'Compare current branch vs main/master (base...HEAD)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-Mode stash    '), 'Export a stash entry (including untracked files)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-Range <spec>  '), 'Any git rev/range (e.g. main...HEAD, HEAD~3..HEAD)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-Last <N>      '), 'Last N commits combined (HEAD~N..HEAD)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-StashIndex <N>'), 'Export stash@{N} directly')
+    Write-Host ""
+    Write-Host ("  " + (C $script:Pal.Bold 'FORMAT, CONTEXT & NOISE FILTERS'))
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-AI               '), 'Export *_ai.md bundle (full-func context, lockfiles off)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-FuncContext      '), 'Full enclosing functions (-W) instead of -U lines')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-Context <N>      '), 'Context lines around hunks (default: 5)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-NoLockfiles      '), 'Strip lockfiles & *.min.js/*.min.css/*.map')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-IncludeLockfiles '), 'Keep lockfiles when -AI is active')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-SubPath <path>   '), 'Restrict export to a repo subfolder/file')
+    Write-Host ""
+    Write-Host ("  " + (C $script:Pal.Bold 'OUTPUT & CLIPBOARD'))
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-Open             '), 'Open file in VS Code / Notepad++ / .diff app / Notepad')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-Here             '), 'Write to current dir instead of Documents\GitHub\_diffs')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-OutDir <path>    '), 'Custom output directory')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-NoClip           '), 'Skip copying to clipboard')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-ClipLimitKB <N>  '), 'Clipboard size cap in KB (default: 512)')
+    Write-Host ""
+    Write-Host ("  " + (C $script:Pal.Bold 'DASHBOARD HOTKEYS'))
+    Write-Host ("    " + (C $script:Pal.Muted '[m] Mode  [a] AI .md  [v] View  [c] Clear _diffs  [r] Refresh  [h/?] Help  [q] Quit'))
+    Write-Host ""
+    Write-Host ("  " + (C $script:Pal.Bold 'EXAMPLES'))
+    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff my-links -AI -FuncContext'), (C $script:Pal.Muted '# AI context with full functions'))
+    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff 1,3 -Open                '), (C $script:Pal.Muted '# Export repos #1 & #3 + open'))
+    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff -Dirty -NoClip           '), (C $script:Pal.Muted '# Batch-export all modified repos'))
+    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff . -Last 3 -AI            '), (C $script:Pal.Muted '# Last 3 commits of current repo'))
+    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff drrkm-app -Range main..dev'), (C $script:Pal.Muted '# Branch diff for drrkm-app'))
+    Write-Host ""
+}
+
+function ConvertTo-Win32Arg {
+    param([AllowEmptyString()][string]$Arg)
+    if ($null -eq $Arg -or $Arg -eq '') { return '""' }
+    if ($Arg -notmatch '[\s"]') { return $Arg }
+    return '"' + ($Arg -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"'
+}
+
+function Invoke-Git {
+    param(
+        [string]$RepoDir,
+        [string[]]$GitArgs,
+        [byte[]]$StdinBytes = $null,
+        [hashtable]$ExtraEnv = $null
+    )
+    $allArgs = New-Object System.Collections.Generic.List[string]
+    foreach ($a in @('-c', 'color.ui=never', '-c', 'core.quotepath=false', '-c', 'diff.mnemonicPrefix=false', '-c', 'diff.noprefix=false')) {
+        $allArgs.Add($a)
+    }
+    if (-not [string]::IsNullOrWhiteSpace($RepoDir)) {
+        $allArgs.Add('-C')
+        $allArgs.Add($RepoDir)
+    }
+    foreach ($a in $GitArgs) { $allArgs.Add($a) }
+
+    $psi = [System.Diagnostics.ProcessStartInfo]::new('git', (($allArgs | ForEach-Object { ConvertTo-Win32Arg $_ }) -join ' '))
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow  = $true
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError  = $true
+    $psi.StandardOutputEncoding = [System.Text.UTF8Encoding]::new($false)
+    $psi.StandardErrorEncoding  = [System.Text.UTF8Encoding]::new($false)
+    if (-not [string]::IsNullOrWhiteSpace($RepoDir) -and (Test-Path -LiteralPath $RepoDir -PathType Container)) {
+        $psi.WorkingDirectory = $RepoDir
+    }
+    if ($null -ne $StdinBytes) { $psi.RedirectStandardInput = $true }
+    if ($null -ne $ExtraEnv) {
+        foreach ($k in $ExtraEnv.Keys) {
+            if ($null -eq $ExtraEnv[$k]) {
+                if ($psi.EnvironmentVariables.ContainsKey($k)) { $psi.EnvironmentVariables.Remove($k) }
+            } else {
+                $psi.EnvironmentVariables[$k] = [string]$ExtraEnv[$k]
+            }
+        }
+    }
+
+    $proc = [System.Diagnostics.Process]::Start($psi)
+    if ($null -ne $StdinBytes) {
+        if ($StdinBytes.Length -gt 0) { $proc.StandardInput.BaseStream.Write($StdinBytes, 0, $StdinBytes.Length) }
+        $proc.StandardInput.Close()
+    }
+    $outTask = $proc.StandardOutput.ReadToEndAsync()
+    $errTask = $proc.StandardError.ReadToEndAsync()
+    $proc.WaitForExit()
+
+    return [pscustomobject]@{ Code = $proc.ExitCode; Out = $outTask.Result; Err = $errTask.Result }
+}
+
+function Resolve-RepoRoot {
+    param([string]$PathArg)
+    $probe = if ([string]::IsNullOrWhiteSpace($PathArg)) { (Get-Location).ProviderPath } else { $PathArg }
+    if (Test-Path -LiteralPath $probe -PathType Leaf) { $probe = [System.IO.Path]::GetDirectoryName([System.IO.Path]::GetFullPath($probe)) }
+    if (-not (Test-Path -LiteralPath $probe -PathType Container)) { return $null }
+    $res = Invoke-Git -RepoDir $probe -GitArgs @('rev-parse', '--show-toplevel')
+    if ($res.Code -ne 0 -or [string]::IsNullOrWhiteSpace($res.Out)) { return $null }
+    return [System.IO.Path]::GetFullPath(($res.Out.Trim() -replace '/', '\'))
+}
+
+function Get-RepoSummary {
+    param([string]$RepoPath)
+    $name = [System.IO.Path]::GetFileName($RepoPath.TrimEnd('\', '/'))
+    $stRes = Invoke-Git -RepoDir $RepoPath -GitArgs @('status', '--porcelain=v2', '--branch', '--untracked-files=all', '-z')
+
+    $hasHead = $false; $headShort = ''; $branch = '(unborn)'; $ahead = 0; $behind = 0
+    $staged = 0; $unstaged = 0; $untracked = 0
+
+    if ($stRes.Code -eq 0 -and -not [string]::IsNullOrEmpty($stRes.Out)) {
+        $tokens = $stRes.Out.Split([char]0)
+        for ($i = 0; $i -lt $tokens.Length; $i++) {
+            $t = $tokens[$i]
+            if ([string]::IsNullOrEmpty($t)) { continue }
+            if ($t.StartsWith('# branch.oid ')) {
+                $oid = $t.Substring(13).Trim()
+                if ($oid -ne '(initial)') { $hasHead = $true; $headShort = $oid.Substring(0, [Math]::Min(7, $oid.Length)) }
+            } elseif ($t.StartsWith('# branch.head ')) {
+                $bh = $t.Substring(14).Trim()
+                $branch = if ($bh -eq '(detached)' -and $headShort) { "@$headShort" } else { $bh }
+            } elseif ($t -match '^# branch\.ab \+(\d+) -(\d+)') {
+                $ahead = [int]$Matches[1]; $behind = [int]$Matches[2]
+            } elseif ($t.StartsWith('1 ') -and $t.Length -ge 4) {
+                if ($t[2] -ne '.') { $staged++ }
+                if ($t[3] -ne '.') { $unstaged++ }
+            } elseif ($t.StartsWith('2 ') -and $t.Length -ge 4) {
+                if ($t[2] -ne '.') { $staged++ }
+                if ($t[3] -ne '.') { $unstaged++ }
+                $i++
+            } elseif ($t.StartsWith('u ')) {
+                $unstaged++
+            } elseif ($t.StartsWith('? ')) {
+                $untracked++
+            }
+        }
+    }
+
+    return [pscustomobject]@{
+        Name      = $name
+        Path      = $RepoPath
+        HasHead   = $hasHead
+        Branch    = $branch
+        HeadShort = $headShort
+        Ahead     = $ahead
+        Behind    = $behind
+        Staged    = $staged
+        Unstaged  = $unstaged
+        Untracked = $untracked
+        IsDirty   = (($staged + $unstaged + $untracked) -gt 0)
+    }
+}
+
+function Get-GitHubRepos {
+    param([string]$Root)
+    if (-not (Test-Path -LiteralPath $Root -PathType Container)) { return @() }
+    $dirs = Get-ChildItem -LiteralPath $Root -Directory -ErrorAction SilentlyContinue | Sort-Object Name
+    $list = New-Object System.Collections.Generic.List[object]
+    foreach ($d in $dirs) {
+        if (Test-Path -LiteralPath (Join-Path $d.FullName '.git')) {
+            $list.Add((Get-RepoSummary -RepoPath $d.FullName))
+        }
+    }
+    return @($list.ToArray())
+}
+
+function Sanitize-FileTag {
+    param([string]$Text)
+    $t = $Text -replace '/', '-' -replace '\\', '-' -replace '\.\.\.', '..'
+    return ($t -replace '[<>:"|?*]', '_')
+}
+
+function Get-DefaultBaseBranch {
+    param([string]$RepoPath)
+    $sym = Invoke-Git -RepoDir $RepoPath -GitArgs @('symbolic-ref', '--short', 'refs/remotes/origin/HEAD')
+    if ($sym.Code -eq 0 -and -not [string]::IsNullOrWhiteSpace($sym.Out)) { return $sym.Out.Trim() }
+    foreach ($cand in @('main', 'master', 'origin/main', 'origin/master')) {
+        $chk = Invoke-Git -RepoDir $RepoPath -GitArgs @('rev-parse', '--verify', $cand)
+        if ($chk.Code -eq 0) { return $cand }
+    }
+    return $null
+}
+
+function Select-CommitRangeInteractive {
+    param([object]$Repo)
+    $logRes = Invoke-Git -RepoDir $Repo.Path -GitArgs @('log', '-n', '15', '--pretty=format:%h%x09%ad%x09%s', '--date=short')
+    if ($logRes.Code -ne 0 -or [string]::IsNullOrWhiteSpace($logRes.Out)) {
+        Write-Host (C $script:Pal.Amber "  No commits found in $($Repo.Name).")
+        return $null
+    }
+    $lines = @($logRes.Out.TrimEnd("`r", "`n") -split "`r?`n")
+    $commits = @()
+    Write-Host ""
+    Write-Host (C $script:Pal.Cyan "  Recent commits in $($Repo.Name):")
+    for ($i = 0; $i -lt $lines.Length; $i++) {
+        $p = $lines[$i] -split "`t", 3
+        $commits += [pscustomobject]@{ Index = ($i + 1); Sha = $p[0]; Subject = $p[2] }
+        Write-Host ("  {0}  {1}  {2}  {3}" -f (C $script:Pal.Bold ('{0,2}' -f ($i + 1))), (C $script:Pal.Violet $p[0]), (C $script:Pal.Muted $p[1]), $p[2])
+    }
+    Write-Host (C $script:Pal.Muted '  Pick [1] commit, [1-4] span, or ref..ref (Enter = HEAD): ') -NoNewline
+    $ans = (Read-Host).Trim()
+    if ([string]::IsNullOrWhiteSpace($ans)) { return @{ Kind = 'single'; Ref = 'HEAD'; Label = 'HEAD' } }
+    if ($ans -match '^(\d+)$') {
+        $idx = [int]$Matches[1]
+        if ($idx -ge 1 -and $idx -le $commits.Count) {
+            return @{ Kind = 'single'; Ref = $commits[$idx - 1].Sha; Label = $commits[$idx - 1].Sha }
+        }
+        return $null
+    }
+    if ($ans -match '^(\d+)\s*-\s*(\d+)$') {
+        $a = [int]$Matches[1]; $b = [int]$Matches[2]
+        if ($a -lt 1 -or $b -lt 1 -or $a -gt $commits.Count -or $b -gt $commits.Count) { return $null }
+        $newSha = $commits[[Math]::Min($a, $b) - 1].Sha
+        $oldSha = $commits[[Math]::Max($a, $b) - 1].Sha
+        $parentChk = Invoke-Git -RepoDir $Repo.Path -GitArgs @('rev-parse', '--verify', "$oldSha^")
+        if ($parentChk.Code -eq 0) { return @{ Kind = 'range'; Ref = "$oldSha^..$newSha"; Label = "$oldSha..$newSha" } }
+        return @{ Kind = 'range'; Ref = "$($script:EmptyTree)..$newSha"; Label = "root..$newSha" }
+    }
+    if ($ans -match '\.\.') { return @{ Kind = 'range'; Ref = $ans; Label = $ans } }
+    return @{ Kind = 'single'; Ref = $ans; Label = $ans }
+}
+
+function Select-BranchRangeInteractive {
+    param([object]$Repo)
+    $brRes = Invoke-Git -RepoDir $Repo.Path -GitArgs @('branch', '-a', '--format=%(refname:short)')
+    if ($brRes.Code -eq 0 -and -not [string]::IsNullOrWhiteSpace($brRes.Out)) {
+        $branches = @($brRes.Out.Trim() -split "`r?`n" | Where-Object { $_ -and $_ -notmatch '/HEAD$' })
+        Write-Host ""
+        Write-Host (C $script:Pal.Cyan "  Branches in $($Repo.Name) (current: $($Repo.Branch)):")
+        Write-Host ("  " + (C $script:Pal.Muted ($branches -join '  |  ')))
+    }
+    $defBase = Get-DefaultBaseBranch -RepoPath $Repo.Path
+    $defSpec = if ($defBase) { "$defBase...HEAD" } else { 'HEAD~1..HEAD' }
+    Write-Host (C $script:Pal.Muted "  Compare range (Enter = $defSpec, or base..target): ") -NoNewline
+    $ans = (Read-Host).Trim()
+    if ([string]::IsNullOrWhiteSpace($ans)) { $ans = $defSpec }
+    if ($ans -notmatch '\.\.') { $ans = "$ans...HEAD" }
+    return @{ Kind = 'range'; Ref = $ans; Label = $ans }
+}
+
+function Select-StashInteractive {
+    param([object]$Repo)
+    $stRes = Invoke-Git -RepoDir $Repo.Path -GitArgs @('stash', 'list')
+    if ($stRes.Code -ne 0 -or [string]::IsNullOrWhiteSpace($stRes.Out)) {
+        Write-Host (C $script:Pal.Amber "  No stashes found in $($Repo.Name).")
+        return $null
+    }
+    Write-Host ""
+    Write-Host (C $script:Pal.Cyan "  Stashes in $($Repo.Name):")
+    foreach ($l in ($stRes.Out.TrimEnd("`r", "`n") -split "`r?`n")) { Write-Host ("  " + $l) }
+    Write-Host (C $script:Pal.Muted '  Stash index (Enter = 0): ') -NoNewline
+    $ans = (Read-Host).Trim()
+    if ([string]::IsNullOrWhiteSpace($ans)) { return 0 }
+    if ($ans -match '^\d+$') { return [int]$ans }
+    return $null
+}
+
+function Format-Bytes {
+    param([long]$Bytes)
+    if ($Bytes -lt 1024) { return "$Bytes B" }
+    if ($Bytes -lt 1048576) { return ('{0:N1} KB' -f ($Bytes / 1024)) }
+    return ('{0:N2} MB' -f ($Bytes / 1048576))
+}
+
+function Copy-TextToClipboard {
+    param([string]$Text, [int]$LimitKB)
+    if ([string]::IsNullOrEmpty($Text)) { return 'Skipped (empty)' }
+    $bytes = [System.Text.Encoding]::UTF8.GetByteCount($Text)
+    if ($bytes -gt ($LimitKB * 1024)) { return "Skipped (> $LimitKB KB)" }
+    try {
+        Set-Clipboard -Value $Text
+        return "Copied UTF-8 ($(Format-Bytes $bytes))"
+    } catch {
+        return "Clipboard failed: $($_.Exception.Message)"
+    }
+}
+
+function Export-SingleRepo {
+    param(
+        [object]$Repo,
+        [string]$ActiveMode,
+        [string]$RevRange,
+        [int]$LastCount,
+        [int]$StashIdx,
+        [int]$CtxLines,
+        [bool]$UseFuncCtx,
+        [bool]$AsAI,
+        [bool]$ExcludeNoise,
+        [string]$FilterSubPath,
+        [string]$DestDir,
+        [switch]$InteractivePickers
+    )
+    [void][System.IO.Directory]::CreateDirectory($DestDir)
+
+    $diffOpts = New-Object System.Collections.Generic.List[string]
+    $diffOpts.Add('--no-ext-diff')
+    if ($UseFuncCtx) { $diffOpts.Add('-W') } else { $diffOpts.Add("-U$CtxLines") }
+
+    $effectiveMode = $ActiveMode
+    $scopeDesc = ''
+    $fileTag   = ''
+    $gitDiffVerb = 'diff'
+    $gitArgsBase = New-Object System.Collections.Generic.List[string]
+    $tempIndex   = $null
+    $tempDiffOut = $null
+    $extraEnv    = $null
+
+    try {
+        if (-not [string]::IsNullOrWhiteSpace($RevRange)) {
+            if ($RevRange -match '\.\.') {
+                $gitArgsBase.Add($RevRange)
+                $scopeDesc = "Range ($RevRange)"
+            } else {
+                $chk = Invoke-Git -RepoDir $Repo.Path -GitArgs @('rev-parse', '--verify', $RevRange)
+                if ($chk.Code -ne 0) { return [pscustomobject]@{ Ok = $false; Repo = $Repo; Message = "Invalid ref/range: $RevRange" } }
+                $gitDiffVerb = 'show'
+                $gitArgsBase.Add($RevRange); $gitArgsBase.Add('-m'); $gitArgsBase.Add('--first-parent')
+                $scopeDesc = "Commit ($RevRange)"
+            }
+            $fileTag = Sanitize-FileTag $RevRange
+        }
+        elseif ($LastCount -gt 0) {
+            if (-not $Repo.HasHead) { return [pscustomobject]@{ Ok = $false; Repo = $Repo; Message = 'Repo has no commits yet.' } }
+            $chk = Invoke-Git -RepoDir $Repo.Path -GitArgs @('rev-parse', '--verify', "HEAD~$LastCount")
+            $spec = if ($chk.Code -eq 0) { "HEAD~$LastCount..HEAD" } else { "$($script:EmptyTree)..HEAD" }
+            $gitArgsBase.Add($spec)
+            $scopeDesc = "Last $LastCount commit(s) ($spec)"
+            $fileTag = "last${LastCount}_$($Repo.HeadShort)"
+        }
+        elseif ($StashIdx -ge 0 -or $effectiveMode -eq 'stash') {
+            $idx = $StashIdx
+            if ($idx -lt 0) {
+                if ($InteractivePickers) {
+                    $idx = Select-StashInteractive -Repo $Repo
+                    if ($null -eq $idx) { return [pscustomobject]@{ Ok = $false; Repo = $Repo; Message = 'Stash cancelled.' } }
+                } else { $idx = 0 }
+            }
+            $stashRef = "stash@{$idx}"
+            $chk = Invoke-Git -RepoDir $Repo.Path -GitArgs @('rev-parse', '--verify', $stashRef)
+            if ($chk.Code -ne 0) { return [pscustomobject]@{ Ok = $false; Repo = $Repo; Message = "Stash not found: $stashRef" } }
+            $gitDiffVerb = 'stash'
+            $gitArgsBase.Add('show'); $gitArgsBase.Add('-p'); $gitArgsBase.Add('-u'); $gitArgsBase.Add($stashRef)
+            $scopeDesc = "Stash ($stashRef)"
+            $fileTag = "stash$idx"
+        }
+        elseif ($effectiveMode -eq 'commits') {
+            if (-not $Repo.HasHead) { return [pscustomobject]@{ Ok = $false; Repo = $Repo; Message = 'Repo has no commits yet.' } }
+            if ($InteractivePickers) {
+                $picked = Select-CommitRangeInteractive -Repo $Repo
+                if ($null -eq $picked) { return [pscustomobject]@{ Ok = $false; Repo = $Repo; Message = 'Commit selection cancelled.' } }
+                if ($picked.Kind -eq 'single') {
+                    $gitDiffVerb = 'show'
+                    $gitArgsBase.Add($picked.Ref); $gitArgsBase.Add('-m'); $gitArgsBase.Add('--first-parent')
+                } else {
+                    $gitArgsBase.Add($picked.Ref)
+                }
+                $scopeDesc = "Commit(s) ($($picked.Label))"
+                $fileTag = Sanitize-FileTag $picked.Label
+            } else {
+                $gitDiffVerb = 'show'
+                $gitArgsBase.Add('HEAD'); $gitArgsBase.Add('-m'); $gitArgsBase.Add('--first-parent')
+                $scopeDesc = "Latest Commit (HEAD $($Repo.HeadShort))"
+                $fileTag = "HEAD_$($Repo.HeadShort)"
+            }
+        }
+        elseif ($effectiveMode -eq 'branch') {
+            if (-not $Repo.HasHead) { return [pscustomobject]@{ Ok = $false; Repo = $Repo; Message = 'Repo has no commits yet.' } }
+            if ($InteractivePickers) {
+                $picked = Select-BranchRangeInteractive -Repo $Repo
+                $gitArgsBase.Add($picked.Ref)
+                $scopeDesc = "Branch Compare ($($picked.Label))"
+                $fileTag = Sanitize-FileTag $picked.Label
+            } else {
+                $base = Get-DefaultBaseBranch -RepoPath $Repo.Path
+                if (-not $base) { return [pscustomobject]@{ Ok = $false; Repo = $Repo; Message = 'Could not detect base branch.' } }
+                $spec = "$base...HEAD"
+                $gitArgsBase.Add($spec)
+                $scopeDesc = "Branch ($spec)"
+                $fileTag = Sanitize-FileTag $spec
+            }
+        }
+        elseif ($effectiveMode -eq 'head') {
+            if (-not $Repo.HasHead) { return [pscustomobject]@{ Ok = $false; Repo = $Repo; Message = 'Repo has no commits yet.' } }
+            $gitDiffVerb = 'show'
+            $gitArgsBase.Add('HEAD'); $gitArgsBase.Add('-m'); $gitArgsBase.Add('--first-parent')
+            $scopeDesc = "Latest Commit (HEAD $($Repo.HeadShort))"
+            $fileTag = "HEAD_$($Repo.HeadShort)"
+        }
+        elseif ($effectiveMode -eq 'staged') {
+            $gitArgsBase.Add('--cached')
+            if (-not $Repo.HasHead) { $gitArgsBase.Add($script:EmptyTree) }
+            $scopeDesc = 'Staged Changes'
+            $fileTag = 'staged'
+        }
+        else {
+            $idxPathRes = Invoke-Git -RepoDir $Repo.Path -GitArgs @('rev-parse', '--git-path', 'index')
+            $realIdxRel = $idxPathRes.Out.Trim() -replace '/', '\'
+            $realIdx = if ([System.IO.Path]::IsPathRooted($realIdxRel)) { $realIdxRel } else { Join-Path $Repo.Path $realIdxRel }
+            $tempIndex = Join-Path $env:TEMP ("exportdiff_idx_" + $PID + "_" + [guid]::NewGuid().ToString('N'))
+            if (Test-Path -LiteralPath $realIdx -PathType Leaf) { [System.IO.File]::Copy($realIdx, $tempIndex, $true) }
+            $extraEnv = @{ GIT_INDEX_FILE = $tempIndex }
+
+            $untrackedRes = Invoke-Git -RepoDir $Repo.Path -GitArgs @('ls-files', '--others', '--exclude-standard', '-z')
+            $validUntracked = New-Object System.Collections.Generic.List[string]
+            if ($untrackedRes.Code -eq 0 -and -not [string]::IsNullOrEmpty($untrackedRes.Out)) {
+                $scriptFull = [System.IO.Path]::GetFullPath($PSCommandPath)
+                $skipOut1 = [System.IO.Path]::GetFullPath((Join-Path $DestDir "$($Repo.Name)_changes.diff"))
+                $skipOut2 = [System.IO.Path]::GetFullPath((Join-Path $DestDir "$($Repo.Name)_changes_ai.md"))
+                $skipOut3 = [System.IO.Path]::GetFullPath((Join-Path $DestDir "$($Repo.Name)_unstaged.diff"))
+                foreach ($rel in $untrackedRes.Out.Split([char]0)) {
+                    if ([string]::IsNullOrEmpty($rel) -or $rel.EndsWith('/')) { continue }
+                    $full = [System.IO.Path]::GetFullPath((Join-Path $Repo.Path ($rel -replace '/', '\')))
+                    if ($full -ieq $scriptFull -or $full -ieq $skipOut1 -or $full -ieq $skipOut2 -or $full -ieq $skipOut3) { continue }
+                    if (Test-Path -LiteralPath $full -PathType Container) { continue }
+                    $validUntracked.Add($rel)
+                }
+            }
+            if ($validUntracked.Count -gt 0) {
+                $nulBytes = [System.Text.Encoding]::UTF8.GetBytes(($validUntracked -join [char]0) + [char]0)
+                $null = Invoke-Git -RepoDir $Repo.Path -GitArgs @('add', '-N', '--pathspec-from-file=-', '--pathspec-file-nul') -StdinBytes $nulBytes -ExtraEnv $extraEnv
+            }
+
+            if ($effectiveMode -eq 'unstaged') {
+                $scopeDesc = 'Unstaged Changes'
+                if ($validUntracked.Count -gt 0) { $scopeDesc += " + $($validUntracked.Count) Untracked" }
+                $fileTag = 'unstaged'
+            } else {
+                $gitArgsBase.Add($(if ($Repo.HasHead) { 'HEAD' } else { $script:EmptyTree }))
+                $scopeDesc = 'Uncommitted Changes'
+                if ($validUntracked.Count -gt 0) { $scopeDesc += " + $($validUntracked.Count) Untracked" }
+                $fileTag = 'changes'
+            }
+
+            $probeArgs = @($gitDiffVerb) + @($gitArgsBase) + @('--name-only', '-z')
+            if (-not [string]::IsNullOrWhiteSpace($FilterSubPath)) { $probeArgs += @('--', $FilterSubPath) }
+            $probeRes = Invoke-Git -RepoDir $Repo.Path -GitArgs $probeArgs -ExtraEnv $extraEnv
+            if ([string]::IsNullOrEmpty($probeRes.Out)) {
+                if ($effectiveMode -eq 'wip' -and $Repo.HasHead -and [string]::IsNullOrWhiteSpace($FilterSubPath)) {
+                    $extraEnv = $null
+                    $gitDiffVerb = 'show'
+                    $gitArgsBase.Clear()
+                    $gitArgsBase.Add('HEAD'); $gitArgsBase.Add('-m'); $gitArgsBase.Add('--first-parent')
+                    $scopeDesc = "Latest Commit (HEAD $($Repo.HeadShort))"
+                    $fileTag = "HEAD_$($Repo.HeadShort)"
+                } else {
+                    return [pscustomobject]@{ Ok = $false; Repo = $Repo; Message = "No changes found ($scopeDesc)." }
+                }
+            }
+        }
+
+        $pathSpecs = New-Object System.Collections.Generic.List[string]
+        $excludedFiles = New-Object System.Collections.Generic.List[string]
+        if (-not [string]::IsNullOrWhiteSpace($FilterSubPath)) { $pathSpecs.Add($FilterSubPath) }
+
+        if ($ExcludeNoise -and $gitDiffVerb -ne 'stash') {
+            $nameArgs = @($gitDiffVerb) + @($gitArgsBase) + @('--name-only', '-z')
+            if ($gitDiffVerb -eq 'show') { $nameArgs += '--pretty=format:' }
+            if ($pathSpecs.Count -gt 0) { $nameArgs += @('--') + @($pathSpecs) }
+            $nameRes = Invoke-Git -RepoDir $Repo.Path -GitArgs $nameArgs -ExtraEnv $extraEnv
+            if ($nameRes.Code -eq 0 -and -not [string]::IsNullOrEmpty($nameRes.Out)) {
+                $totalChanged = 0
+                foreach ($f in $nameRes.Out.Split([char]0)) {
+                    if ([string]::IsNullOrEmpty($f)) { continue }
+                    $totalChanged++
+                    if ($f -match $script:NoiseRegex) { $excludedFiles.Add($f) }
+                }
+                if ($excludedFiles.Count -gt 0) {
+                    if ($excludedFiles.Count -eq $totalChanged) {
+                        return [pscustomobject]@{
+                            Ok = $false; Repo = $Repo
+                            Message = "Only lock/minified files changed ($($excludedFiles -join ', ')). Toggle [x] to include."
+                        }
+                    }
+                    if ($pathSpecs.Count -eq 0) { $pathSpecs.Add('.') }
+                    foreach ($ef in $excludedFiles) { $pathSpecs.Add(":(exclude,literal)$ef") }
+                }
+            }
+        }
+
+        $ext = if ($AsAI) { '_ai.md' } else { '.diff' }
+        $outPath = Join-Path $DestDir ("{0}_{1}{2}" -f $Repo.Name, $fileTag, $ext)
+        $tempDiffOut = Join-Path $env:TEMP ("exportdiff_out_" + $PID + "_" + [guid]::NewGuid().ToString('N'))
+
+        $runArgs = New-Object System.Collections.Generic.List[string]
+        $runArgs.Add($gitDiffVerb)
+        foreach ($a in $gitArgsBase) { $runArgs.Add($a) }
+        foreach ($o in $diffOpts)    { $runArgs.Add($o) }
+        $runArgs.Add("--output=$tempDiffOut")
+        if ($pathSpecs.Count -gt 0 -and $gitDiffVerb -ne 'stash') {
+            $runArgs.Add('--')
+            foreach ($p in $pathSpecs) { $runArgs.Add($p) }
+        }
+
+        $diffRes = Invoke-Git -RepoDir $Repo.Path -GitArgs $runArgs.ToArray() -ExtraEnv $extraEnv
+        if ($diffRes.Code -ne 0 -or -not (Test-Path -LiteralPath $tempDiffOut)) {
+            $errMsg = if ($diffRes.Err) { $diffRes.Err.Trim() } else { "git $gitDiffVerb exited $($diffRes.Code)" }
+            return [pscustomobject]@{ Ok = $false; Repo = $Repo; Message = $errMsg }
+        }
+
+        $rawDiff = [System.IO.File]::ReadAllText($tempDiffOut, [System.Text.UTF8Encoding]::new($false))
+        if ([string]::IsNullOrWhiteSpace($rawDiff)) {
+            return [pscustomobject]@{ Ok = $false; Repo = $Repo; Message = "Empty diff ($scopeDesc)." }
+        }
+
+        $statArgs = New-Object System.Collections.Generic.List[string]
+        $statArgs.Add($gitDiffVerb)
+        if ($gitDiffVerb -eq 'stash') {
+            foreach ($a in $gitArgsBase) { if ($a -ne '-p') { $statArgs.Add($a) } }
+            $statArgs.Add('--stat=90,65')
+        } else {
+            foreach ($a in $gitArgsBase) { $statArgs.Add($a) }
+            $statArgs.Add('--stat=90,65')
+            if ($gitDiffVerb -eq 'show') { $statArgs.Add('--pretty=format:') }
+            if ($pathSpecs.Count -gt 0) {
+                $statArgs.Add('--')
+                foreach ($p in $pathSpecs) { $statArgs.Add($p) }
+            }
+        }
+        $statRes = Invoke-Git -RepoDir $Repo.Path -GitArgs $statArgs.ToArray() -ExtraEnv $extraEnv
+        $statText = if ($statRes.Out) { $statRes.Out.Trim("`r", "`n") } else { '' }
+
+        $finalContent = $rawDiff
+        if ($AsAI) {
+            $stShortRes = Invoke-Git -RepoDir $Repo.Path -GitArgs @('status', '-sb')
+            $stShort = if ($stShortRes.Out) { $stShortRes.Out.Trim() } else { '' }
+            $headLine = ''
+            if ($Repo.HasHead) {
+                $hl = Invoke-Git -RepoDir $Repo.Path -GitArgs @('log', '-1', '--pretty=format:%h - %s')
+                if ($hl.Code -eq 0) { $headLine = $hl.Out.Trim() }
+            }
+            $sb = New-Object System.Text.StringBuilder
+            [void]$sb.AppendLine("# Diff Context: $($Repo.Name)")
+            [void]$sb.AppendLine('')
+            [void]$sb.AppendLine("- **Branch:** ``$($Repo.Branch)``")
+            if ($headLine) { [void]$sb.AppendLine("- **HEAD:** ``$headLine``") }
+            [void]$sb.AppendLine("- **Scope:** $scopeDesc")
+            if ($excludedFiles.Count -gt 0) {
+                [void]$sb.AppendLine("- **Excluded noise:** $($excludedFiles -join ', ')")
+            }
+            if ($stShort) {
+                [void]$sb.AppendLine('')
+                [void]$sb.AppendLine('## Status')
+                [void]$sb.AppendLine('```text')
+                [void]$sb.AppendLine($stShort)
+                [void]$sb.AppendLine('```')
+            }
+            if ($statText) {
+                [void]$sb.AppendLine('')
+                [void]$sb.AppendLine('## Stat')
+                [void]$sb.AppendLine('```text')
+                [void]$sb.AppendLine($statText)
+                [void]$sb.AppendLine('```')
+            }
+            [void]$sb.AppendLine('')
+            [void]$sb.AppendLine('## Patch')
+            [void]$sb.AppendLine('````diff')
+            [void]$sb.AppendLine($rawDiff.TrimEnd("`r", "`n"))
+            [void]$sb.AppendLine('````')
+            $finalContent = $sb.ToString()
+        }
+
+        [System.IO.File]::WriteAllText($outPath, $finalContent, [System.Text.UTF8Encoding]::new($false))
+        $bytes  = [System.Text.Encoding]::UTF8.GetByteCount($finalContent)
+        $tokens = [math]::Ceiling($bytes / 4)
+
+        return [pscustomobject]@{
+            Ok = $true; Repo = $Repo; OutPath = $outPath; Scope = $scopeDesc
+            Stat = $statText; Excluded = @($excludedFiles.ToArray()); Bytes = $bytes; Tokens = $tokens; Content = $finalContent
+        }
+    }
+    catch {
+        return [pscustomobject]@{ Ok = $false; Repo = $Repo; Message = $_.Exception.Message }
+    }
+    finally {
+        if ($tempIndex -and (Test-Path -LiteralPath $tempIndex))     { Remove-Item -LiteralPath $tempIndex -Force -ErrorAction SilentlyContinue }
+        if ($tempDiffOut -and (Test-Path -LiteralPath $tempDiffOut)) { Remove-Item -LiteralPath $tempDiffOut -Force -ErrorAction SilentlyContinue }
+    }
+}
+
+function Show-StatLines {
+    param([string]$StatText)
+    if ([string]::IsNullOrWhiteSpace($StatText)) { return }
+    foreach ($line in ($StatText -split "`r?`n")) {
+        if ($line -match '^(.*\|)(\s*\d+\s*)(\+*)(-*)$') {
+            Write-Host ("    " + (C $script:Pal.Muted $Matches[1]) + $Matches[2] + (C $script:Pal.Green $Matches[3]) + (C $script:Pal.Red $Matches[4]))
+        } elseif ($line -match 'files? changed') {
+            Write-Host ("    " + (C $script:Pal.Bold $line.Trim()))
+        } else {
+            Write-Host ("    " + (C $script:Pal.Muted $line))
+        }
+    }
+}
+
+function Show-ExportResult {
+    param([object]$Result, [string]$ClipMsg)
+    if (-not $Result.Ok) {
+        Write-Host ("  {0} {1}: {2}" -f (C $script:Pal.Red $script:Sym.Cross), (C $script:Pal.Bold $Result.Repo.Name), (C $script:Pal.Amber $Result.Message))
+        return
+    }
+    $tokStr = if ($Result.Tokens -ge 1000) { "{0:N1}k" -f ($Result.Tokens / 1000) } else { "$($Result.Tokens)" }
+    Write-Host ""
+    Write-Host ("  {0} {1}  {2}  {3}" -f (C $script:Pal.Green $script:Sym.Check), (C $script:Pal.Bold $Result.Repo.Name), (C $script:Pal.Muted $script:Sym.Arrow), (C $script:Pal.Cyan $Result.OutPath))
+    Write-Host ("    Scope: {0}   Size: {1}   Est: ~{2} tokens" -f $Result.Scope, (Format-Bytes $Result.Bytes), $tokStr)
+    if ($Result.Excluded.Count -gt 0) {
+        Write-Host ("    " + (C $script:Pal.Muted ("Excluded noise: " + ($Result.Excluded -join ', '))))
+    }
+    if ($ClipMsg) {
+        $clipColor = if ($ClipMsg -like 'Copied*') { $script:Pal.Green } else { $script:Pal.Amber }
+        Write-Host ("    Clipboard: " + (C $clipColor $ClipMsg))
+    }
+    Show-StatLines -StatText $Result.Stat
+}
+
+function Open-DiffFiles {
+    param([string[]]$Paths)
+    $codeCmd    = Get-Command 'code' -ErrorAction SilentlyContinue
+    $nppCmd     = Get-Command 'notepad++' -ErrorAction SilentlyContinue
+    $nppDefault = 'C:\Program Files\Notepad++\notepad++.exe'
+    foreach ($p in $Paths) {
+        if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { continue }
+        $q = '"' + $p + '"'
+        if ($codeCmd) {
+            Start-Process -FilePath $codeCmd.Source -ArgumentList $q -WindowStyle Hidden
+        } elseif ($nppCmd) {
+            Start-Process -FilePath $nppCmd.Source -ArgumentList $q
+        } elseif (Test-Path -LiteralPath $nppDefault -PathType Leaf) {
+            Start-Process -FilePath $nppDefault -ArgumentList $q
+        } else {
+            $hasAssoc = $false
+            foreach ($rk in @(
+                'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.diff\UserChoiceLatest',
+                'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.diff\UserChoice',
+                'HKCU:\Software\Classes\.diff',
+                'HKLM:\Software\Classes\.diff'
+            )) {
+                if (Test-Path $rk) { $hasAssoc = $true; break }
+            }
+            if ($hasAssoc -and $p.EndsWith('.diff')) { Start-Process -FilePath $p }
+            else { Start-Process -FilePath 'notepad.exe' -ArgumentList $q }
+        }
+    }
+}
+
+function Resolve-Selection {
+    param([string]$InputText, [object[]]$Repos)
+    $selected = New-Object System.Collections.Generic.List[object]
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    $tokens = @($InputText -split '[,\s]+' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    foreach ($tok in $tokens) {
+        if ($tok -ieq 'all') {
+            foreach ($r in $Repos) { if ($seen.Add($r.Path)) { $selected.Add($r) } }
+        } elseif ($tok -ieq 'dirty' -or $tok -ieq 'mod' -or $tok -eq 'd') {
+            foreach ($r in $Repos) { if ($r.IsDirty -and $seen.Add($r.Path)) { $selected.Add($r) } }
+        } elseif ($tok -match '^(\d+)-(\d+)$') {
+            $lo = [Math]::Min([int]$Matches[1], [int]$Matches[2])
+            $hi = [Math]::Max([int]$Matches[1], [int]$Matches[2])
+            for ($i = $lo; $i -le $hi; $i++) {
+                if ($i -ge 1 -and $i -le $Repos.Count) {
+                    $r = $Repos[$i - 1]
+                    if ($seen.Add($r.Path)) { $selected.Add($r) }
+                }
+            }
+        } elseif ($tok -match '^\d+$') {
+            $i = [int]$tok
+            if ($i -ge 1 -and $i -le $Repos.Count) {
+                $r = $Repos[$i - 1]
+                if ($seen.Add($r.Path)) { $selected.Add($r) }
+            } else {
+                Write-Host (C $script:Pal.Red "  Invalid repo #: $tok")
+            }
+        } else {
+            $exact = @($Repos | Where-Object { $_.Name -ieq $tok })
+            $hits  = @(if ($exact.Count -gt 0) { $exact } else { $Repos | Where-Object { $_.Name -like "*$tok*" } })
+            if ($hits.Count -eq 1) {
+                if ($seen.Add($hits[0].Path)) { $selected.Add($hits[0]) }
+            } elseif ($hits.Count -gt 1) {
+                Write-Host (C $script:Pal.Amber ("  Ambiguous '$tok': " + (($hits | ForEach-Object { $_.Name }) -join ', ')))
+            } else {
+                Write-Host (C $script:Pal.Red "  Unknown selection: $tok")
+            }
+        }
+    }
+    return @($selected.ToArray())
+}
+
+function Render-Dashboard {
+    param([object[]]$Repos, [hashtable]$State, [string]$StatusBanner)
+    $S = $script:Sym
+    $w = 76
+    $horiz     = [string]::new($S.H, $w)
+    $fmtLabel  = if ($State.AI) { 'AI .md' } else { '.diff' }
+    $modeText  = if ($State.Range) { $State.Range } elseif ($State.Last -gt 0) { "Last $($State.Last)" } else { (Get-Culture).TextInfo.ToTitleCase($State.Mode) }
+    if ($State.Mode -eq 'wip' -and -not $State.Range -and $State.Last -eq 0) { $modeText = 'WIP' }
+
+    Write-Host ""
+    Write-Host (C $script:Pal.Cyan ("  $($S.TL)$horiz$($S.TR)"))
+    $rightTag = "Mode: $modeText ($fmtLabel)  "
+    $leftTag  = "  EXPORTDIFF   $($State.RootDir)"
+    $maxLeft  = $w - $rightTag.Length - 2
+    if ($leftTag.Length -gt $maxLeft) { $leftTag = $leftTag.Substring(0, [Math]::Max(12, $maxLeft - 3)) + '...' }
+    $gap = ' ' * [Math]::Max(1, ($w - $leftTag.Length - $rightTag.Length))
+    Write-Host ((C $script:Pal.Cyan "  $($S.V)") + (C $script:Pal.Bold $leftTag) + $gap + (C $script:Pal.Violet $rightTag) + (C $script:Pal.Cyan $S.V))
+    Write-Host (C $script:Pal.Cyan ("  $($S.BL)$horiz$($S.BR)"))
+
+    if ($StatusBanner) { Write-Host ("  " + $StatusBanner) }
+    if ($Repos.Count -eq 0) {
+        Write-Host (C $script:Pal.Amber "  No Git repositories found in $($State.RootDir)")
+        return
+    }
+
+    Write-Host ""
+    Write-Host ("   {0}  {1}  {2}  {3}" -f (C $script:Pal.Muted '# '), (C $script:Pal.Muted ('Repository'.PadRight(26))), (C $script:Pal.Muted ('Branch'.PadRight(15))), (C $script:Pal.Muted 'Changes'))
+    Write-Host ("   " + (C $script:Pal.Dim ([string]::new($S.H, 76))))
+
+    for ($i = 0; $i -lt $Repos.Count; $i++) {
+        $r = $Repos[$i]
+        $num = ('{0,2}' -f ($i + 1))
+        $nameCol = if ($r.Name.Length -gt 26) { $r.Name.Substring(0, 23) + '...' } else { $r.Name.PadRight(26) }
+        $div = ''
+        if ($r.Ahead -gt 0)  { $div += " $($S.Up)$($r.Ahead)" }
+        if ($r.Behind -gt 0) { $div += " $($S.Down)$($r.Behind)" }
+        $brPlain = $r.Branch + $div
+        if ($brPlain.Length -gt 15) { $brPlain = $brPlain.Substring(0, 12) + '...' }
+        $brCol = $brPlain.PadRight(15)
+
+        if ($r.IsDirty) {
+            $parts = @()
+            if ($r.Staged -gt 0)    { $parts += "$($r.Staged) staged" }
+            if ($r.Unstaged -gt 0)  { $parts += "$($r.Unstaged) modified" }
+            if ($r.Untracked -gt 0) { $parts += "$($r.Untracked) untracked" }
+            $stText = C $script:Pal.Amber ("$($S.Dot) " + ($parts -join ', '))
+        } else {
+            $headInfo = if ($r.HasHead) { "($($r.HeadShort))" } else { '(empty)' }
+            $stText = (C $script:Pal.Green "$($S.Check) clean ") + (C $script:Pal.Muted $headInfo)
+        }
+        $nameStyled = if ($r.IsDirty) { C $script:Pal.Bold $nameCol } else { $nameCol }
+        Write-Host ("   {0}  {1}  {2}  {3}" -f (C $script:Pal.Cyan $num), $nameStyled, (C $script:Pal.Violet $brCol), $stText)
+    }
+
+    Write-Host ""
+    Write-Host (C $script:Pal.Muted '  Pick: 1 | 1,3 | 1-4 | dirty | all | <name>')
+    Write-Host (C $script:Pal.Muted '  Keys: [m] Mode  [a] AI .md  [v] View  [c] Clear _diffs  [r] Refresh  [?] Help  [q] Quit')
+}
+
+function Invoke-BatchExport {
+    param([object[]]$Targets, [hashtable]$State, [switch]$InteractivePickers)
+    $results = New-Object System.Collections.Generic.List[object]
+    foreach ($repo in $Targets) {
+        $results.Add((Export-SingleRepo -Repo $repo -ActiveMode $State.Mode -RevRange $State.Range `
+            -LastCount $State.Last -StashIdx $State.StashIndex -CtxLines $State.Context `
+            -UseFuncCtx $State.FuncCtx -AsAI $State.AI -ExcludeNoise $State.ExcludeNoise `
+            -FilterSubPath $State.SubPath -DestDir $State.OutDir -InteractivePickers:$InteractivePickers))
+    }
+
+    $okList = @($results | Where-Object { $_.Ok })
+    $clipMsg = ''
+    if (-not $State.NoClip -and $okList.Count -gt 0) {
+        if ($okList.Count -eq 1) {
+            $clipMsg = Copy-TextToClipboard -Text $okList[0].Content -LimitKB $State.ClipLimitKB
+        } else {
+            $combined = ($okList | ForEach-Object {
+                "==================== REPO: $($_.Repo.Name) ($($_.Scope)) ====================`r`n$($_.Content)"
+            }) -join "`r`n`r`n"
+            $clipMsg = Copy-TextToClipboard -Text $combined -LimitKB $State.ClipLimitKB
+        }
+    }
+
+    for ($i = 0; $i -lt $results.Count; $i++) {
+        Show-ExportResult -Result $results[$i] -ClipMsg $(if ($results.Count -eq 1) { $clipMsg } else { '' })
+    }
+    if ($okList.Count -gt 1 -and $clipMsg) {
+        $cc = if ($clipMsg -like 'Copied*') { $script:Pal.Green } else { $script:Pal.Amber }
+        Write-Host ("`n  Combined Clipboard ({0} repos): {1}" -f $okList.Count, (C $cc $clipMsg))
+    }
+
+    $paths = @($okList | ForEach-Object { $_.OutPath })
+    if ($State.AutoOpen -and $paths.Count -gt 0) { Open-DiffFiles -Paths $paths }
+    return @($paths)
+}
+
+function Main {
+    $helpTokens = @('--help', '-help', '/?', '-?', '/h')
+    if ($Help -or ($null -ne $Target -and @($Target | Where-Object { $helpTokens -contains $_.ToLowerInvariant() }).Count -gt 0)) {
+        Show-HelpCheatSheet
+        return 0
+    }
+
+    $destDir = if ($Here) { (Get-Location).ProviderPath } else { $OutDir }
+    $excludeNoise = $NoLockfiles.IsPresent -or ($AI.IsPresent -and -not $IncludeLockfiles.IsPresent)
+    $useFuncCtx   = $FuncContext.IsPresent -or ($AI.IsPresent -and -not $PSBoundParameters.ContainsKey('Context'))
+    $state = @{
+        RootDir = $RootDir; OutDir = $destDir
+        Mode = if ($Range) { 'wip' } elseif ($StashIndex -ge 0) { 'stash' } else { $Mode }
+        Range = $Range; Last = $Last; StashIndex = $StashIndex; Context = $Context
+        FuncCtx = $useFuncCtx; AI = $AI.IsPresent; ExcludeNoise = $excludeNoise
+        SubPath = $SubPath; AutoOpen = $Open.IsPresent; NoClip = $NoClip.IsPresent; ClipLimitKB = $ClipLimitKB
+    }
+
+    $lastExported   = @()
+    $cwdRepoRoot    = Resolve-RepoRoot
+    $hasTargetArgs  = ($null -ne $Target -and $Target.Count -gt 0)
+    $hasActionFlags = ($Dirty -or $All -or $Range -or $Last -gt 0 -or $StashIndex -ge 0 -or $Mode -ne 'wip')
+
+    if (-not $Menu -and ($hasTargetArgs -or $Dirty -or $All)) {
+        $batchRepos = New-Object System.Collections.Generic.List[object]
+        $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+
+        if ($Dirty -or $All) {
+            $allRepos = @(Get-GitHubRepos -Root $state.RootDir)
+            foreach ($r in @(Resolve-Selection -InputText $(if ($All) { 'all' } else { 'dirty' }) -Repos $allRepos)) {
+                if ($seen.Add($r.Path)) { $batchRepos.Add($r) }
+            }
+        }
+        if ($hasTargetArgs) {
+            $directRoot = if ($Target.Count -eq 1) { Resolve-RepoRoot -PathArg $Target[0] } else { $null }
+            if ($directRoot) {
+                $r = Get-RepoSummary -RepoPath $directRoot
+                if ($seen.Add($r.Path)) { $batchRepos.Add($r) }
+            } else {
+                $allRepos = @(Get-GitHubRepos -Root $state.RootDir)
+                foreach ($r in @(Resolve-Selection -InputText (($Target -join ' ').Trim()) -Repos $allRepos)) {
+                    if ($seen.Add($r.Path)) { $batchRepos.Add($r) }
+                }
+            }
+        }
+        if ($batchRepos.Count -eq 0) {
+            Write-Host (C $script:Pal.Red '  No matching repositories found.')
+            return 1
+        }
+        $exported = @(Invoke-BatchExport -Targets @($batchRepos.ToArray()) -State $state)
+        if ($exported.Count -gt 0) { return 0 } else { return 1 }
+    }
+
+    $goDashboard = $Menu.IsPresent -or ($null -eq $cwdRepoRoot)
+    if (-not $goDashboard -and $cwdRepoRoot) {
+        $curRepo = Get-RepoSummary -RepoPath $cwdRepoRoot
+        $lastExported = @(Invoke-BatchExport -Targets @($curRepo) -State $state -InteractivePickers:$hasActionFlags)
+        while ($true) {
+            $aiTag = if ($state.AI) { 'ON' } else { 'OFF' }
+            Write-Host ""
+            Write-Host (C $script:Pal.Muted "  [Enter/q] Exit  [r] Re-export  [m] Mode($($state.Mode))  [a] AI .md($aiTag)  [v] View  [d] Dashboard  [?] Help") -NoNewline
+            Write-Host ' > ' -NoNewline
+            $cmd = (Read-Host).Trim()
+            if ([string]::IsNullOrWhiteSpace($cmd) -or $cmd -ieq 'q') { return 0 }
+            switch -Regex ($cmd.ToLowerInvariant()) {
+                '^(\?|h|help)$' { Show-HelpCheatSheet }
+                '^r$' { $lastExported = @(Invoke-BatchExport -Targets @($curRepo) -State $state) }
+                '^v$' { if ($lastExported.Count -gt 0) { Open-DiffFiles -Paths $lastExported } }
+                '^a$' {
+                    $state.AI = -not $state.AI
+                    $state.FuncCtx = if ($state.AI) { -not $PSBoundParameters.ContainsKey('Context') } else { $FuncContext.IsPresent }
+                    $state.ExcludeNoise = if ($state.AI) { -not $IncludeLockfiles.IsPresent } else { $NoLockfiles.IsPresent }
+                    $lastExported = @(Invoke-BatchExport -Targets @($curRepo) -State $state)
+                }
+                '^m$' {
+                    $modes = @('wip', 'staged', 'commits', 'branch')
+                    Write-Host (C $script:Pal.Cyan '  Modes: 1:WIP (default)  2:Staged  3:Commits  4:Branch')
+                    Write-Host '  Pick mode # > ' -NoNewline
+                    $mp = (Read-Host).Trim()
+                    if ($mp -match '^[1-4]$') {
+                        $state.Mode = $modes[[int]$mp - 1]; $state.Range = $null; $state.Last = 0; $state.StashIndex = -1
+                        $lastExported = @(Invoke-BatchExport -Targets @($curRepo) -State $state -InteractivePickers)
+                    }
+                }
+                '^d$' { $goDashboard = $true; break }
+                default { Write-Host (C $script:Pal.Amber "  Unknown action: $cmd (type ? for help)") }
+            }
+            if ($goDashboard) { break }
+        }
+    }
+
+    $repos  = @(Get-GitHubRepos -Root $state.RootDir)
+    $banner = ''
+    while ($true) {
+        Render-Dashboard -Repos $repos -State $state -StatusBanner $banner
+        $banner = ''
+        Write-Host ""
+        Write-Host (C $script:Pal.Cyan '  exportdiff') -NoNewline
+        Write-Host ' > ' -NoNewline
+        $raw = Read-Host
+        if ($null -eq $raw) { return 0 }
+        $cmd = $raw.Trim()
+        if ([string]::IsNullOrWhiteSpace($cmd) -or $cmd -ieq 'q') { return 0 }
+
+        if ($cmd -eq '?' -or $cmd -ieq 'h' -or $cmd -ieq 'help') {
+            Show-HelpCheatSheet
+            Write-Host (C $script:Pal.Muted '  Press Enter to return to dashboard...') -NoNewline
+            $null = Read-Host
+            continue
+        }
+        if ($cmd -ieq 'r') {
+            $repos  = @(Get-GitHubRepos -Root $state.RootDir)
+            $banner = C $script:Pal.Green "$($script:Sym.Check) Refreshed $($repos.Count) repositories."
+            continue
+        }
+        if ($cmd -ieq 'a') {
+            $state.AI = -not $state.AI
+            $state.FuncCtx = if ($state.AI) { -not $PSBoundParameters.ContainsKey('Context') } else { $FuncContext.IsPresent }
+            $state.ExcludeNoise = if ($state.AI) { -not $IncludeLockfiles.IsPresent } else { $NoLockfiles.IsPresent }
+            $banner = C $script:Pal.Violet "Format switched to $(if ($state.AI) { 'AI .md (full-func, lockfiles off)' } else { '.diff (patch)' })."
+            continue
+        }
+        if ($cmd -ieq 'v') {
+            if ($lastExported.Count -gt 0) {
+                Open-DiffFiles -Paths $lastExported
+                $banner = C $script:Pal.Green "$($script:Sym.Check) Opened $($lastExported.Count) file(s)."
+            } else {
+                $banner = C $script:Pal.Amber 'Nothing exported yet in this session.'
+            }
+            continue
+        }
+        if ($cmd -ieq 'c') {
+            if (Test-Path -LiteralPath $state.OutDir -PathType Container) {
+                $files = @(Get-ChildItem -LiteralPath $state.OutDir -File -ErrorAction SilentlyContinue)
+                if ($files.Count -eq 0) {
+                    $banner = C $script:Pal.Muted '_diffs folder is already empty.'
+                } else {
+                    Write-Host (C $script:Pal.Amber "  Delete $($files.Count) exported file(s) in $($state.OutDir)? [y/N] ") -NoNewline
+                    if ((Read-Host).Trim() -match '^(y|yes)$') {
+                        $files | Remove-Item -Force
+                        $banner = C $script:Pal.Green "$($script:Sym.Check) Cleaned $($files.Count) file(s)."
+                    } else { $banner = C $script:Pal.Muted 'Cleanup cancelled.' }
+                }
+            } else { $banner = C $script:Pal.Muted 'No _diffs folder yet.' }
+            continue
+        }
+        if ($cmd -ieq 'm') {
+            $modes = @('wip', 'staged', 'commits', 'branch')
+            Write-Host (C $script:Pal.Cyan '  Modes: 1:WIP (default)  2:Staged  3:Commits  4:Branch')
+            Write-Host '  Pick mode # > ' -NoNewline
+            $mp = (Read-Host).Trim()
+            if ($mp -match '^[1-4]$') {
+                $state.Mode = $modes[[int]$mp - 1]; $state.Range = $null; $state.Last = 0; $state.StashIndex = -1
+                $banner = C $script:Pal.Violet "Mode set to $($state.Mode)."
+            } else { $banner = C $script:Pal.Amber 'Mode unchanged.' }
+            continue
+        }
+
+        $pickedRepos = @(Resolve-Selection -InputText $cmd -Repos $repos)
+        if ($pickedRepos.Count -eq 0) {
+            $banner = C $script:Pal.Amber "No repositories matched '$cmd'."
+            continue
+        }
+        $lastExported = @(Invoke-BatchExport -Targets $pickedRepos -State $state -InteractivePickers)
+        $repos = @(Get-GitHubRepos -Root $state.RootDir)
+        $banner = if ($lastExported.Count -gt 0) {
+            C $script:Pal.Green "$($script:Sym.Check) Exported $($lastExported.Count) file(s). Ready for next command."
+        } else {
+            C $script:Pal.Amber 'No files exported.'
+        }
+    }
+}
+
+$exitCode = Main
+try {
+    [Console]::OutputEncoding = $origOutEnc
+    [Console]::InputEncoding  = $origInEnc
+} catch {}
+exit $exitCode
