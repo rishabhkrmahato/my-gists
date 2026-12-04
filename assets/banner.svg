@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 220" width="960" height="220" role="img" aria-label="my-gists: Field Manual, Scripts, and Configs">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 220" width="960" height="220" role="img" aria-label="rishabhkrmahato/my-gists: Field Manual, Scripts, and Configs">
   <defs>
     <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#09090B" />
@@ -9,6 +9,13 @@
       <stop offset="0%" stop-color="#38BDF8" />
       <stop offset="50%" stop-color="#10B981" />
       <stop offset="100%" stop-color="#A78BFA" />
+    </linearGradient>
+    <linearGradient id="rule-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.2" />
+      <stop offset="20%" stop-color="#38BDF8" stop-opacity="0.95" />
+      <stop offset="50%" stop-color="#10B981" stop-opacity="0.95" />
+      <stop offset="80%" stop-color="#A78BFA" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#A78BFA" stop-opacity="0.2" />
     </linearGradient>
     <radialGradient id="glow-sky" cx="22%" cy="18%" r="48%">
       <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.16" />
@@ -68,17 +75,17 @@
     </text>
 
     <!-- Main Display Title -->
-    <text x="508" y="124" text-anchor="middle"
-      font-family="'Cascadia Code', ui-monospace, 'Segoe UI', system-ui, -apple-system, sans-serif"
-      font-size="50" font-weight="700" letter-spacing="-1" fill="#F8FAFC">
-      my-gists
+    <text x="508" y="121" text-anchor="middle"
+      font-family="'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+      font-size="38" letter-spacing="-0.6">
+      <tspan fill="#94A3B8" font-weight="500">rishabhkrmahato</tspan><tspan fill="#38BDF8" font-weight="400">/</tspan><tspan fill="#F8FAFC" font-weight="700">my-gists</tspan>
     </text>
 
     <!-- Subtle Accent Rule Under Title -->
-    <rect x="448" y="138" width="120" height="2" rx="1" fill="url(#spine-grad)" fill-opacity="0.85" />
+    <rect x="242" y="140" width="532" height="2" rx="1" fill="url(#rule-grad)" />
 
     <!-- Subtitle -->
-    <text x="508" y="166" text-anchor="middle"
+    <text x="508" y="168" text-anchor="middle"
       font-family="'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif"
       font-size="15.5" font-weight="400" letter-spacing="0.4" fill="#CBD5E1">
       Zero bloat · Native tools · Copy, run, done.
