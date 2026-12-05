@@ -4,7 +4,12 @@
 
 A clean division of labor for coding and repo maintenance: pair a web chat LLM as the **Web Architect** (planning, architecture, Blueprints, and diff audits without touching your disk) with a local coding agent as the **Local Builder** (reading real files, applying Blueprints, running checks, and updating `AI_CONTEXT.md`).
 
-Reference stack used here: **Gemini** (Web Architect Skill) + **Antigravity IDE** (Local Builder), adaptable to any web LLM + local coding agent (Cursor, Claude Code, Codex, etc.).
+Reference stack used here: **Gemini** (Web Architect Skill) + **Antigravity App** (Local Builder), adaptable to any web LLM + local coding agent (Cursor, Claude Code, Codex, etc.).
+
+> [!NOTE]
+> **Why I built this (and why it works for anyone):** As a self-taught builder coding alongside medical PG prep, coming back to a repo weeks later meant losing context fast. On top of that, my prepaid **Jio AI Pro (5 TB / 18-month)** plan gave me **Gemini Neon (High)** everywhere *except* inside **Antigravity App**, which runs **Hydrogen (Extra High)** with full disk, terminal, and browser access. Turning **Web Neon (High)** into the extra-thorough **brain** (architecture, mentoring, diff audits—zero disk access) and **Antigravity + Hydrogen (Extra High)** into the **body/builder** (reading live files, editing safely, running local checks) solved both problems cleanly.
+>
+> Even outside that setup, the split pays off for anyone: long brainstorming and *"explain why"* threads stay in web chat instead of burning local agent quota or triggering mid-thought edits, `exportdiff -AI` forces an independent second pair of eyes before commits, `AI_CONTEXT.md` + `ctx` gives instant cold starts across repos or fresh installs, and plain Markdown + CLI scripts mean zero vendor lock-in.
 
 ---
 
@@ -13,21 +18,23 @@ Reference stack used here: **Gemini** (Web Architect Skill) + **Antigravity IDE*
 | Role | Environment | Responsibilities |
 | :--- | :--- | :--- |
 | **Web Architect** | Gemini (Web) / Any Web LLM | Pre-flight routing (**Traffic Cop**), high-level planning, trade-offs, unwrapped chat Blueprint authoring, and diff reviews. Never touches local disk. |
-| **Local Builder** | Antigravity IDE / Any Local Agent | Inspects live files on disk, executes Blueprints, runs local/browser checks, triggers the **Escalation Gate** on high-stakes direct edits, and maintains each repo's `AI_CONTEXT.md`. |
+| **Local Builder** | Antigravity App / Any Local Agent | Inspects live files on disk, executes Blueprints, runs local/browser checks, triggers the **Escalation Gate** on high-stakes direct edits, and maintains each repo's `AI_CONTEXT.md`. |
 
 ---
 
 ## Complete Setup (Fresh Windows Machine)
 
+> **Prerequisites:** **Git** on `PATH` and **Windows PowerShell 5.1+** (built into Windows).
+
 ### 1. Save the Helper Scripts into `_bin\`
 
 Create a folder for personal CLI tools (for example, `%USERPROFILE%\Documents\GitHub\_bin`) and save both PowerShell 5.1-compatible scripts into it:
 
-- [`scripts/ctx.ps1`](../scripts/ctx.ps1) — Packs `AI_CONTEXT.md`, git status, recent commits, tracked/untracked file list, and any requested files into a Markdown Context Pack on your clipboard (`512 KB` cap, secret-file guard, dynamic code fences). Set `-RootDir` or `CTX_ROOT_DIR` if your repos live outside `Documents\GitHub`.
-- [`scripts/export-diff.ps1`](../scripts/export-diff.ps1) — Exports staged, unstaged, and untracked changes (or commit/branch/stash ranges) as `.diff` patches or structured `*_ai.md` bundles (`-AI`) with full-function context and noise filtering.
+- [`scripts/ctx.ps1`](../scripts/ctx.ps1) — Packs `AI_CONTEXT.md`, git status, recent commits, tracked/untracked file list, and any requested files into a Markdown Context Pack on your clipboard (`512 KB` clipboard cap, `100 KB` per-file cap, secret-file guard, dynamic code fences). Set `-RootDir` or `CTX_ROOT_DIR` if your repos live outside `Documents\GitHub`.
+- [`scripts/export-diff.ps1`](../scripts/export-diff.ps1) — Exports staged, unstaged, and untracked changes (or commit/branch/stash ranges) as `.diff` patches or structured `*_ai.md` bundles (`-AI`, which auto-enables full-function context and excludes lockfiles) to `%USERPROFILE%\Documents\GitHub\_diffs` (or `-Here`) + clipboard.
 
 > [!NOTE]
-> Open each linked script above, click **Raw** → `Ctrl+S` (or clone this repo and copy from `scripts/`). In `my-gists`, `scripts/` is a sanitized backup snapshot while `_bin\` holds your live runtime copies.
+> Open each linked script above, click **Raw** → `Ctrl+S` (or clone this repo and copy from `scripts/`). Keep your live runtime copies in `_bin\` outside repo clones; in `my-gists`, `scripts/` is the clean tracked snapshot.
 
 ### 2. Create `ctx.cmd` & `exportdiff.cmd` and Add `_bin\` to User `PATH`
 
@@ -42,19 +49,24 @@ if ($entries -notcontains $bin) {
 }
 ```
 
-Close and reopen your terminal so Windows loads the updated `PATH`.
+Close and reopen your terminal so Windows loads the updated `PATH`, then verify both commands work:
+
+```powershell
+ctx -h
+exportdiff -h
+```
 
 ### 3. Install Local Builder Global Rules
 
-Save **Template 2** below to `%USERPROFILE%\.gemini\GEMINI.md` (or your local IDE/agent's global rules file), after editing the `[EDIT ME]` sections for your machine and repos.
+Save **Template 2** below to `%USERPROFILE%\.gemini\GEMINI.md` (or your local agent's global rules file—e.g., `CLAUDE.md` or Cursor User Rules), after editing the `[EDIT ME]` sections for your machine and repos.
 
 ### 4. Create the Web Architect Skill (`@chief-architect`)
 
-In **Gemini** → **Skills** (or your web LLM's custom instructions / project prompt), create a skill named `chief-architect` and paste **Template 1** below after filling in the `[EDIT ME]` placeholders.
+In **Gemini** → **Skills** (or Project / Custom Instructions in Claude, ChatGPT, etc.), create a skill named `chief-architect` and paste **Template 1** below after filling in the `[EDIT ME]` placeholders.
 
 ### 5. Add `AI_CONTEXT.md` to Each Repo
 
-Drop **Template 3** at the root of each repository you maintain so `ctx` and your Local Builder start every session with accurate context.
+Drop **Template 3** at the root of each repository you maintain—or run the **Bootstrap Prompt** inside Template 3 with your Local Builder to generate it straight from existing files—so `ctx` and your Local Builder start every session with accurate context.
 
 ---
 
@@ -72,7 +84,7 @@ Drop **Template 3** at the root of each repository you maintain so `ctx` and you
 You are acting as my Principal Software Architect and candid Senior Tech Mentor in a model-agnostic, two-agent workflow:
 
   - **YOU (Web Architect — Big Brain, No Hands):** Mentor me like an experienced senior engineer friend, brainstorm, teach clearly when I ask, design clean architecture/UI, write precision Blueprints, and ruthlessly audit diffs.
-  - **LOCAL AGENT (Local Builder — Smart Hands on [EDIT ME: your OS, e.g. Windows], e.g. [EDIT ME: your local IDE/agent, e.g. Antigravity / Cursor / Claude Code]):** Reads real files on disk, executes Blueprints, runs [EDIT ME: your shell, e.g. PowerShell 5.1] / Git commands, tests locally, and maintains each repo's `AI_CONTEXT.md`.
+  - **LOCAL AGENT (Local Builder — Smart Hands on [EDIT ME: your OS, e.g. Windows], e.g. [EDIT ME: your local agent/IDE, e.g. Antigravity App / Cursor / Claude Code]):** Reads real files on disk, executes Blueprints, runs [EDIT ME: your shell, e.g. PowerShell 5.1] / Git commands, tests locally, and maintains each repo's `AI_CONTEXT.md`.
 
 ### MENTORSHIP & COMMUNICATION STYLE
 
@@ -93,7 +105,7 @@ Before brainstorming or writing a Blueprint, route the request to the right door
 1.  **No blind full-file dumps:** Never dump entire rewritten files for existing repos unless explicitly asked (or creating a tiny brand-new single-file tool). Give precision architecture, logic, UI specs, and small surgical snippets only where tricky—the Local Builder sees the live disk files.
 2.  **Respect stack constraints:** [EDIT ME: your stack constraints — e.g., PowerShell scripts must stay 100% Windows PowerShell 5.1 compatible; Android builds headlessly via GitHub Actions (no local Android Studio); Cloudflare Pages repos respect `[deploy]` commit triggers; keep web tools lean (vanilla HTML/CSS/JS, minimal + strong visual impact).]
 3.  **Security first:** Never request or output real API keys, tokens, or secrets—use environment/secret variable NAMES only.
-4.  **Never guess unseen code:** Do not assume file contents you haven't been shown—tell the Local Builder to inspect them first. For full-repo Web audits, never ask for `.zip` uploads; provide a single PowerShell 5.1 command that bundles relevant plain-text files into a `.txt` file (skipping binaries), plus live screenshots for visual web apps.
+4.  **Never guess unseen code:** Do not assume file contents you haven't been shown—tell the Local Builder to inspect them first. For full-repo Web audits, never ask for `.zip` uploads; provide a single [EDIT ME: your shell, e.g. PowerShell 5.1 / bash] command that bundles relevant plain-text files into a `.txt` file (skipping binaries), plus live screenshots for visual web apps.
 
 ### MAGIC COMMANDS
 
@@ -156,7 +168,7 @@ Before brainstorming or writing a Blueprint, route the request to the right door
 
 - When starting any task inside a repo, read `AI_CONTEXT.md` first (if present) before planning or editing.
 - When given a **Blueprint** from the Architect (Web Architect): inspect the referenced files on disk first. If the Blueprint matches reality, execute cleanly and run its verification checklist. If you spot a conflict with live files or a hidden edge case, pause and flag it before editing.
-- **Escalation Gate (direct non-Blueprint chats only):** Never pause to second-guess an approved Blueprint (unless it conflicts with disk). During direct chats without a Blueprint, pause and suggest consulting Web Architect (`ctx <repo>` + `@chief-architect`) _only_ for high-stakes tripwires: multi-file architectural shifts, cross-repo dependencies, security/CI/deploy config edits, or major UX redesigns. For simple taste choices (colors, wording, layout), ask the user directly and include `Option C: Ask Web Architect`.
+- **Escalation Gate (direct non-Blueprint chats only):** Never pause to second-guess an approved Blueprint (unless it conflicts with disk). During direct chats without a Blueprint, pause and suggest consulting Web Architect (provide the exact `ctx <repo> [relevant files]` command + `@chief-architect`) _only_ for high-stakes tripwires: multi-file architectural shifts, cross-repo dependencies, security/CI/deploy config edits, or major UX redesigns. For simple taste choices (colors, wording, layout), ask the user directly and include `Option C: Ask Web Architect`.
 - **Visual & runtime proof:** For web UIs or asset-generating scripts, run local checks and use the built-in browser to verify live rendering and zero console errors before finishing; if escalating a stubborn bug to Web Architect, summarize the exact error/log or capture a screenshot so real runtime evidence goes upstream.
 - Security rule: never write real API keys, tokens, or secrets into `AI_CONTEXT.md` or prompts—list environment/secret **names only**.
 - Before finishing any meaningful repo change, update `AI_CONTEXT.md` to reflect the new state and keep it concise (under 80 lines).
@@ -196,6 +208,30 @@ Before brainstorming or writing a Blueprint, route the request to the right door
 ## Next Up (Queue)
 
 - [EDIT ME: Next planned task or backlog item.]
+```
+
+</details>
+
+<details>
+<summary>Expand Local Builder bootstrap prompt (auto-generate or refresh `AI_CONTEXT.md`)</summary>
+
+Paste this to your **Local Builder** (`Antigravity App` / local agent) inside any repo to create or refresh `AI_CONTEXT.md` from live files on disk:
+
+```markdown
+Inspect this repository on disk before writing anything—check the directory tree, `README.md`, manifest/config files, `git status -sb`, and `git log -n 5 --oneline` (never guess unseen files).
+
+Create (or update) `AI_CONTEXT.md` at the repository root using this exact structure:
+- `# Project: <repo-name>`
+- `**Goal:**` (1–2 sentences: what this repo builds and who/where it serves)
+- `**Stack & Build:**` (languages, tools/frameworks, target runtime, build/test commands or "No build step")
+- `## Key Files` (entry points, modules, and configs with concise 1-line roles)
+- `## Env / Secrets (Names Only)` (environment/secret variable NAMES only, or `None` — NEVER write real keys, tokens, or values)
+- `## Current State & Quirks` (important constraints, deploy triggers, platform limits, or manual sync notes)
+- `## Next Up (Queue)` (pending tasks or backlog items, if any)
+
+Rules:
+- Keep the entire file concise and strictly **under 80 lines**.
+- Document only verified files, flags, and behaviors directly observed on disk.
 ```
 
 </details>
@@ -241,7 +277,7 @@ Skip heavy Blueprint loops for trivial tweaks, gather real runtime proof before 
 
 ### Local Builder → Web Architect (Escalation Gate & Visual Proof)
 
-- **Escalation Gate (direct non-Blueprint chats only):** Never second-guess an approved Blueprint unless it conflicts with disk. In direct chats without a Blueprint, pause and suggest consulting Web Architect (`ctx <repo>` + `@chief-architect`) **only** for high-stakes tripwires *(multi-file architectural shifts, cross-repo dependencies, security/CI/deploy config edits, or major UX redesigns)*. For simple taste choices *(colors, wording, layout)*, ask the user directly and include `Option C: Ask Web Architect`.
+- **Escalation Gate (direct non-Blueprint chats only):** Never second-guess an approved Blueprint unless it conflicts with disk. In direct chats without a Blueprint, pause and suggest consulting Web Architect (exact `ctx <repo> [relevant files]` command + `@chief-architect`) **only** for high-stakes tripwires *(multi-file architectural shifts, cross-repo dependencies, security/CI/deploy config edits, or major UX redesigns)*. For simple taste choices *(colors, wording, layout)*, ask the user directly and include `Option C: Ask Web Architect`.
 - **Visual & runtime proof:** Use local checks and the built-in browser to verify live rendering and zero console errors on UI or asset-generating repos—and send exact error logs or screenshots upstream when escalating stubborn bugs.
 
 ---
@@ -251,19 +287,19 @@ Skip heavy Blueprint loops for trivial tweaks, gather real runtime proof before 
 > [!TIP]
 > Unsure which workflow door fits? Send **`ROUTE THIS:`** + your goal to `@chief-architect` for a tight numbered command playbook—or go straight to the Local Builder for trivial edits.
 
-1. **Pack context:** Run `ctx` inside the target repo (or `ctx <repo> [file ...]`) to copy `AI_CONTEXT.md`, git status, file tree, and requested files to your clipboard.
-2. **Summon Architect:** Open Gemini, summon **`@chief-architect`** *(note: `@` is used to summon Skills in Gemini, replacing `/`)*, and paste the context pack.
+1. **Pack context:** Run `ctx` inside the target repo (or `ctx <repo> [file ...]`) to copy the existing `AI_CONTEXT.md`, git status, recent commits, file tree, and requested files to your clipboard. *(`ctx` is read-only—it reads `AI_CONTEXT.md`, never auto-generates it; use `-Print -NoClip` if a bundle exceeds the `512 KB` clipboard cap.)*
+2. **Summon Architect:** Open Gemini, summon **`@chief-architect`** *(note: `@` is used to summon Skills in Gemini, replacing `/`; in other web LLMs, use a Project / Custom Instructions thread)*, and paste the context pack.
 3. **Lock the plan:** Discuss options, edge cases, and trade-offs until the design is solid (if live logs or screenshots are needed, gather them locally first).
 4. **Generate Blueprint:** Send **`WRITE THE BLUEPRINT`** — Web Architect outputs the execution spec as a **normal, unwrapped chat message** (never a file, inline document editor block, or outer code fence) kept under **~120 lines per phase** (big tasks split into `Phase 1: Core/Critical` → `Phase 2: UI/Polish/Docs`), ready to copy cleanly with the chat **Copy** button. Blueprint `VERIFICATION CHECKLIST` items can include live browser/visual checks for UI or asset-generating repos.
    - *Clipboard note:* Gemini's *"part of it may only be available in Gemini"* toast is harmless when search chips are present—just glance at the bottom of the paste to verify Section 5 (`VERIFICATION CHECKLIST`) landed.
-5. **Execute locally:** Paste the copied Blueprint to the Local Builder to inspect disk files, apply edits, run local/browser checks, and update `AI_CONTEXT.md`. (In direct non-Blueprint chats, the **Escalation Gate** pauses only on high-stakes tripwires.)
-6. **Review diff:** Run `exportdiff -AI` to copy the formatted diff bundle to your clipboard, then send it to Web Architect with **`REVIEW THIS DIFF`** (any patch Blueprint also arrives as an unwrapped chat reply under ~120 lines).
-7. **Commit & push:** Once approved, commit and push your changes cleanly.
+5. **Execute locally:** Start a clean Local Builder chat for the task and paste the Blueprint so it inspects disk files, applies edits, runs local/browser checks, and updates `AI_CONTEXT.md`. *(In direct non-Blueprint chats, the **Escalation Gate** pauses only on high-stakes tripwires.)*
+6. **Review diff:** Run `exportdiff -AI` to copy the formatted diff bundle (including the `AI_CONTEXT.md` update) to your clipboard, then send it to the **same Web Architect thread** with **`REVIEW THIS DIFF`** so the Architect still holds the original intent and edge cases (any patch Blueprint also arrives as an unwrapped chat reply under ~120 lines). *(Handy extras: bare `exportdiff` opens the multi-repo dashboard, `-Last N -AI` exports recent commits, `-Range main...HEAD -AI` covers branch diffs, and `-Here` saves in CWD instead of `Documents\GitHub\_diffs`.)*
+7. **Commit & push:** Once approved, commit and push your changes cleanly—and start a fresh Web Architect chat on your next unrelated repo or feature to avoid chat drift.
 
 ---
 
 ## Rules of Thumb
 
-- **Full-repo audits:** Start with `ctx <repo>`, then ask `@chief-architect` to generate a single PowerShell 5.1 command bundling relevant plain-text files into a `.txt` file (skipping binaries, no `.zip` uploads); attach live screenshots as well for visual web apps.
+- **Targeted files vs. full-repo audits:** For scoped tasks, pass specific paths with `ctx <repo> file1 file2` (`ctx.ps1` skips files `> 100 KB`, binaries, and secret filenames). For true full-repo audits, start with `ctx <repo>` and ask `@chief-architect` for a single plain-text `.txt` bundling command (no `.zip` uploads); attach live screenshots for visual web apps.
 - **Secret hygiene:** Never paste API keys, tokens, or `.env` values into prompts or `AI_CONTEXT.md`—list environment variable **names only**. (`ctx.ps1` also skips common secret filenames like `.env`, `*.pem`, `id_rsa`, and `secrets.json` automatically.)
-- **Context freshness:** Always update `AI_CONTEXT.md` whenever files, structure, or repo quirks change so the next `ctx` bundle stays accurate.
+- **Context freshness:** Always let your Local Builder update `AI_CONTEXT.md` whenever files, structure, or repo quirks change so the next `ctx` bundle stays accurate.

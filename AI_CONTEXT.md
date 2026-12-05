@@ -12,7 +12,7 @@
 - `guides/whatsapp-media-date-fix.md` — Android Termux + `ExifTool` + `Perl` in-place media timestamp recovery.
 - `guides/bookmarks-to-txt-csv.md` & `scripts/bookmarks-to-txt-csv.py` — Zero-dependency Netscape bookmark HTML -> `.txt` & Excel-safe UTF-8 BOM `.csv` converter (handles unquoted spaced paths & microsecond timestamps).
 - `guides/imdb-id-clipboard.md` & `scripts/imdb-id-clipboard.py` — Windows `ctypes` clipboard watcher extracting `tt`/`nm` IMDb IDs (supports locale prefixes; skips multi-word text).
-- `guides/ai-workflow.md`, `scripts/ctx.ps1` & `scripts/export-diff.ps1` — Portable v1.1 Dual-Agent AI Workflow guide (`Web Architect` + `Local Builder` with Smart Routing / Traffic Cop, Escalation Gate, and 4 collapsible templates) and PowerShell 5.1 context/diff helpers.
+- `guides/ai-workflow.md`, `scripts/ctx.ps1` & `scripts/export-diff.ps1` — Portable v1.1 Dual-Agent AI Workflow guide (`Web Architect` + `Local Builder` / `Antigravity App`, origin story, Smart Routing / Traffic Cop, Escalation Gate, and 4 collapsible templates incl. `AI_CONTEXT.md` bootstrap prompt) and PowerShell 5.1 context/diff helpers.
 - `configs/terminal/` — AMOLED Minimal Windows Terminal `settings.json`, `starship.toml`, PowerShell 7 `$PROFILE` (PSReadLine >= 2.2.0 prediction guard), Git Bash `.bashrc`/`.bash_profile`, and `README.md`.
 - `configs/vscode/` — AMOLED zero-AI `settings.json`, `extensions.txt`, and `README.md`.
 - `.gitattributes` & `.gitignore` — Enforces `LF` on text/shell files (`.bashrc`, `.bash_profile`, `*.sh`), `CRLF` on `*.bat`/`*.cmd`; gitignores `/upcoming!/` for local WIP drafts.
