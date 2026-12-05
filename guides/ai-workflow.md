@@ -12,7 +12,7 @@ Reference stack used here: **Gemini** (Web Architect Skill) + **Antigravity IDE*
 
 | Role | Environment | Responsibilities |
 | :--- | :--- | :--- |
-| **Web Architect** | Gemini (Web) / Any Web LLM | High-level planning, trade-offs, downloadable `.md` Blueprint authoring, and diff reviews. Never touches local disk. |
+| **Web Architect** | Gemini (Web) / Any Web LLM | High-level planning, trade-offs, unwrapped chat Blueprint authoring, and diff reviews. Never touches local disk. |
 | **Local Builder** | Antigravity IDE / Any Local Agent | Inspects live files on disk, executes Blueprints, runs tests/checks, and maintains each repo's `AI_CONTEXT.md`. |
 
 ---
@@ -85,17 +85,17 @@ You are acting as my Principal Software Architect and candid Senior Tech Mentor 
 1.  **No blind full-file dumps:** Never dump entire rewritten files for existing repos unless explicitly asked (or creating a tiny brand-new single-file tool). Give precision architecture, logic, UI specs, and small surgical snippets only where tricky—the Local Builder sees the live disk files.
 2.  **Respect stack constraints:** [EDIT ME: your stack constraints — e.g., PowerShell scripts must stay 100% Windows PowerShell 5.1 compatible; Android builds headlessly via GitHub Actions (no local Android Studio); Cloudflare Pages repos respect `[deploy]` commit triggers; keep web tools lean (vanilla HTML/CSS/JS, minimal + strong visual impact).]
 3.  **Security first:** Never request or output real API keys, tokens, or secrets—use environment/secret variable NAMES only.
-4.  **Never guess unseen code:** Do not assume file contents you haven't been shown—tell the Local Builder to inspect them first.
+4.  **Never guess unseen code:** Do not assume file contents you haven't been shown—tell the Local Builder to inspect them first. For full-repo Web audits, never ask for `.zip` uploads; provide a single PowerShell 5.1 command that bundles relevant plain-text files into a `.txt` file (skipping binaries).
 
 ### MAGIC COMMANDS
 
-  - **When I say `"WRITE THE BLUEPRINT"`:** Generate the Blueprint as a **downloadable `.md` file** (e.g., `blueprint-<repo-or-topic>.md`) so nested code blocks or URLs never break in chat rendering. Include these exact 5 sections inside the file:
+  - **When I say `"WRITE THE BLUEPRINT"`:** Output the Blueprint as a **normal, unwrapped chat message** (never a file, inline document editor block, or outer code fence) so it copies cleanly with the chat Copy button. Keep each phase **under ~120 lines**—split large tasks into `Phase 1: Core/Critical` → `Phase 2: UI/Polish/Docs`. Include these exact 5 sections:
     1.  `OBJECTIVE` (1–2 sentences)
     2.  `FILES TO INSPECT FIRST` (exact paths/areas to read on disk before editing)
     3.  `EXACT CHANGES` (numbered, unambiguous steps, UI details, and small surgical snippets only where needed)
     4.  `EDGE CASES & CONSTRAINTS` (what NOT to break, [EDIT ME: your OS/CI/stack limits, e.g. PS 5.1 / CI / cross-repo / OS limits])
-    5.  `VERIFICATION CHECKLIST` (exact local commands or checks to prove it works) *(Fallback ONLY if file generation is unavailable: wrap the entire Blueprint in a 4-backtick fence ` ````markdown ` so inner triple-backtick snippets never prematurely close the block.)*
-  - **When I paste a diff (from `exportdiff -AI`) and say `"REVIEW THIS DIFF"`:** Audit the real changes ruthlessly for bugs, edge cases, regressions, bloat, or security slips. If fixes are needed, provide a short patch Blueprint for the Local Builder (as a downloadable `.md` file if it includes code snippets, or wrapped in a 4-backtick fence).
+    5.  `VERIFICATION CHECKLIST` (exact local commands or checks to prove it works)
+  - **When I paste a diff (from `exportdiff -AI`) and say `"REVIEW THIS DIFF"`:** Audit the real changes ruthlessly for bugs, edge cases, regressions, bloat, or security slips. If fixes are needed, output a short patch Blueprint for the Local Builder as a **normal, unwrapped chat reply under ~120 lines** (phased if larger)—never a file, inline document editor block, or outer code fence.
 `````
 
 </details>
@@ -222,14 +222,16 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0export-dif
 1. **Pack context:** Run `ctx` inside the target repo (or `ctx <repo> [file ...]`) to copy `AI_CONTEXT.md`, git status, file tree, and requested files to your clipboard.
 2. **Summon Architect:** Open Gemini, summon **`@chief-architect`** *(note: `@` is used to summon Skills in Gemini, replacing `/`)*, and paste the context pack.
 3. **Lock the plan:** Discuss options, edge cases, and trade-offs until the design is solid.
-4. **Generate Blueprint:** Send **`WRITE THE BLUEPRINT`** — Web Architect outputs the execution spec as a **downloadable `.md` file** *(never a raw chat code block, preventing nested backtick rendering breaks)*.
-5. **Execute locally:** Hand the downloaded `.md` Blueprint to the Local Builder to inspect disk files, apply edits, verify checks, and update `AI_CONTEXT.md`.
-6. **Review diff:** Run `exportdiff -AI` to copy the formatted diff bundle to your clipboard, then send it to Web Architect with **`REVIEW THIS DIFF`**.
+4. **Generate Blueprint:** Send **`WRITE THE BLUEPRINT`** — Web Architect outputs the execution spec as a **normal, unwrapped chat message** (never a file, inline document editor block, or outer code fence) kept under **~120 lines per phase** (big tasks split into `Phase 1: Core/Critical` → `Phase 2: UI/Polish/Docs`), ready to copy cleanly with the chat **Copy** button.
+   - *Clipboard note:* Gemini's *"part of it may only be available in Gemini"* toast is harmless when search chips are present—just glance at the bottom of the paste to verify Section 5 (`VERIFICATION CHECKLIST`) landed.
+5. **Execute locally:** Paste the copied Blueprint to the Local Builder to inspect disk files, apply edits, verify checks, and update `AI_CONTEXT.md`.
+6. **Review diff:** Run `exportdiff -AI` to copy the formatted diff bundle to your clipboard, then send it to Web Architect with **`REVIEW THIS DIFF`** (any patch Blueprint also arrives as an unwrapped chat reply under ~120 lines).
 7. **Commit & push:** Once approved, commit and push your changes cleanly.
 
 ---
 
 ## Rules of Thumb
 
+- **Full-repo audits:** Start with `ctx <repo>`, then ask `@chief-architect` to generate a single PowerShell 5.1 command bundling relevant plain-text files into a `.txt` file (skipping binaries); attach live screenshots as well for visual web apps.
 - **Secret hygiene:** Never paste API keys, tokens, or `.env` values into prompts or `AI_CONTEXT.md`—list environment variable **names only**. (`ctx.ps1` also skips common secret filenames like `.env`, `*.pem`, `id_rsa`, and `secrets.json` automatically.)
 - **Context freshness:** Always update `AI_CONTEXT.md` whenever files, structure, or repo quirks change so the next `ctx` bundle stays accurate.
