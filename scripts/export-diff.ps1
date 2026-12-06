@@ -35,6 +35,8 @@
     Force opening the full stay-open multi-repo dashboard even inside a repository.
 .PARAMETER Open
     Open exported file(s) automatically in VS Code, Notepad++, registered .diff app, or Notepad.
+.PARAMETER Reveal
+    Reveal output file in File Explorer (selected).
 .PARAMETER Here
     Save exported file(s) into the current working directory instead of OutDir.
 .PARAMETER NoClip
@@ -42,7 +44,7 @@
 .PARAMETER ClipLimitKB
     Maximum clipboard payload size in KB (default 512).
 .PARAMETER RootDir
-    Directory scanned for Git repositories (default $env:USERPROFILE\Documents\GitHub).
+    Directory scanned for Git repositories (default: CTX_ROOT_DIR or $env:USERPROFILE\Documents\GitHub).
 .PARAMETER OutDir
     Default directory for exported files (default $env:USERPROFILE\Documents\GitHub\_diffs).
 .PARAMETER Help
@@ -79,10 +81,11 @@ param(
     [switch]$All,
     [switch]$Menu,
     [switch]$Open,
+    [switch]$Reveal,
     [switch]$Here,
     [switch]$NoClip,
     [int]$ClipLimitKB = 512,
-    [string]$RootDir = (Join-Path $env:USERPROFILE 'Documents\GitHub'),
+    [string]$RootDir = $(if ($env:CTX_ROOT_DIR) { $env:CTX_ROOT_DIR } else { Join-Path $env:USERPROFILE 'Documents\GitHub' }),
     [string]$OutDir = (Join-Path $env:USERPROFILE 'Documents\GitHub\_diffs'),
 
     [Alias('h')]
@@ -180,13 +183,14 @@ function Show-HelpCheatSheet {
     Write-Host ""
     Write-Host ("  " + (C $script:Pal.Bold 'OUTPUT & CLIPBOARD'))
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-Open             '), 'Open file in VS Code / Notepad++ / .diff app / Notepad')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-Reveal           '), 'Reveal output file in File Explorer (selected)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-Here             '), 'Write to current dir instead of Documents\GitHub\_diffs')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-OutDir <path>    '), 'Custom output directory')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-NoClip           '), 'Skip copying to clipboard')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-ClipLimitKB <N>  '), 'Clipboard size cap in KB (default: 512)')
     Write-Host ""
     Write-Host ("  " + (C $script:Pal.Bold 'DASHBOARD HOTKEYS'))
-    Write-Host ("    " + (C $script:Pal.Muted '[m] Mode  [a] AI .md  [v] View  [c] Clear _diffs  [r] Refresh  [h/?] Help  [q] Quit'))
+    Write-Host ("    " + (C $script:Pal.Muted '[m] Mode  [a] AI .md  [v] View  [e] Explore  [c] Clear _diffs  [r] Refresh  [h/?] Help  [q] Quit'))
     Write-Host ""
     Write-Host ("  " + (C $script:Pal.Bold 'EXAMPLES'))
     Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff my-repo -AI -FuncContext'), (C $script:Pal.Muted '# AI context with full functions'))
@@ -254,15 +258,20 @@ function Invoke-Git {
     }
 
     $proc = [System.Diagnostics.Process]::Start($psi)
-    if ($null -ne $StdinBytes) {
-        if ($StdinBytes.Length -gt 0) { $proc.StandardInput.BaseStream.Write($StdinBytes, 0, $StdinBytes.Length) }
-        $proc.StandardInput.Close()
-    }
-    $outTask = $proc.StandardOutput.ReadToEndAsync()
-    $errTask = $proc.StandardError.ReadToEndAsync()
-    $proc.WaitForExit()
+    try {
+        if ($null -ne $StdinBytes) {
+            if ($StdinBytes.Length -gt 0) { $proc.StandardInput.BaseStream.Write($StdinBytes, 0, $StdinBytes.Length) }
+            $proc.StandardInput.Close()
+        }
+        $outTask = $proc.StandardOutput.ReadToEndAsync()
+        $errTask = $proc.StandardError.ReadToEndAsync()
+        $proc.WaitForExit()
 
-    return [pscustomobject]@{ Code = $proc.ExitCode; Out = $outTask.Result; Err = $errTask.Result }
+        return [pscustomobject]@{ Code = $proc.ExitCode; Out = $outTask.Result; Err = $errTask.Result }
+    }
+    finally {
+        if ($null -ne $proc) { $proc.Dispose() }
+    }
 }
 
 function Resolve-RepoRoot {
@@ -648,9 +657,10 @@ function Export-SingleRepo {
             if ($nameRes.Code -eq 0 -and -not [string]::IsNullOrEmpty($nameRes.Out)) {
                 $totalChanged = 0
                 foreach ($f in $nameRes.Out.Split([char]0)) {
-                    if ([string]::IsNullOrEmpty($f)) { continue }
+                    $clean = $f.TrimStart("`r", "`n")
+                    if ([string]::IsNullOrEmpty($clean)) { continue }
                     $totalChanged++
-                    if ($f -match $script:NoiseRegex) { $excludedFiles.Add($f) }
+                    if ($clean -match $script:NoiseRegex) { $excludedFiles.Add($clean) }
                 }
                 if ($excludedFiles.Count -gt 0) {
                     if ($excludedFiles.Count -eq $totalChanged) {
@@ -750,11 +760,12 @@ function Export-SingleRepo {
         }
 
         [System.IO.File]::WriteAllText($outPath, $finalContent, [System.Text.UTF8Encoding]::new($false))
+        $savedAt = Get-Date -Format 'HH:mm:ss'
         $bytes  = [System.Text.Encoding]::UTF8.GetByteCount($finalContent)
         $tokens = [math]::Ceiling($bytes / 4)
 
         return [pscustomobject]@{
-            Ok = $true; Repo = $Repo; OutPath = $outPath; Scope = $scopeDesc
+            Ok = $true; Repo = $Repo; OutPath = $outPath; Scope = $scopeDesc; SavedAt = $savedAt
             Stat = $statText; Excluded = @($excludedFiles.ToArray()); Bytes = $bytes; Tokens = $tokens; Content = $finalContent
         }
     }
@@ -790,7 +801,7 @@ function Show-ExportResult {
     $tokStr = if ($Result.Tokens -ge 1000) { "{0:N1}k" -f ($Result.Tokens / 1000) } else { "$($Result.Tokens)" }
     Write-Host ""
     Write-Host ("  {0} {1}  {2}  {3}" -f (C $script:Pal.Green $script:Sym.Check), (C $script:Pal.Bold $Result.Repo.Name), (C $script:Pal.Muted $script:Sym.Arrow), (C $script:Pal.Cyan $Result.OutPath))
-    Write-Host ("    Scope: {0}   Size: {1}   Est: ~{2} tokens" -f $Result.Scope, (Format-Bytes $Result.Bytes), $tokStr)
+    Write-Host ("    Scope: {0}   Size: {1}   Est: ~{2} tokens   Saved: {3}" -f $Result.Scope, (Format-Bytes $Result.Bytes), $tokStr, $Result.SavedAt)
     if ($Result.Excluded.Count -gt 0) {
         Write-Host ("    " + (C $script:Pal.Muted ("Excluded noise: " + ($Result.Excluded -join ', '))))
     }
@@ -829,6 +840,14 @@ function Open-DiffFiles {
             else { Start-Process -FilePath 'notepad.exe' -ArgumentList $q }
         }
     }
+}
+
+function Reveal-DiffFiles {
+    param([string[]]$Paths)
+    $valid = @($Paths | Where-Object { -not [string]::IsNullOrWhiteSpace($_) -and (Test-Path -LiteralPath $_ -PathType Leaf) })
+    if ($valid.Count -eq 0) { return }
+    $target = $valid[$valid.Count - 1]
+    Start-Process -FilePath 'explorer.exe' -ArgumentList ('/select,"' + $target + '"')
 }
 
 function Resolve-Selection {
@@ -879,7 +898,7 @@ function Render-Dashboard {
     $w = 76
     $horiz     = [string]::new($S.H, $w)
     $fmtLabel  = if ($State.AI) { 'AI .md' } else { '.diff' }
-    $modeText  = if ($State.Range) { $State.Range } elseif ($State.Last -gt 0) { "Last $($State.Last)" } else { (Get-Culture).TextInfo.ToTitleCase($State.Mode) }
+    $modeText  = if ($State.Range) { $State.Range } elseif ($State.Last -gt 0) { "Last $($State.Last)" } elseif ($State.Mode -eq 'head') { 'HEAD' } else { (Get-Culture).TextInfo.ToTitleCase($State.Mode) }
     if ($State.Mode -eq 'wip' -and -not $State.Range -and $State.Last -eq 0) { $modeText = 'WIP' }
 
     Write-Host ""
@@ -929,7 +948,7 @@ function Render-Dashboard {
 
     Write-Host ""
     Write-Host (C $script:Pal.Muted '  Pick: 1 | 1,3 | 1-4 | dirty | all | <name>')
-    Write-Host (C $script:Pal.Muted '  Keys: [m] Mode  [a] AI .md  [v] View  [c] Clear _diffs  [r] Refresh  [?] Help  [q] Quit')
+    Write-Host (C $script:Pal.Muted '  Keys: [m] Mode  [a] AI .md  [v] View  [e] Explore  [c] Clear _diffs  [r] Refresh  [h/?] Help  [q] Quit')
 }
 
 function Invoke-BatchExport {
@@ -965,6 +984,7 @@ function Invoke-BatchExport {
 
     $paths = @($okList | ForEach-Object { $_.OutPath })
     if ($State.AutoOpen -and $paths.Count -gt 0) { Open-DiffFiles -Paths $paths }
+    if ($State.AutoReveal -and $paths.Count -gt 0) { Reveal-DiffFiles -Paths $paths }
     return @($paths)
 }
 
@@ -981,6 +1001,9 @@ function Main {
     }
 
     $cwdPath = (Get-Location).ProviderPath
+    if (-not [string]::IsNullOrWhiteSpace($RootDir) -and -not [System.IO.Path]::IsPathRooted($RootDir)) {
+        $RootDir = [System.IO.Path]::GetFullPath((Join-Path $cwdPath $RootDir))
+    }
     $destDir = if ($Here) {
         $cwdPath
     } elseif ([System.IO.Path]::IsPathRooted($OutDir)) {
@@ -996,7 +1019,7 @@ function Main {
         Mode = if ($Range) { 'wip' } elseif ($StashIndex -ge 0) { 'stash' } else { $Mode }
         Range = $Range; Last = $Last; StashIndex = $StashIndex; Context = $Context
         FuncCtx = $useFuncCtx; AI = $AI.IsPresent; ExcludeNoise = $excludeNoise
-        SubPath = $SubPath; AutoOpen = $Open.IsPresent; NoClip = $NoClip.IsPresent; ClipLimitKB = $ClipLimitKB
+        SubPath = $SubPath; AutoOpen = $Open.IsPresent; AutoReveal = $Reveal.IsPresent; NoClip = $NoClip.IsPresent; ClipLimitKB = $ClipLimitKB
     }
 
     $lastExported   = @()
@@ -1030,7 +1053,8 @@ function Main {
             Write-Host (C $script:Pal.Red '  No matching repositories found.')
             return 1
         }
-        $exported = @(Invoke-BatchExport -Targets @($batchRepos.ToArray()) -State $state)
+        $directInteractive = ($batchRepos.Count -eq 1 -and ($state.Mode -in @('commits', 'branch', 'stash')) -and [string]::IsNullOrWhiteSpace($state.Range) -and $state.Last -eq 0 -and $state.StashIndex -lt 0)
+        $exported = @(Invoke-BatchExport -Targets @($batchRepos.ToArray()) -State $state -InteractivePickers:$directInteractive)
         if ($exported.Count -gt 0) { return 0 } else { return 1 }
     }
 
@@ -1041,26 +1065,42 @@ function Main {
         while ($true) {
             $aiTag = if ($state.AI) { 'ON' } else { 'OFF' }
             Write-Host ""
-            Write-Host (C $script:Pal.Muted "  [Enter/q] Exit  [r] Re-export  [m] Mode($($state.Mode))  [a] AI .md($aiTag)  [v] View  [d] Dashboard  [?] Help") -NoNewline
+            Write-Host (C $script:Pal.Muted "  [Enter/q] Exit  [r] Re-export  [m] Mode($($state.Mode))  [a] AI .md($aiTag)  [v] View  [e] Explore  [d] Dashboard  [?] Help") -NoNewline
             Write-Host ' > ' -NoNewline
-            $cmd = (Read-Host).Trim()
+            $raw = Read-Host
+            if ($null -eq $raw) { return 0 }
+            $cmd = $raw.Trim()
             if ([string]::IsNullOrWhiteSpace($cmd) -or $cmd -ieq 'q') { return 0 }
             switch -Regex ($cmd.ToLowerInvariant()) {
                 '^(\?|h|help)$' { Show-HelpCheatSheet }
-                '^r$' { $lastExported = @(Invoke-BatchExport -Targets @($curRepo) -State $state) }
+                '^r$' {
+                    $curRepo = Get-RepoSummary -RepoPath $cwdRepoRoot
+                    $lastExported = @(Invoke-BatchExport -Targets @($curRepo) -State $state)
+                }
                 '^v$' { if ($lastExported.Count -gt 0) { Open-DiffFiles -Paths $lastExported } }
+                '^e$' {
+                    if ($lastExported.Count -gt 0) {
+                        Reveal-DiffFiles -Paths $lastExported
+                        Write-Host (C $script:Pal.Green "  $($script:Sym.Check) Revealed in Explorer.")
+                    } else {
+                        Write-Host (C $script:Pal.Amber '  Nothing exported yet in this session.')
+                    }
+                }
                 '^a$' {
+                    $curRepo = Get-RepoSummary -RepoPath $cwdRepoRoot
                     $state.AI = -not $state.AI
                     $state.FuncCtx = if ($state.AI) { -not $PSBoundParameters.ContainsKey('Context') } else { $FuncContext.IsPresent }
                     $state.ExcludeNoise = if ($state.AI) { -not $IncludeLockfiles.IsPresent } else { $NoLockfiles.IsPresent }
                     $lastExported = @(Invoke-BatchExport -Targets @($curRepo) -State $state)
                 }
                 '^m$' {
-                    $modes = @('wip', 'staged', 'commits', 'branch')
-                    Write-Host (C $script:Pal.Cyan '  Modes: 1:WIP (default)  2:Staged  3:Commits  4:Branch')
+                    $modes = @('wip', 'staged', 'unstaged', 'head', 'commits', 'branch', 'stash')
+                    Write-Host (C $script:Pal.Cyan '  Modes: 1:WIP  2:Staged  3:Unstaged  4:HEAD  5:Commits  6:Branch  7:Stash')
                     Write-Host '  Pick mode # > ' -NoNewline
-                    $mp = (Read-Host).Trim()
-                    if ($mp -match '^[1-4]$') {
+                    $mpRaw = Read-Host
+                    $mp = if ($null -ne $mpRaw) { $mpRaw.Trim() } else { '' }
+                    if ($mp -match '^[1-7]$') {
+                        $curRepo = Get-RepoSummary -RepoPath $cwdRepoRoot
                         $state.Mode = $modes[[int]$mp - 1]; $state.Range = $null; $state.Last = 0; $state.StashIndex = -1
                         $lastExported = @(Invoke-BatchExport -Targets @($curRepo) -State $state -InteractivePickers)
                     }
@@ -1112,6 +1152,15 @@ function Main {
             }
             continue
         }
+        if ($cmd -ieq 'e') {
+            if ($lastExported.Count -gt 0) {
+                Reveal-DiffFiles -Paths $lastExported
+                $banner = C $script:Pal.Green "$($script:Sym.Check) Revealed in Explorer."
+            } else {
+                $banner = C $script:Pal.Amber 'Nothing exported yet in this session.'
+            }
+            continue
+        }
         if ($cmd -ieq 'c') {
             if (Test-Path -LiteralPath $state.OutDir -PathType Container) {
                 $files = @(Get-ChildItem -LiteralPath $state.OutDir -File -ErrorAction SilentlyContinue |
@@ -1126,7 +1175,8 @@ function Main {
                         "  Delete $($files.Count) *.diff / *_ai.md file(s) in $($state.OutDir)? [y/N] "
                     }
                     Write-Host (C $script:Pal.Amber $promptMsg) -NoNewline
-                    if ((Read-Host).Trim() -match '^(y|yes)$') {
+                    $ans = Read-Host
+                    if ($null -ne $ans -and $ans.Trim() -match '^(y|yes)$') {
                         $files | Remove-Item -Force
                         $banner = C $script:Pal.Green "$($script:Sym.Check) Cleaned $($files.Count) file(s)."
                     } else { $banner = C $script:Pal.Muted 'Cleanup cancelled.' }
@@ -1135,11 +1185,12 @@ function Main {
             continue
         }
         if ($cmd -ieq 'm') {
-            $modes = @('wip', 'staged', 'commits', 'branch')
-            Write-Host (C $script:Pal.Cyan '  Modes: 1:WIP (default)  2:Staged  3:Commits  4:Branch')
+            $modes = @('wip', 'staged', 'unstaged', 'head', 'commits', 'branch', 'stash')
+            Write-Host (C $script:Pal.Cyan '  Modes: 1:WIP  2:Staged  3:Unstaged  4:HEAD  5:Commits  6:Branch  7:Stash')
             Write-Host '  Pick mode # > ' -NoNewline
-            $mp = (Read-Host).Trim()
-            if ($mp -match '^[1-4]$') {
+            $mpRaw = Read-Host
+            $mp = if ($null -ne $mpRaw) { $mpRaw.Trim() } else { '' }
+            if ($mp -match '^[1-7]$') {
                 $state.Mode = $modes[[int]$mp - 1]; $state.Range = $null; $state.Last = 0; $state.StashIndex = -1
                 $banner = C $script:Pal.Violet "Mode set to $($state.Mode)."
             } else { $banner = C $script:Pal.Amber 'Mode unchanged.' }
