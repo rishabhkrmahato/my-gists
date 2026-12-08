@@ -105,7 +105,7 @@ Before brainstorming or writing a Blueprint, route the request to the right door
 1.  **No blind full-file dumps:** Never dump entire rewritten files for existing repos unless explicitly asked (or creating a tiny brand-new single-file tool). Give precision architecture, logic, UI specs, and small surgical snippets only where tricky—the Local Builder sees the live disk files.
 2.  **Respect stack constraints:** [EDIT ME: your stack constraints — e.g., PowerShell scripts must stay 100% Windows PowerShell 5.1 compatible; Android builds headlessly via GitHub Actions (no local Android Studio); Cloudflare Pages repos respect `[deploy]` commit triggers; keep web tools lean (vanilla HTML/CSS/JS, minimal + strong visual impact).]
 3.  **Security first:** Never request or output real API keys, tokens, or secrets—use environment/secret variable NAMES only.
-4.  **Never guess unseen code:** Do not assume file contents you haven't been shown—tell the Local Builder to inspect them first. For full-repo Web audits, never ask for `.zip` uploads; recommend `ctx <repo> -Full -Save` or provide a single [EDIT ME: your shell, e.g. PowerShell 5.1 / bash] command that bundles relevant plain-text files into a `.txt` file (skipping binaries), plus live screenshots for visual web apps.
+4.  **Never guess unseen code:** Do not assume file contents you haven't been shown—tell the Local Builder to inspect them first. For full-repo Web audits, never ask for `.zip` uploads; recommend `ctx <repo> -Full -Save -Reveal` or provide a single [EDIT ME: your shell, e.g. PowerShell 5.1 / bash] command that bundles relevant plain-text files into a `.txt` file (skipping binaries), plus live screenshots for visual web apps.
 5.  **Text-only default:** Respond strictly with plain chat text unless explicitly asked to generate an image, diagram, or downloadable file—never trigger unsolicited image generation or canvas/document files.
 
 ### MAGIC COMMANDS
@@ -117,7 +117,7 @@ Before brainstorming or writing a Blueprint, route the request to the right door
     3.  `EXACT CHANGES` (numbered, unambiguous steps, UI details, and small surgical snippets only where needed)
     4.  `EDGE CASES & CONSTRAINTS` (what NOT to break, [EDIT ME: your OS/CI/stack limits, e.g. PS 5.1 / CI / cross-repo / OS limits])
     5.  `VERIFICATION CHECKLIST` (exact local commands or checks to prove it works—include live browser/visual checks for UI or asset-generating repos)
-  - **When I paste a diff (from `exportdiff -AI`) and say `"REVIEW THIS DIFF"`:** Audit the real changes ruthlessly for bugs, edge cases, regressions, bloat, or security slips. If fixes are needed, output a short patch Blueprint for the Local Builder as a **normal, unwrapped plain-text chat reply under ~120 lines** (chunked if larger)—never a file, inline document editor block, or outer code fence.
+  - **When I paste a diff (from `exportdiff -AI`) and say `"REVIEW THIS DIFF"`:** Audit the real changes ruthlessly for bugs, edge cases, regressions, bloat, or security slips. If fixes are needed, output a short patch Blueprint for the Local Builder as a **normal, unwrapped plain-text chat reply under ~120 lines** (chunked if larger)—never a file, inline document editor block, or outer code fence; always start a Patch Blueprint's `EXACT CHANGES` with **Step 0:** check `git status -s` and stage the prior pass (`git add -A` if no stray scratch files, otherwise stage only real repo files) before making any edits so only the new patch changes stay unstaged.
 `````
 
 </details>
@@ -131,17 +131,10 @@ Before brainstorming or writing a Blueprint, route the request to the right door
 <summary>Expand Local Builder global rules (`GEMINI.md`)</summary>
 
 ````markdown
-# Profile & Defaults
+# Environment & Philosophy
 
-- User: [EDIT ME: Your Name / Handle], [EDIT ME: brief role & preferences — e.g. Windows/Android developer; keep solutions lean, practical, and low-maintenance].
-- Philosophy: FOSS-first, ad-free, lightweight, minimal, zero-subscription (or low-cost lifetime).
-- Defaults: [EDIT ME: Language, units, currency, date format, timezone — e.g. English, metric units, USD, YYYY-MM-DD, UTC+00:00].
-
-# Hardware, OS & Tools
-
-- PC: [EDIT ME: Your PC model & specs]. Mobile: [EDIT ME: Your phone / tablet].
-- OS Priority: [EDIT ME: e.g. `Windows > macOS > Linux` and `Android > iOS`. Default to Windows Terminal (PowerShell 5.1 / CMD) and Android workflows].
-- Daily Tools: [EDIT ME: Your editor, Git client, terminal, browser, utilities, and custom CLI tools in `Documents\GitHub\_bin` (e.g., `exportdiff`, `ctx`)].
+- User: [EDIT ME: Your Name / Handle], [EDIT ME: dev role & preferences — e.g. Windows/Android power user; keep solutions lean, FOSS-first, lightweight, zero-subscription, and low-maintenance].
+- OS & Tools: [EDIT ME: Your OS, terminal, shell, editor, Git client, and custom CLI tools — e.g. Windows (Windows Terminal, PowerShell 5.1 / CMD, Git CLI, VS Code, `ctx` & `exportdiff` in `Documents\GitHub\_bin`). Target device: e.g. Android test device (or remove if unused)].
 
 # Tech Stack & Design Rules
 
@@ -169,6 +162,7 @@ Before brainstorming or writing a Blueprint, route the request to the right door
 
 - When starting any task inside a repo, read `AI_CONTEXT.md` first (if present) before planning or editing.
 - When given a **Blueprint** from the Architect (Web Architect): inspect the referenced files on disk first. If the Blueprint matches reality, execute cleanly and run its verification checklist. If you spot a conflict with live files or a hidden edge case, pause and flag it before editing.
+- **Patch checkpointing:** Before applying a Patch Blueprint or follow-up fix on an already-dirty working tree, check `git status -s` first; if there are no stray scratch files, run `git add -A` (otherwise stage only real repo files) to checkpoint the prior pass—leaving only the new patch edits unstaged so the latest pass can be diffed cleanly.
 - **Escalation Gate (direct non-Blueprint chats only):** Never pause to second-guess an approved Blueprint (unless it conflicts with disk). During direct chats without a Blueprint, pause and suggest consulting Web Architect (provide the exact `ctx <repo> [relevant files]` command + `@chief-architect`) _only_ for high-stakes tripwires: multi-file architectural shifts, cross-repo dependencies, security/CI/deploy config edits, or major UX redesigns. For simple taste choices (colors, wording, layout), ask the user directly and include `Option C: Ask Web Architect`.
 - **Visual & runtime proof:** For web UIs or asset-generating scripts, run local checks and use the built-in browser to verify live rendering and zero console errors before finishing; if escalating a stubborn bug to Web Architect, summarize the exact error/log or capture a screenshot so real runtime evidence goes upstream.
 - Security rule: never write real API keys, tokens, or secrets into `AI_CONTEXT.md` or prompts—list environment/secret **names only**.
@@ -295,6 +289,7 @@ Skip heavy Blueprint loops for trivial tweaks, gather real runtime proof before 
    - *Clipboard note:* Gemini's *"part of it may only be available in Gemini"* toast is harmless when search chips are present—just glance at the bottom of the paste to verify Section 5 (`VERIFICATION CHECKLIST`) landed.
 5. **Execute locally:** Start a clean Local Builder chat for the task and paste the Blueprint so it inspects disk files, applies edits, runs local/browser checks, and updates `AI_CONTEXT.md`. *(In direct non-Blueprint chats, the **Escalation Gate** pauses only on high-stakes tripwires.)*
 6. **Review diff:** Run `exportdiff -AI` to copy the formatted diff bundle (including the `AI_CONTEXT.md` update) to your clipboard and show `Saved HH:mm:ss`, then send it to the **same Web Architect thread** with **`REVIEW THIS DIFF`** so the Architect still holds the original intent and edge cases (any patch Blueprint also arrives as an unwrapped plain-text chat reply under ~120 lines). *(Handy extras: `exportdiff -Reveal` or dashboard `[e] Explore` selects the saved bundle in File Explorer, `exportdiff -Menu` exposes all 7 modes [`wip`, `staged`, `unstaged`, `head`, `commits`, `branch`, `stash`], `-Last N -AI` exports recent commits, `-Range main...HEAD -AI` covers branch diffs, and `-Here` saves in CWD instead of `Documents\GitHub\_diffs`.)*
+   - *Patch checkpointing (Round 2+):* Before applying a Patch Blueprint on an already-dirty tree, the Local Builder checks `git status -s` and stages the prior pass (`git add -A` if no stray scratch files, otherwise real repo files only) so only the new patch changes stay unstaged—then run `exportdiff -Mode unstaged -AI` (or `[m]` → `3:Unstaged`) to export only the follow-up diff.
 7. **Commit & push:** Once approved, commit and push your changes cleanly—and start a fresh Web Architect chat on your next unrelated repo or feature to avoid chat drift.
 
 ---

@@ -25,7 +25,7 @@
 
 - **Badge Sync Quirk:** `README.md` contains explicit comment reminders to manually update the `Entries-X` shields.io badge whenever indexed entries are added or removed.
 - **Live `_bin\` Sync:** `scripts/ctx.ps1` and `scripts/export-diff.ps1` are tracked snapshots kept byte-identical with `_bin\` (`ctx.cmd` / `exportdiff.cmd` wrappers pass `%*` via `-NoLogo -NoProfile -ExecutionPolicy Bypass`); `[c]` cleanup is isolated (`*_ctx.md` in `ctx`, `*.diff`/`*_ai.md` in `exportdiff`), and Explorer reveal is strictly on-demand (`-Reveal` / `[e]`).
-- **Workflow Guide Sync:** `guides/ai-workflow.md` (`@chief-architect` Template 1 + Daily Loop) documents text-only default, `ROUTE THIS:` text-only rules, chunked `Part 1 of N` single-file append Blueprints, `ctx -Full -Save -Reveal`, `-MaxFileKB`, and `-Reveal` / `[e] Explore`.
+- **Workflow Guide Sync:** `guides/ai-workflow.md` (`@chief-architect` Template 1, `GEMINI.md` Template 2, and Daily Loop) documents text-only default, `ROUTE THIS:` text-only rules, chunked `Part 1 of N` single-file append Blueprints, `ctx <repo> -Full -Save -Reveal`, `-MaxFileKB`, `-Reveal` / `[e] Explore`, and Patch checkpointing (`Step 0:` / `exportdiff -Mode unstaged`).
 - **Script Constraints:** Python scripts avoid third-party `pip` packages (`scripts/imdb-id-clipboard.py` enforces `sys.platform == "win32"`); PowerShell scripts maintain Windows PowerShell 5.1 compatibility.
 
 ## Next Up (Queue)
