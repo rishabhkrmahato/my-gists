@@ -108,6 +108,8 @@ try {
 $script:Esc = [char]27
 $script:EmptyTree = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 $script:NoiseRegex = '(^|/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|Cargo\.lock|poetry\.lock|Pipfile\.lock|composer\.lock)$|\.(min\.js|min\.css|map)$'
+$script:SecretFileRegex = '(?i)(^|/)(\.env(?!\.(example|sample|template)$)(\..+)?$|\.dev\.vars(\..+)?$|[^/]+\.env$|\.(npmrc|pypirc)$|id_(rsa|ed25519)[^/]*$|secrets?\.(json|ya?ml|toml)$|(credentials|service[-_]account.*)\.json$|[^/]*\.(pem|key|p12|pfx|jks|keystore|kdbx|ppk)$)'
+$script:ContextBound = $PSBoundParameters.ContainsKey('Context')
 
 $script:Sym = @{
     Dot   = [char]0x25CF
@@ -162,7 +164,7 @@ function Show-HelpCheatSheet {
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Violet '<name>  |  <path>  |  .      '), 'Match repo by name/substring, path, or current dir')
     Write-Host ""
     Write-Host ("  " + (C $script:Pal.Bold 'GIT COMPARISON MODES'))
-    Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-Mode wip      '), 'Staged + unstaged + untracked (default; HEAD if clean)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-Mode wip      '), 'Staged + unstaged + untracked (default; HEAD if clean, non-AI)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-Mode staged   '), 'Only staged changes (--cached)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-Mode unstaged '), 'Only unstaged + untracked changes')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-Mode head     '), 'Latest commit (HEAD -m --first-parent)')
@@ -632,7 +634,7 @@ function Export-SingleRepo {
             if (-not [string]::IsNullOrWhiteSpace($FilterSubPath)) { $probeArgs += @('--', $FilterSubPath) }
             $probeRes = Invoke-Git -RepoDir $Repo.Path -GitArgs $probeArgs -ExtraEnv $extraEnv
             if ([string]::IsNullOrEmpty($probeRes.Out)) {
-                if ($effectiveMode -eq 'wip' -and $Repo.HasHead -and [string]::IsNullOrWhiteSpace($FilterSubPath)) {
+                if ($effectiveMode -eq 'wip' -and -not $AsAI -and $Repo.HasHead -and [string]::IsNullOrWhiteSpace($FilterSubPath)) {
                     $extraEnv = $null
                     $gitDiffVerb = 'show'
                     $gitArgsBase.Clear()
@@ -698,6 +700,14 @@ function Export-SingleRepo {
         $rawDiff = [System.IO.File]::ReadAllText($tempDiffOut, [System.Text.UTF8Encoding]::new($false))
         if ([string]::IsNullOrWhiteSpace($rawDiff)) {
             return [pscustomobject]@{ Ok = $false; Repo = $Repo; Message = "Empty diff ($scopeDesc)." }
+        }
+
+        $secretHits = @([regex]::Matches($rawDiff, '(?m)^diff --git a/.+? b/(.+?)\r?$') |
+            ForEach-Object { $_.Groups[1].Value.Trim('"') } |
+            Where-Object { $_ -match $script:SecretFileRegex } |
+            Select-Object -Unique)
+        if ($secretHits.Count -gt 0) {
+            return [pscustomobject]@{ Ok = $false; Repo = $Repo; Message = "BLOCKED: potential secret file in diff ($($secretHits -join ', '))" }
         }
 
         $statArgs = New-Object System.Collections.Generic.List[string]
@@ -1013,7 +1023,7 @@ function Main {
     }
     $destDir = [System.IO.Path]::GetFullPath($destDir).TrimEnd('\', '/')
     $excludeNoise = $NoLockfiles.IsPresent -or ($AI.IsPresent -and -not $IncludeLockfiles.IsPresent)
-    $useFuncCtx   = $FuncContext.IsPresent -or ($AI.IsPresent -and -not $PSBoundParameters.ContainsKey('Context'))
+    $useFuncCtx   = $FuncContext.IsPresent -or ($AI.IsPresent -and -not $script:ContextBound)
     $state = @{
         RootDir = $RootDir; OutDir = $destDir
         Mode = if ($Range) { 'wip' } elseif ($StashIndex -ge 0) { 'stash' } else { $Mode }
@@ -1089,7 +1099,7 @@ function Main {
                 '^a$' {
                     $curRepo = Get-RepoSummary -RepoPath $cwdRepoRoot
                     $state.AI = -not $state.AI
-                    $state.FuncCtx = if ($state.AI) { -not $PSBoundParameters.ContainsKey('Context') } else { $FuncContext.IsPresent }
+                    $state.FuncCtx = if ($state.AI) { -not $script:ContextBound } else { $FuncContext.IsPresent }
                     $state.ExcludeNoise = if ($state.AI) { -not $IncludeLockfiles.IsPresent } else { $NoLockfiles.IsPresent }
                     $lastExported = @(Invoke-BatchExport -Targets @($curRepo) -State $state)
                 }
@@ -1138,7 +1148,7 @@ function Main {
         }
         if ($cmd -ieq 'a') {
             $state.AI = -not $state.AI
-            $state.FuncCtx = if ($state.AI) { -not $PSBoundParameters.ContainsKey('Context') } else { $FuncContext.IsPresent }
+            $state.FuncCtx = if ($state.AI) { -not $script:ContextBound } else { $FuncContext.IsPresent }
             $state.ExcludeNoise = if ($state.AI) { -not $IncludeLockfiles.IsPresent } else { $NoLockfiles.IsPresent }
             $banner = C $script:Pal.Violet "Format switched to $(if ($state.AI) { 'AI .md (full-func, lockfiles off)' } else { '.diff (patch)' })."
             continue
