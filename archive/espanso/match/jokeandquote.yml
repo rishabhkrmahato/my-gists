@@ -1,0 +1,18 @@
+matches:
+  - trigger: ";joke"
+    replace: "{{joke}}"
+    vars:
+      - name: joke
+        type: shell
+        params:
+          shell: powershell
+          cmd: "(Invoke-RestMethod -Uri 'https://v2.jokeapi.dev/joke/Any?type=single').joke"
+
+  - trigger: ";quote"
+    replace: "{{quote}}"
+    vars:
+      - name: quote
+        type: shell
+        params:
+          shell: powershell
+          cmd: "$q = Invoke-RestMethod -Uri 'https://dummyjson.com/quotes/random'; \"$($q.quote) - $($q.author)\""

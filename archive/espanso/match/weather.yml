@@ -1,0 +1,9 @@
+matches:
+  - trigger: ";wtr"
+    replace: "{{weather}}"
+    vars:
+      - name: weather
+        type: shell
+        params:
+          shell: cmd
+          cmd: "curl.exe -s https://wttr.in?format=3"

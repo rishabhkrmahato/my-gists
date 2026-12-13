@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Browser Bookmark Merger &amp; Cleaner (v4.0)</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0c0e13;
+      --surface-alt: #06070a;
+      --border: #222733;
+      --border-hover: #3b4459;
+      --text: #eef1f7;
+      --muted: #939db0;
+      --accent: #4f8cff;
+      --accent-hover: #3b78eb;
+      --accent-soft: rgba(79, 140, 255, 0.14);
+      --green: #2ea043;
+      --green-hover: #268939;
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.1);
+      --warn-border: rgba(245, 158, 11, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 16px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .container {
+      width: 100%;
+      max-width: 760px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      align-self: flex-start;
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    h1 { margin: 0; font-size: 1.4rem; letter-spacing: -0.01em; }
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(79, 140, 255, 0.35);
+    }
+    p.sub {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 620px) { .grid { grid-template-columns: 1fr; } }
+    .drop-box {
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      background: var(--surface-alt);
+      transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .drop-box:hover {
+      border-color: var(--border-hover);
+    }
+    .drop-box.drag-over {
+      border-color: var(--accent);
+      background: rgba(79, 140, 255, 0.08);
+      box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.16);
+    }
+    .drop-box label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 4px;
+      font-size: 0.94rem;
+    }
+    .drop-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    input[type="file"] {
+      width: 100%;
+      color: var(--muted);
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    input[type="file"]::file-selector-button {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      margin-right: 10px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    input[type="file"]::file-selector-button:hover {
+      border-color: var(--accent);
+    }
+    .file-status {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: #4ade80;
+      min-height: 1.1em;
+      word-break: break-word;
+    }
+    .options {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .select-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    @media (max-width: 620px) { .select-grid { grid-template-columns: 1fr; } }
+    .select-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .select-group label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    select:hover { border-color: var(--border-hover); }
+    select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .options label.check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.89rem;
+      line-height: 1.45;
+      cursor: pointer;
+    }
+    .options input[type="checkbox"] {
+      margin-top: 3px;
+      flex-shrink: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84em;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    button {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .warn-box {
+      display: none;
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 9px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: #fcd34d;
+      font-size: 0.89rem;
+      line-height: 1.45;
+    }
+    .stats {
+      margin-top: 20px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      display: none;
+    }
+    .stats h2 { margin: 0 0 12px; font-size: 1.04rem; }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.89rem;
+    }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-val {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .download-btn {
+      margin-top: 16px;
+      background: var(--green);
+    }
+    .download-btn:hover:not(:disabled) { background: var(--green-hover); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-row">
+      <h1>Browser Bookmark Merger &amp; Cleaner</h1>
+      <span class="badge">v4.0</span>
+    </div>
+    <p class="sub">
+      Clean, deduplicate, and flatten 1 or 2 Netscape bookmark HTML exports locally in your browser.
+      Preserves detected browser toolbar folders (e.g., <strong>bar-edge</strong>, <strong>bar-chrome</strong>),
+      upgrades duplicates to <code>https://</code>, and strips tracking noise.
+    </p>
+
+    <div class="grid">
+      <div class="drop-box" data-slot="0">
+        <label for="file1">1. Primary Export (.html)</label>
+        <div class="drop-hint">Drop file here or browse (Edge, Chrome, Firefox, etc.)</div>
+        <input type="file" id="file1" accept=".html,.htm" />
+        <div class="file-status" id="status1"></div>
+      </div>
+      <div class="drop-box" data-slot="1">
+        <label for="file2">2. Second Export (.html, optional)</label>
+        <div class="drop-hint">Drop a second export to merge, or leave empty for 1-file clean</div>
+        <input type="file" id="file2" accept=".html,.htm" />
+        <div class="file-status" id="status2"></div>
+      </div>
+    </div>
+
+    <div class="options">
+      <div class="select-grid">
+        <div class="select-group">
+          <label for="sortOrder">Sort Main Folder By</label>
+          <select id="sortOrder">
+            <option value="date-desc" selected>Date Added — Newest First</option>
+            <option value="date-asc">Date Added — Oldest First</option>
+            <option value="title-asc">Name / Title (A → Z)</option>
+            <option value="title-desc">Name / Title (Z → A)</option>
+            <option value="domain-asc">Website / Domain (A → Z)</option>
+            <option value="original">Original Merge Order (File 1 → File 2)</option>
+          </select>
+        </div>
+        <div class="select-group">
+          <label for="dupStrategy">When Duplicate URLs Found</label>
+          <select id="dupStrategy">
+            <option value="oldest" selected>Keep Oldest Copy (Earliest Date)</option>
+            <option value="newest">Keep Newest Copy (Latest Date)</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="stripTracking" checked />
+        <span>Strip tracking parameters (<code>utm_*</code>, click IDs, X/Twitter <code>s</code>/<code>t</code>, Google search telemetry, YouTube <code>si</code>/<code>pp</code>/<code>feature</code>, Spotify <code>si</code>) while preserving functional params</span>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="normalizeWww" checked />
+        <span>Treat <code>www.site.com</code> and <code>site.com</code> as the same website</span>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="normalizeSlash" checked />
+        <span>Treat trailing slashes as identical (<code>site.com/page/</code> = <code>site.com/page</code>)</span>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="normalizeProtocol" checked />
+        <span>Treat <code>http://</code> and <code>https://</code> as duplicates and prefer <code>https://</code></span>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="excludeBarFromMain" checked />
+        <span>Exclude links already inside preserved toolbar folders from the main flat folder</span>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="sortToolbars" />
+        <span>Also sort bookmarks inside preserved toolbar folders using the selected sort order</span>
+      </label>
+    </div>
+
+    <button id="processBtn" disabled>Merge &amp; Deduplicate Bookmarks</button>
+
+    <div class="warn-box" id="warnBox"></div>
+
+    <div class="stats" id="statsBox">
+      <h2>Audit Summary</h2>
+      <div id="statsContent"></div>
+      <button class="download-btn" id="downloadBtn">Download output.html</button>
+    </div>
+  </div>
+
+  <script>
+    const slots = [
+      { text: null, fileName: '', input: document.getElementById('file1'), status: document.getElementById('status1') },
+      { text: null, fileName: '', input: document.getElementById('file2'), status: document.getElementById('status2') }
+    ];
+    let finalOutputHtml = '';
+
+    const processBtn = document.getElementById('processBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const statsBox = document.getElementById('statsBox');
+    const statsContent = document.getElementById('statsContent');
+    const warnBox = document.getElementById('warnBox');
+
+    const TRACKING_EXACT = new Set([
+      'fbclid', 'gclid', 'gclsrc', 'dclid', 'gbraid', 'wbraid',
+      'msclkid', 'twclid', 'ttclid', 'li_fat_id', 'yclid',
+      'mc_cid', 'mc_eid', '_hsenc', '_hsmi', 'hsctatracking',
+      'mkt_tok', 'vero_id', 'vero_conv', 'wickedid', 'oly_enc_id',
+      'oly_anon_id', 'rb_clickid', 's_cid', '_openstat',
+      'igshid', 'igsh', 'ref_src', 'ref_url', 'spm', 'scm',
+      'share_source', 'share_medium', 'aff_fcid', 'aff_fsk',
+      'aff_platform', 'aff_trace_key', 'terminal_id'
+    ]);
+
+    const YOUTUBE_HOSTS = new Set(['youtube.com', 'youtu.be', 'm.youtube.com', 'music.youtube.com']);
+    const YOUTUBE_PARAMS = new Set(['si', 'pp', 'feature']);
+
+    const GOOGLE_SEARCH_NOISE = new Set([
+      'oq', 'aqs', 'gs_lcrp', 'gs_lp', 'sclient', 'ei', 'ved',
+      'uact', 'bih', 'biw', 'rlz', 'sourceid', 'ie', 'oe', 'client'
+    ]);
+
+    function invalidateOutput() {
+      finalOutputHtml = '';
+      statsBox.style.display = 'none';
+      warnBox.style.display = 'none';
+      warnBox.textContent = '';
+    }
+
+    function updateProcessButtonState() {
+      processBtn.disabled = !slots.some((s) => Boolean(s.text));
+    }
+
+    function loadSlotFile(slotIdx, file) {
+      if (!file) return;
+      const slot = slots[slotIdx];
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        slot.text = e.target.result;
+        slot.fileName = file.name;
+        slot.status.textContent = `Loaded: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+        invalidateOutput();
+        updateProcessButtonState();
+      };
+      reader.readAsText(file);
+    }
+
+    slots.forEach((slot, idx) => {
+      slot.input.addEventListener('change', () => {
+        const file = slot.input.files[0];
+        if (file) loadSlotFile(idx, file);
+      });
+    });
+
+    document.querySelectorAll('.drop-box').forEach((box) => {
+      const idx = parseInt(box.dataset.slot, 10);
+      box.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        box.classList.add('drag-over');
+      });
+      box.addEventListener('dragleave', (e) => {
+        if (!box.contains(e.relatedTarget)) {
+          box.classList.remove('drag-over');
+        }
+      });
+      box.addEventListener('drop', (e) => {
+        e.preventDefault();
+        box.classList.remove('drag-over');
+        const file = e.dataTransfer && e.dataTransfer.files[0];
+        if (file) {
+          slots[idx].input.value = '';
+          loadSlotFile(idx, file);
+        }
+      });
+    });
+
+    document.querySelectorAll('.options select, .options input[type="checkbox"]').forEach((el) => {
+      el.addEventListener('change', invalidateOutput);
+    });
+
+    function escHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getCleanDomain(rawUrl) {
+      try {
+        const u = new URL(rawUrl);
+        const host = u.hostname.toLowerCase();
+        return host.startsWith('www.') ? host.slice(4) : host;
+      } catch {
+        return String(rawUrl || '').toLowerCase();
+      }
+    }
+
+    function parseAndCleanUrl(rawUrl, opts) {
+      const original = (rawUrl || '').trim();
+      try {
+        const cleanUrlObj = new URL(original);
+        const isHttp = cleanUrlObj.protocol === 'http:' || cleanUrlObj.protocol === 'https:';
+
+        if (!isHttp) {
+          return { normKey: original, cleanHref: original, wasCleaned: false };
+        }
+
+        cleanUrlObj.hostname = cleanUrlObj.hostname.toLowerCase();
+        const host = cleanUrlObj.hostname;
+        const hostNoWww = host.startsWith('www.') ? host.slice(4) : host;
+
+        let removedAnyParam = false;
+        if (opts.stripTracking && cleanUrlObj.search) {
+          const isGoogleSearch =
+            (hostNoWww === 'google.com' || hostNoWww.startsWith('google.')) &&
+            cleanUrlObj.pathname === '/search';
+          const isTwitter = hostNoWww === 'x.com' || hostNoWww === 'twitter.com';
+          const isYouTube = YOUTUBE_HOSTS.has(hostNoWww);
+          const isSpotify = host === 'open.spotify.com';
+
+          const keys = Array.from(cleanUrlObj.searchParams.keys());
+          for (const key of keys) {
+            const lower = key.toLowerCase();
+            if (
+              lower.startsWith('utm_') ||
+              TRACKING_EXACT.has(lower) ||
+              (isGoogleSearch && GOOGLE_SEARCH_NOISE.has(lower)) ||
+              (isTwitter && (lower === 's' || lower === 't')) ||
+              (isYouTube && YOUTUBE_PARAMS.has(lower)) ||
+              (isSpotify && lower === 'si')
+            ) {
+              cleanUrlObj.searchParams.delete(key);
+              removedAnyParam = true;
+            }
+          }
+        }
+
+        const cleanHref = cleanUrlObj.toString();
+
+        // Build canonical matching key
+        const normUrlObj = new URL(cleanHref);
+        if (opts.ignoreProtocol) {
+          normUrlObj.protocol = 'https:';
+        }
+        if (opts.ignoreWww && normUrlObj.hostname.startsWith('www.')) {
+          normUrlObj.hostname = normUrlObj.hostname.slice(4);
+        }
+        if (opts.ignoreSlash && normUrlObj.pathname.length > 1 && normUrlObj.pathname.endsWith('/')) {
+          normUrlObj.pathname = normUrlObj.pathname.slice(0, -1);
+        }
+        if (opts.stripTracking) {
+          normUrlObj.searchParams.sort();
+        }
+
+        return {
+          normKey: normUrlObj.toString(),
+          cleanHref,
+          wasCleaned: removedAnyParam
+        };
+      } catch {
+        let u = original;
+        if (opts.ignoreSlash && u.length > 1 && u.endsWith('/')) {
+          u = u.slice(0, -1);
+        }
+        return { normKey: u, cleanHref: original, wasCleaned: false };
+      }
+    }
+
+    function findToolbarH3(doc) {
+      let h3 = doc.querySelector('h3[personal_toolbar_folder="true"]');
+      if (!h3) {
+        const allH3 = Array.from(doc.querySelectorAll('h3'));
+        h3 = allH3.find((el) => {
+          const t = el.textContent.trim().toLowerCase();
+          return t === 'bookmarks bar' || t === 'favorites bar';
+        });
+      }
+      return h3 || null;
+    }
+
+    function findToolbarDL(doc) {
+      const h3 = findToolbarH3(doc);
+      if (!h3) return null;
+      if (h3.nextElementSibling && h3.nextElementSibling.tagName === 'DL') {
+        return h3.nextElementSibling;
+      }
+      const directDL = h3.parentElement?.querySelector(':scope > dl');
+      if (directDL) {
+        return directDL;
+      }
+      if (h3.parentElement && h3.parentElement.nextElementSibling && h3.parentElement.nextElementSibling.tagName === 'DL') {
+        return h3.parentElement.nextElementSibling;
+      }
+      return null;
+    }
+
+    function detectToolbarFolderName(h3, slotNumber) {
+      const label = (h3?.textContent || '').trim().toLowerCase();
+      if (label === 'favorites bar') return 'bar-edge';
+      if (label === 'bookmarks bar') return 'bar-chrome';
+      return `bar-${slotNumber}`;
+    }
+
+    function sortBookmarkItems(items, sortOrder) {
+      const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+      const copy = [...items];
+
+      switch (sortOrder) {
+        case 'date-desc':
+          return copy.sort((a, b) => {
+            if (b.timestamp !== a.timestamp) return b.timestamp - a.timestamp;
+            return collator.compare(a.title, b.title);
+          });
+
+        case 'date-asc':
+          return copy.sort((a, b) => {
+            if (a.timestamp === 0 && b.timestamp === 0) return collator.compare(a.title, b.title);
+            if (a.timestamp === 0) return 1;
+            if (b.timestamp === 0) return -1;
+            if (a.timestamp !== b.timestamp) return a.timestamp - b.timestamp;
+            return collator.compare(a.title, b.title);
+          });
+
+        case 'title-asc':
+          return copy.sort((a, b) => collator.compare(a.title, b.title));
+
+        case 'title-desc':
+          return copy.sort((a, b) => collator.compare(b.title, a.title));
+
+        case 'domain-asc':
+          return copy.sort((a, b) => {
+            const domCmp = collator.compare(getCleanDomain(a.href), getCleanDomain(b.href));
+            if (domCmp !== 0) return domCmp;
+            return collator.compare(a.title, b.title);
+          });
+
+        case 'original':
+        default:
+          return copy;
+      }
+    }
+
+    function serializeFolderContents(dlEl, indent, barUrlSet, opts, stats) {
+      if (!dlEl) return { html: '', count: 0 };
+      let out = '';
+      let count = 0;
+
+      const folderEntries = [];
+      const linkEntries = [];
+
+      for (const child of Array.from(dlEl.children)) {
+        if (child.tagName !== 'DT') continue;
+        const subH3 = child.querySelector(':scope > h3');
+        const linkA = child.querySelector(':scope > a');
+
+        if (subH3) {
+          let subDL = child.querySelector(':scope > dl');
+          if (!subDL && child.nextElementSibling && child.nextElementSibling.tagName === 'DL') {
+            subDL = child.nextElementSibling;
+          }
+          const addDate = subH3.getAttribute('add_date') || Math.floor(Date.now() / 1000);
+          const lastMod = subH3.getAttribute('last_modified') || addDate;
+          const rawFolderName = subH3.textContent.trim() || 'Folder';
+          const inner = serializeFolderContents(subDL, indent + '    ', barUrlSet, opts, stats);
+          count += inner.count;
+
+          let folderHtml = `${indent}<DT><H3 ADD_DATE="${escHtml(addDate)}" LAST_MODIFIED="${escHtml(lastMod)}">${escHtml(rawFolderName)}</H3>\n`;
+          folderHtml += `${indent}<DL><p>\n${inner.html}${indent}</DL><p>\n`;
+
+          if (!opts.sortToolbars) {
+            out += folderHtml;
+          } else {
+            folderEntries.push({ name: rawFolderName, html: folderHtml });
+          }
+        } else if (linkA) {
+          const rawHref = (linkA.getAttribute('href') || '').trim();
+          if (!rawHref) continue;
+          const { normKey, cleanHref, wasCleaned } = parseAndCleanUrl(rawHref, opts);
+          if (wasCleaned) stats.trackingUrlsCleaned++;
+          barUrlSet.add(normKey);
+          count++;
+
+          const addDate = linkA.getAttribute('add_date') || '';
+          const icon = linkA.getAttribute('icon') || '';
+          const rawTitle = linkA.textContent.trim() || cleanHref;
+          let attrs = `HREF="${escHtml(cleanHref)}"`;
+          if (addDate) attrs += ` ADD_DATE="${escHtml(addDate)}"`;
+          if (icon) attrs += ` ICON="${escHtml(icon)}"`;
+          const linkHtml = `${indent}<DT><A ${attrs}>${escHtml(rawTitle)}</A>\n`;
+
+          if (!opts.sortToolbars) {
+            out += linkHtml;
+          } else {
+            linkEntries.push({
+              href: cleanHref,
+              title: rawTitle,
+              timestamp: parseInt(addDate, 10) || 0,
+              html: linkHtml
+            });
+          }
+        }
+      }
+
+      if (opts.sortToolbars) {
+        for (const f of folderEntries) {
+          out += f.html;
+        }
+        const sortedLinks = sortBookmarkItems(linkEntries, opts.sortOrder);
+        for (const l of sortedLinks) {
+          out += l.html;
+        }
+      }
+
+      return { html: out, count };
+    }
+
+    function extractNonBarLinks(doc, barDL, seenMap, barUrlSet, opts, stats) {
+      const allLinks = Array.from(doc.querySelectorAll('a[href]'));
+      for (const a of allLinks) {
+        if (barDL && barDL.contains(a)) continue;
+        const rawHref = (a.getAttribute('href') || '').trim();
+        if (!rawHref) continue;
+
+        const { normKey, cleanHref, wasCleaned } = parseAndCleanUrl(rawHref, opts);
+        if (opts.excludeBar && barUrlSet.has(normKey)) {
+          stats.skippedAlreadyInBar++;
+          continue;
+        }
+
+        const rawTitle = a.textContent.trim();
+        const rawAddDate = a.getAttribute('add_date') || '';
+        const timestamp = parseInt(rawAddDate, 10) || 0;
+        const candidateHasCustomTitle = Boolean(rawTitle && rawTitle !== rawHref && rawTitle !== cleanHref);
+        const candidateIcon = a.getAttribute('icon') || '';
+
+        if (!seenMap.has(normKey)) {
+          if (wasCleaned) stats.trackingUrlsCleaned++;
+          seenMap.set(normKey, {
+            href: cleanHref,
+            wasCleaned,
+            title: rawTitle || cleanHref,
+            hasCustomTitle: candidateHasCustomTitle,
+            addDate: rawAddDate,
+            timestamp,
+            icon: candidateIcon
+          });
+        } else {
+          stats.duplicatesRemoved++;
+          const existing = seenMap.get(normKey);
+          const candidateIsHttps = /^https:\/\//i.test(cleanHref);
+          const hadHttps = /^https:\/\//i.test(existing.href) || (opts.ignoreProtocol && candidateIsHttps);
+
+          let candidateWins = false;
+          if (opts.dupStrategy === 'newest') {
+            candidateWins = timestamp > existing.timestamp;
+          } else {
+            // 'oldest': valid earlier timestamp wins; any valid timestamp (>0) beats missing timestamp (0)
+            candidateWins = timestamp > 0 && (existing.timestamp === 0 || timestamp < existing.timestamp);
+          }
+
+          if (candidateWins) {
+            existing.addDate = rawAddDate;
+            existing.timestamp = timestamp;
+            if (existing.wasCleaned && !wasCleaned) {
+              existing.href = cleanHref;
+              existing.wasCleaned = false;
+            }
+            if (candidateHasCustomTitle) {
+              existing.title = rawTitle;
+              existing.hasCustomTitle = true;
+            }
+            if (candidateIcon) {
+              existing.icon = candidateIcon;
+            }
+          } else {
+            // Keep existing timestamp, but still rescue cleaner URL, custom title, or favicon if missing
+            if (existing.wasCleaned && !wasCleaned) {
+              existing.href = cleanHref;
+              existing.wasCleaned = false;
+            }
+            if (!existing.hasCustomTitle && candidateHasCustomTitle) {
+              existing.title = rawTitle;
+              existing.hasCustomTitle = true;
+            }
+            if (!existing.icon && candidateIcon) {
+              existing.icon = candidateIcon;
+            }
+          }
+
+          if (opts.ignoreProtocol && hadHttps && /^http:\/\//i.test(existing.href)) {
+            existing.href = existing.href.replace(/^http:\/\//i, 'https://');
+          }
+        }
+      }
+    }
+
+    processBtn.addEventListener('click', () => {
+      invalidateOutput();
+
+      const parser = new DOMParser();
+      const loaded = [];
+      slots.forEach((slot, idx) => {
+        if (!slot.text) return;
+        const doc = parser.parseFromString(slot.text, 'text/html');
+        const linkCount = doc.querySelectorAll('a[href]').length;
+        const barH3 = findToolbarH3(doc);
+        const barDL = findToolbarDL(doc);
+        loaded.push({
+          slotNumber: idx + 1,
+          fileName: slot.fileName,
+          doc,
+          linkCount,
+          barDL,
+          barName: barDL ? detectToolbarFolderName(barH3, idx + 1) : null
+        });
+      });
+
+      const totalParsedLinks = loaded.reduce((sum, entry) => sum + entry.linkCount, 0);
+      if (totalParsedLinks === 0) {
+        warnBox.textContent = 'No bookmarks (<A HREF="...">) were found in the loaded file(s). Please check that you uploaded valid browser bookmark HTML exports.';
+        warnBox.style.display = 'block';
+        return;
+      }
+
+      // Disambiguate toolbar names if two loaded files resolve to the same name
+      const activeBars = loaded.filter((e) => Boolean(e.barDL));
+      if (activeBars.length === 2 && activeBars[0].barName === activeBars[1].barName) {
+        const base = activeBars[0].barName;
+        activeBars[0].barName = `${base}-1`;
+        activeBars[1].barName = `${base}-2`;
+      }
+
+      const sortSelect = document.getElementById('sortOrder');
+      const dupSelect = document.getElementById('dupStrategy');
+
+      const opts = {
+        sortOrder: sortSelect.value,
+        dupStrategy: dupSelect.value,
+        stripTracking: document.getElementById('stripTracking').checked,
+        ignoreWww: document.getElementById('normalizeWww').checked,
+        ignoreSlash: document.getElementById('normalizeSlash').checked,
+        ignoreProtocol: document.getElementById('normalizeProtocol').checked,
+        excludeBar: document.getElementById('excludeBarFromMain').checked,
+        sortToolbars: document.getElementById('sortToolbars').checked
+      };
+
+      const barUrlSet = new Set();
+      const stats = {
+        duplicatesRemoved: 0,
+        skippedAlreadyInBar: 0,
+        trackingUrlsCleaned: 0
+      };
+
+      const now = Math.floor(Date.now() / 1000);
+      let toolbarFoldersHtml = '';
+      const barSummaryRows = [];
+
+      for (const entry of loaded) {
+        if (!entry.barDL) continue;
+        const barRes = serializeFolderContents(entry.barDL, '            ', barUrlSet, opts, stats);
+        toolbarFoldersHtml +=
+`        <DT><H3 ADD_DATE="${now}" LAST_MODIFIED="${now}">${escHtml(entry.barName)}</H3>\n` +
+`        <DL><p>\n${barRes.html}        </DL><p>\n`;
+        const barStateNote = opts.sortToolbars ? 'sorted' : 'untouched';
+        barSummaryRows.push([`Preserved in ${entry.barName} (${barStateNote})`, barRes.count]);
+      }
+
+      const seenMap = new Map();
+      for (const entry of loaded) {
+        extractNonBarLinks(entry.doc, entry.barDL, seenMap, barUrlSet, opts, stats);
+      }
+
+      const sortedItems = sortBookmarkItems(Array.from(seenMap.values()), opts.sortOrder);
+
+      let flatLinksHtml = '';
+      for (const item of sortedItems) {
+        let attrs = `HREF="${escHtml(item.href)}"`;
+        if (item.addDate) attrs += ` ADD_DATE="${escHtml(item.addDate)}"`;
+        if (item.icon) attrs += ` ICON="${escHtml(item.icon)}"`;
+        flatLinksHtml += `    <DT><A ${attrs}>${escHtml(item.title)}</A>\n`;
+      }
+
+      const toolbarBlockHtml = toolbarFoldersHtml
+        ? `    <DT><H3 ADD_DATE="${now}" LAST_MODIFIED="${now}" PERSONAL_TOOLBAR_FOLDER="true">Bookmarks bar</H3>\n    <DL><p>\n${toolbarFoldersHtml}    </DL><p>\n`
+        : '';
+
+      finalOutputHtml =
+`<!DOCTYPE NETSCAPE-Bookmark-file-1>
+<!-- This is an automatically generated file.
+     It will be read and overwritten.
+     DO NOT EDIT! -->
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
+<TITLE>Bookmarks</TITLE>
+<H1>Bookmarks</H1>
+<DL><p>
+${toolbarBlockHtml}${flatLinksHtml}</DL><p>
+`;
+
+      const rows = [
+        ...loaded.map((e) => [`File ${e.slotNumber} Links Read (${escHtml(e.fileName)})`, e.linkCount]),
+        ...barSummaryRows,
+        ['URLs Cleaned of Tracking Params', stats.trackingUrlsCleaned],
+        ['Duplicate URLs Removed', stats.duplicatesRemoved],
+        ['Skipped (Already in Toolbar)', stats.skippedAlreadyInBar],
+        ['Unique Links in Main Folder', sortedItems.length],
+        ['Main Folder Sort Order', sortSelect.options[sortSelect.selectedIndex].text],
+        ['Duplicate Conflict Rule', dupSelect.options[dupSelect.selectedIndex].text]
+      ];
+
+      statsContent.innerHTML = rows
+        .map(([label, val]) => `<div class="stat-row"><span>${label}</span><span class="stat-val">${escHtml(val)}</span></div>`)
+        .join('');
+      statsBox.style.display = 'block';
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      if (!finalOutputHtml) return;
+      const blob = new Blob([finalOutputHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'output.html';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+matches:
+  - trigger: ";ip6"
+    replace: "{{ip}}"
+    vars:
+      - name: ip
+        type: shell
+        params:
+          shell: cmd
+          cmd: "curl.exe -s https://ifconfig.me"
+
+  - trigger: ";ip4"
+    replace: "{{ipv4}}"
+    vars:
+      - name: ipv4
+        type: shell
+        params:
+          shell: cmd
+          cmd: "curl.exe -s -4 https://ifconfig.me"

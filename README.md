@@ -10,7 +10,7 @@
 #####################################################################
 -->
 
-![Entries](https://img.shields.io/badge/Entries-15-0F172A?style=for-the-badge)
+![Entries](https://img.shields.io/badge/Entries-19-0F172A?style=for-the-badge)
 ![Focus](https://img.shields.io/badge/Focus-Windows_%7C_Android_%7C_Web-2563EB?style=for-the-badge)
 ![Stack](https://img.shields.io/badge/Stack-FOSS_%26_Native-10B981?style=for-the-badge)
 
@@ -21,7 +21,8 @@
 [**I. Field Guides**](#i-field-guides) &nbsp;·&nbsp;
 [**II. Scripts & Workflows**](#ii-scripts--workflows) &nbsp;·&nbsp;
 [**III. Machine Setups**](#iii-machine-setups) &nbsp;·&nbsp;
-[**IV. Appendix (Archived)**](#iv-appendix-archived) &nbsp;·&nbsp;
+[**IV. One-Offs**](#iv-one-offs) &nbsp;·&nbsp;
+[**V. Appendix (Archived)**](#v-appendix-archived) &nbsp;·&nbsp;
 [**Colophon**](#colophon)
 
 </div>
@@ -135,7 +136,25 @@ Pure-black (`#000000`) GitHub Dark Default theme with AI/chat/telemetry disabled
 
 ---
 
-## IV. Appendix (Archived)
+## IV. One-Offs
+
+*Standalone, single-file browser utilities—download once and run 100% offline.*
+
+<br>
+
+▸ [**Browser Bookmark Merger & Cleaner**](./one-offs/bookmark-merger/README.md) &nbsp;![Web · Single-File](https://img.shields.io/badge/Web_%C2%B7_Single--File-2563EB?style=flat-square)  
+1-or-2 Netscape HTML merger with preserved toolbar folders, domain-scoped tracking removal, HTTPS preference, and deduplication.  
+<sub>↳ Direct file: [`bookmark-merger.html`](./one-offs/bookmark-merger/bookmark-merger.html) (zero dependencies, 100% client-side).</sub>
+
+<br>
+
+▸ [**YouTube Playlist Helper Generator**](./one-offs/youtube-playlist-helper/README.md) &nbsp;![Web · Single-File](https://img.shields.io/badge/Web_%C2%B7_Single--File-2563EB?style=flat-square)  
+Converts any YouTube CSV (including headerless and UTF-8 BOM exports) into a standalone mobile-first sequential player with per-playlist progress and return placard.  
+<sub>↳ Direct file: [`youtube-playlist-helper.html`](./one-offs/youtube-playlist-helper/youtube-playlist-helper.html) (zero dependencies, 100% client-side).</sub>
+
+---
+
+## V. Appendix (Archived)
 
 *Unmaintained legacy utilities kept for reference only.*
 
@@ -144,6 +163,18 @@ Pure-black (`#000000`) GitHub Dark Default theme with AI/chat/telemetry disabled
 ▸ [**Valorant Perma-Block**](./archive/valorant-permablock/README.md) &nbsp;![Archived · PowerShell](https://img.shields.io/badge/Archived_%C2%B7_PowerShell-64748B?style=flat-square)  
 Hardened PowerShell 5.1 Riot/Valorant/Vanguard hosts + firewall blocker (`# BEGIN RIOTBLOCK` markers, scoped firewall rules, non-destructive reversal) — untested on recent Vanguard builds.  
 <sub>↳ Direct scripts: [`valorant-permablock.ps1`](./archive/valorant-permablock/valorant-permablock.ps1) & [`reverse-valorant-permablock.ps1`](./archive/valorant-permablock/reverse-valorant-permablock.ps1).</sub>
+
+<br>
+
+▸ [**Espanso v2 Snippet Pack**](./archive/espanso/README.md) &nbsp;![Archived · YAML](https://img.shields.io/badge/Archived_%C2%B7_YAML-64748B?style=flat-square)  
+Cleaned Espanso v2 `config/` + `match/` packs (Windows Edge clipboard override, typo/contraction fixes, Markdown/CLI helpers, stdlib password generator, and shell lookups).  
+<sub>↳ Includes [`config/`](./archive/espanso/config/) (2 files) and [`match/`](./archive/espanso/match/) (18 files).</sub>
+
+<br>
+
+▸ [**Simkl to Trakt Import Helper**](./archive/simkl-to-trakt-import-helper/README.md) &nbsp;![Archived · PowerShell](https://img.shields.io/badge/Archived_%C2%B7_PowerShell-64748B?style=flat-square)  
+Hardened PowerShell 5.1 read-only Simkl AUTH V2 exporter generating incremental Trakt import JSON with DPAPI token storage.  
+<sub>↳ Direct script: [`simkl-to-trakt-import-helper.ps1`](./archive/simkl-to-trakt-import-helper/simkl-to-trakt-import-helper.ps1).</sub>
 
 ---
 

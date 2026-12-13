@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>YouTube Playlist Helper — CSV Generator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #000000;
+      --card: #0c0e13;
+      --surface: #06070a;
+      --surface-elev: #141822;
+      --line: #222733;
+      --text: #f3f5fa;
+      --muted: #939db0;
+      --p: #9a8cff;
+      --m: #63e8ca;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(650px 300px at 50% -90px, rgba(154, 140, 255, 0.16), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .app { width: min(100%, 650px); margin: auto; padding: 28px 16px 42px; }
+    .header { text-align: center; padding: 10px 8px 22px; }
+    .logo {
+      font-size: 12px;
+      font-weight: 850;
+      letter-spacing: 0.14em;
+      color: #bbb4ff;
+      text-transform: uppercase;
+    }
+    h1 { font-size: 27px; line-height: 1.15; margin: 9px 0 7px; }
+    .sub { color: var(--muted); font-size: 13px; line-height: 1.45; margin: 0; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.45);
+      margin-bottom: 12px;
+    }
+    .drop {
+      display: block;
+      text-align: center;
+      border: 1.5px dashed rgba(154, 140, 255, 0.38);
+      border-radius: 17px;
+      padding: 26px 16px;
+      background: rgba(154, 140, 255, 0.05);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+    }
+    .drop:hover { border-color: rgba(154, 140, 255, 0.65); }
+    .drop.drag-over {
+      border-color: var(--m);
+      background: rgba(99, 232, 202, 0.08);
+    }
+    .drop:active { transform: scale(0.985); }
+    .icon { font-size: 28px; margin-bottom: 6px; }
+    .drop strong { display: block; font-size: 15px; }
+    .drop span { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+    input[type="file"] { display: none; }
+    .fileName {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--surface-elev);
+      border: 1px solid var(--line);
+      color: #dfe1e7;
+      font-size: 12px;
+      word-break: break-word;
+    }
+    .fileName.show { display: block; }
+    .status { display: none; margin-top: 14px; }
+    .status.show { display: block; }
+    .statusTop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+    .statusTitle { font-weight: 750; font-size: 14px; }
+    .badge {
+      font-size: 11px;
+      color: var(--m);
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: rgba(99, 232, 202, 0.08);
+      border: 1px solid rgba(99, 232, 202, 0.18);
+    }
+    .info { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .field { margin-top: 12px; }
+    label.small { font-size: 11px; color: var(--muted); font-weight: 700; display: block; }
+    .micro { margin-top: 5px; color: #7b8294; font-size: 10px; line-height: 1.4; }
+    select, input[type="text"] {
+      width: 100%;
+      height: 45px;
+      margin-top: 6px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      padding: 0 11px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    select:focus, input[type="text"]:focus {
+      outline: none;
+      border-color: var(--p);
+    }
+    .preview { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+    .previewRow {
+      display: flex;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .previewNum { color: #858a98; min-width: 25px; font-size: 11px; }
+    .previewTitle { font-size: 12px; line-height: 1.3; }
+    .showAll {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 9px;
+      padding: 11px 12px;
+      border: 1px solid rgba(154, 140, 255, 0.22);
+      border-radius: 11px;
+      background: rgba(154, 140, 255, 0.065);
+      color: #c8c2ff;
+      font-size: 12px;
+      font-weight: 750;
+      text-align: left;
+    }
+    .showAll:active { transform: scale(0.985); }
+    .allModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(10px);
+    }
+    .allModal.show { display: flex; }
+    .allCard {
+      width: min(100%, 560px);
+      max-height: min(82vh, 760px);
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--card);
+      box-shadow: 0 25px 75px rgba(0, 0, 0, 0.7);
+      overflow: hidden;
+    }
+    .allHeader {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 17px 17px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .allKicker { font-size: 10px; color: var(--m); font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+    .allHeader h2 { font-size: 19px; margin: 3px 0 2px; }
+    .allSub { font-size: 11px; color: var(--muted); }
+    .closeAll { width: 36px; height: 36px; border: 0; border-radius: 10px; background: var(--surface-elev); color: #ddd; font-size: 25px; line-height: 1; }
+    .allList { overflow: auto; padding: 7px 14px 8px; -webkit-overflow-scrolling: touch; }
+    .allRow { display: flex; gap: 10px; padding: 10px 3px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+    .allNum { min-width: 29px; color: #858a98; font-size: 11px; padding-top: 1px; }
+    .allTitle { font-size: 12px; line-height: 1.4; }
+    .closeBottom { margin: 8px 14px 14px; height: 45px; border: 0; border-radius: 12px; background: var(--surface-elev); color: #eee; font-weight: 750; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 14px; }
+    button { font: inherit; border: 0; cursor: pointer; }
+    .primary, .secondary { min-height: 50px; border-radius: 14px; font-weight: 800; font-size: 14px; }
+    .primary { color: #050608; background: linear-gradient(135deg, #f1eeff, #bcb3ff); }
+    .secondary { color: #f3f4f7; background: var(--surface-elev); border: 1px solid var(--line); }
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+    .result { display: none; }
+    .note { text-align: center; color: #757c8e; font-size: 11px; line-height: 1.4; margin-top: 15px; }
+    .ok { color: var(--m); }
+    .warn { color: #ffbd70; }
+    @media (prefers-color-scheme: light) {
+      :root {
+        color-scheme: light;
+        --bg: #f5f6fa;
+        --card: rgba(255, 255, 255, 0.94);
+        --surface: #f5f6fa;
+        --surface-elev: #eef0f5;
+        --text: #171820;
+        --muted: #676d7c;
+        --line: rgba(20, 22, 30, 0.12);
+      }
+      body {
+        background: radial-gradient(650px 300px at 50% -90px, rgba(139, 124, 255, 0.15), transparent 70%), var(--bg);
+      }
+      .fileName { color: #333; }
+      .secondary { color: #222; background: #fff; }
+      .logo { color: #5b4ce0; }
+      .showAll { color: #4f40cc; }
+      .closeAll, .closeBottom { color: #222; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="logo">Playlist Helper</div>
+      <h1>CSV → Playlist Page</h1>
+      <p class="sub">Drop or choose a CSV to generate your standalone YouTube helper. Everything stays on this device.</p>
+    </header>
+
+    <section class="card">
+      <label class="drop" id="dropZone" for="csv">
+        <div class="icon">📄</div>
+        <strong>Drop CSV file here or tap to browse</strong>
+        <span>Supports titled and headerless CSV exports · 100% local</span>
+      </label>
+      <input id="csv" type="file" accept=".csv,text/csv" />
+      <div class="fileName" id="fileName"></div>
+
+      <div class="status" id="status">
+        <div class="statusTop">
+          <div class="statusTitle">CSV detected</div>
+          <div class="badge" id="count"></div>
+        </div>
+        <div class="info" id="info"></div>
+
+        <div class="field">
+          <label class="small" for="playlistTitle">Playlist name</label>
+          <input id="playlistTitle" type="text" placeholder="YouTube Playlist Helper" maxlength="100" />
+          <div class="micro">Used for the generated page header, progress namespace, and download filename.</div>
+        </div>
+
+        <div class="field">
+          <label class="small" for="titleCol">Title column</label>
+          <select id="titleCol"></select>
+          <div class="micro">Choose the column containing each video’s name or title.</div>
+        </div>
+
+        <div class="field">
+          <label class="small" for="urlCol">YouTube URL column</label>
+          <select id="urlCol"></select>
+          <div class="micro">Choose the column containing the YouTube link. Common format: <b>Title,URL</b>.</div>
+        </div>
+
+        <div class="preview" id="preview"></div>
+        <div class="actions">
+          <button class="secondary" id="reset" type="button">Choose another</button>
+          <button class="primary" id="generate" type="button" disabled>Generate HTML</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card result" id="result">
+      <div class="statusTop">
+        <div class="statusTitle">Playlist page ready ✓</div>
+        <div class="badge">Standalone</div>
+      </div>
+      <div class="info">The generated HTML contains the video titles, links, and an isolated progress key for this playlist.</div>
+      <div class="actions">
+        <button class="secondary" id="open" type="button">Open page</button>
+        <button class="primary" id="download" type="button">Download HTML</button>
+      </div>
+    </section>
+
+    <div class="note">Your CSV stays on this device. Nothing is uploaded. The generated page is standalone and contains only the selected titles and YouTube links.</div>
+  </div>
+
+  <div class="allModal" id="allVideos">
+    <div class="allCard">
+      <div class="allHeader">
+        <div>
+          <div class="allKicker">CSV preview</div>
+          <h2>All videos</h2>
+          <div class="allSub" id="allCount"></div>
+        </div>
+        <button class="closeAll" id="closeAll" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="allList" id="allVideoList"></div>
+      <button class="closeBottom" id="closeBottom" type="button">Close preview</button>
+    </div>
+  </div>
+
+  <script>
+    let parsed = [];
+    let headers = [];
+    let allRows = [];
+    let generatedUrl = null;
+    let generatedDownloadName = 'youtube-playlist-helper.html';
+
+    const $ = (id) => document.getElementById(id);
+
+    function escHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function safeJson(v) {
+      return JSON.stringify(v)
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e')
+        .replace(/&/g, '\\u0026');
+    }
+
+    function fnv1aHex(str) {
+      let hash = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) {
+        hash ^= str.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193);
+      }
+      return (hash >>> 0).toString(16).padStart(8, '0');
+    }
+
+    function slugify(name) {
+      const s = String(name || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      return s || 'youtube';
+    }
+
+    function parseCSV(rawText) {
+      const text = String(rawText || '').replace(/^\uFEFF/, '');
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        const n = text[i + 1];
+        if (quoted) {
+          if (c === '"' && n === '"') {
+            cell += '"';
+            i++;
+          } else if (c === '"') {
+            quoted = false;
+          } else {
+            cell += c;
+          }
+        } else {
+          if (c === '"') {
+            quoted = true;
+          } else if (c === ',') {
+            row.push(cell);
+            cell = '';
+          } else if (c === '\n') {
+            row.push(cell);
+            rows.push(row);
+            row = [];
+            cell = '';
+          } else if (c !== '\r') {
+            cell += c;
+          }
+        }
+      }
+      if (cell.length || row.length) {
+        row.push(cell);
+        rows.push(row);
+      }
+      while (rows.length && rows[rows.length - 1].every((x) => !x.trim())) {
+        rows.pop();
+      }
+      return rows;
+    }
+
+    function isYT(x) {
+      return /^https?:\/\/(?:(?:www|m|music)\.youtube\.com|youtube\.com|(?:www\.)?youtu\.be)\//i.test((x || '').trim());
+    }
+
+    function clean(x, i) {
+      return (x || '').trim().replace(/^"|"$/g, '') || `Column ${i + 1}`;
+    }
+
+    function guessCols(rows) {
+      const h = rows[0] || [];
+      let ti = -1;
+      let ui = -1;
+      const tnames = ['title', 'video title', 'video name', 'name', 'video'];
+      const unames = ['url', 'link', 'youtube url', 'youtube link', 'video url', 'video link'];
+      h.forEach((x, i) => {
+        const k = x.trim().toLowerCase();
+        if (ti < 0 && tnames.includes(k)) ti = i;
+        if (ui < 0 && unames.includes(k)) ui = i;
+      });
+      if (ui < 0) {
+        for (let i = 0; i < h.length; i++) {
+          if (rows.slice(1, 20).some((r) => isYT(r[i]))) {
+            ui = i;
+            break;
+          }
+        }
+      }
+      if (ti < 0) ti = ui === 0 ? (h.length > 1 ? 1 : 0) : 0;
+      return { ti, ui };
+    }
+
+    function fill(sel, selected) {
+      sel.innerHTML = '';
+      headers.forEach((h, i) => {
+        const o = document.createElement('option');
+        o.value = i;
+        o.textContent = h;
+        o.selected = i === selected;
+        sel.appendChild(o);
+      });
+    }
+
+    function invalidateGenerated() {
+      $('result').style.display = 'none';
+      if (generatedUrl) {
+        URL.revokeObjectURL(generatedUrl);
+        generatedUrl = null;
+      }
+    }
+
+    function refresh() {
+      invalidateGenerated();
+      const ti = Number($('titleCol').value);
+      const ui = Number($('urlCol').value);
+      parsed = [];
+      for (let i = 1; i < allRows.length; i++) {
+        const r = allRows[i] || [];
+        const url = (r[ui] || '').trim();
+        if (isYT(url)) {
+          parsed.push({
+            n: parsed.length + 1,
+            title: (r[ti] || '').trim() || `Video ${parsed.length + 1}`,
+            url
+          });
+        }
+      }
+      $('count').textContent = `${parsed.length} videos`;
+      $('info').innerHTML = parsed.length
+        ? `<span class="ok">✓</span> ${parsed.length} usable YouTube links found.`
+        : `<span class="warn">⚠</span> No usable YouTube links found.`;
+      $('generate').disabled = !parsed.length;
+
+      const p = $('preview');
+      p.innerHTML = '';
+      parsed.slice(0, 5).forEach((v, i) => {
+        const d = document.createElement('div');
+        d.className = 'previewRow';
+        d.innerHTML = `<span class="previewNum">${i + 1}</span><span class="previewTitle"></span>`;
+        d.querySelector('.previewTitle').textContent = v.title;
+        p.appendChild(d);
+      });
+      if (parsed.length > 5) {
+        const d = document.createElement('button');
+        d.className = 'showAll';
+        d.type = 'button';
+        d.innerHTML = `<span>＋ Show all ${parsed.length} videos</span><span>›</span>`;
+        d.onclick = showAllVideos;
+        p.appendChild(d);
+      }
+    }
+
+    function showAllVideos() {
+      const modal = $('allVideos');
+      const list = $('allVideoList');
+      list.innerHTML = '';
+      parsed.forEach((v, i) => {
+        const d = document.createElement('div');
+        d.className = 'allRow';
+        d.innerHTML = `<span class="allNum">${i + 1}</span><span class="allTitle"></span>`;
+        d.querySelector('.allTitle').textContent = v.title;
+        list.appendChild(d);
+      });
+      $('allCount').textContent = `${parsed.length} videos`;
+      modal.classList.add('show');
+    }
+
+    function hideAllVideos() {
+      $('allVideos').classList.remove('show');
+    }
+
+    async function handleCsvFile(file) {
+      if (!file) return;
+      $('fileName').textContent = file.name;
+      $('fileName').classList.add('show');
+      const stem = file.name.replace(/\.[^.]+$/, '').trim();
+      $('playlistTitle').value = stem || 'YouTube Playlist Helper';
+
+      let rows = parseCSV(await file.text());
+      $('status').classList.add('show');
+      invalidateGenerated();
+
+      if (!rows.length) {
+        allRows = [];
+        headers = [];
+        parsed = [];
+        $('titleCol').innerHTML = '';
+        $('urlCol').innerHTML = '';
+        $('count').textContent = '0 videos';
+        $('info').innerHTML = `<span class="warn">⚠</span> This CSV file is empty.`;
+        $('preview').innerHTML = '';
+        $('generate').disabled = true;
+        return;
+      }
+
+      // Auto-detect headerless CSV when row 0 already contains YouTube URLs
+      if (rows[0].some(isYT)) {
+        const synthHeaders = rows[0].map((_, i) => `Column ${i + 1}`);
+        rows = [synthHeaders, ...rows];
+      }
+
+      if (rows.length < 2) {
+        allRows = rows;
+        headers = rows[0].map(clean);
+        parsed = [];
+        fill($('titleCol'), 0);
+        fill($('urlCol'), 0);
+        $('count').textContent = '0 videos';
+        $('info').innerHTML = `<span class="warn">⚠</span> This CSV has no data rows.`;
+        $('preview').innerHTML = '';
+        $('generate').disabled = true;
+        return;
+      }
+
+      allRows = rows;
+      headers = rows[0].map(clean);
+      const g = guessCols(rows);
+      fill($('titleCol'), g.ti);
+      fill($('urlCol'), g.ui);
+      refresh();
+    }
+
+    function buildPlayerHtml({ title, storageKey, videos }) {
+      const safeTitle = escHtml(title);
+      return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="A mobile-first YouTube Playlist Helper.">
+<title>${safeTitle}</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#000000;--card:#0c0e13;--card2:#141822;
+  --line:#222733;--text:#f5f6fa;--muted:#939db0;
+  --purple:#9a8cff;--mint:#63e8ca;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;min-height:100vh;background:
+  radial-gradient(650px 300px at 50% -90px,rgba(154,140,255,.16),transparent 70%),
+  var(--bg);color:var(--text);
+  font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+button,a{font:inherit}
+button{cursor:pointer}
+button:active,.item:active{transform:scale(.98)}
+.app{width:min(100%,760px);margin:auto;padding:0 14px 38px}
+.top{
+  position:sticky;top:0;z-index:20;
+  padding:calc(10px + env(safe-area-inset-top)) 0 12px;
+  background:linear-gradient(to bottom,rgba(0,0,0,.98) 78%,rgba(0,0,0,.86));
+  backdrop-filter:blur(18px);
+}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.brand{font-size:12px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:#bbb4ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.progressText{
+  appearance:none;-webkit-appearance:none;flex:0 0 auto;
+  border:1px solid rgba(154,140,255,.22);
+  background:rgba(154,140,255,.08);
+  color:var(--muted);
+  font-size:12px;font-weight:650;line-height:1;
+  cursor:pointer;padding:7px 10px;margin:-3px 0;border-radius:10px;
+  transition:background .15s,color .15s,border-color .15s,transform .12s;
+}
+.progressText:active{background:rgba(154,140,255,.18);color:var(--text);border-color:rgba(154,140,255,.35);transform:scale(.97)}
+.progress{height:4px;border-radius:99px;background:#1a1e28;overflow:hidden;margin-bottom:13px}
+.progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--purple),var(--mint));transition:width .28s ease}
+.current{
+  padding:14px 15px;border:1px solid rgba(154,140,255,.28);border-radius:16px;
+  background:linear-gradient(135deg,rgba(154,140,255,.11),rgba(99,232,202,.04));
+  margin-bottom:10px;
+}
+.eyebrow{font-size:11px;color:var(--mint);font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin-bottom:5px}
+.currentTitle{margin:0;font-size:16px;line-height:1.35;font-weight:750}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.btn{min-height:50px;border:0;border-radius:14px;font-weight:800;font-size:15px;transition:transform .12s ease,opacity .12s ease}
+.open{color:#050608;background:linear-gradient(135deg,#f1eeff,#bcb3ff)}
+.next{color:#f3f4f7;background:var(--card);border:1px solid var(--line)}
+.back{width:100%;min-height:38px;margin-top:6px;color:var(--muted);background:transparent;font-size:13px;font-weight:650}
+.hint{text-align:center;color:var(--muted);font-size:11px;line-height:1.35;margin:2px 2px 0}
+.list{padding-top:6px}
+.item{
+  position:relative;display:flex;align-items:center;gap:11px;width:100%;min-height:58px;
+  margin:0 0 8px;padding:11px 12px;border:1px solid var(--line);border-radius:15px;
+  background:var(--card);color:var(--text);text-decoration:none;
+  transition:opacity .2s,border-color .2s,background .2s,transform .12s;
+}
+.item.currentItem{border-color:rgba(154,140,255,.6);background:linear-gradient(135deg,rgba(154,140,255,.14),#0c0e13)}
+.item.done{opacity:.37}
+.item.done .title{text-decoration:line-through;text-decoration-thickness:1.5px}
+.num{flex:0 0 34px;height:34px;display:grid;place-items:center;border-radius:10px;background:rgba(255,255,255,.06);color:var(--muted);font-size:12px;font-weight:750}
+.currentItem .num{color:#050608;background:linear-gradient(135deg,#c9c1ff,#74e9d0)}
+.title{font-size:14px;line-height:1.3;font-weight:550}
+.status{margin-left:auto;flex:0 0 auto;font-size:10px;color:var(--muted);font-weight:750;letter-spacing:.05em}
+.done .status{color:var(--mint)}
+.footer{text-align:center;color:#6c7385;font-size:11px;padding:18px 0 0}
+
+/* Return placard */
+#returnOverlay{
+  position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+  padding:18px;opacity:0;visibility:hidden;pointer-events:none;
+  background:rgba(0,0,0,.64);backdrop-filter:blur(10px);
+  transition:opacity .22s ease,visibility .22s ease;
+}
+#returnOverlay.show{opacity:1;visibility:visible;pointer-events:auto}
+.placard{
+  position:relative;width:min(100%,440px);overflow:hidden;border:1px solid rgba(154,140,255,.32);
+  border-radius:24px;background:
+    radial-gradient(420px 180px at 20% 0,rgba(154,140,255,.16),transparent 70%),
+    linear-gradient(160deg,#11141c,#07080b);
+  box-shadow:0 24px 70px rgba(0,0,0,.72);
+  transform:translateY(18px) scale(.97);transition:transform .25s cubic-bezier(.2,.8,.2,1);
+}
+#returnOverlay.show .placard{transform:translateY(0) scale(1)}
+.placardInner{padding:17px}
+.placardLabel{display:flex;align-items:center;gap:7px;color:var(--mint);font-size:11px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 14px var(--mint);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:.5;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+.thumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:15px;background:#1a1e28;display:block;margin-bottom:13px}
+.nextMeta{display:flex;align-items:center;gap:8px;margin:0 0 7px}
+.placardCount{
+  font-size:11px;font-weight:750;color:#bcb6ff;padding:5px 8px;border-radius:8px;
+  background:rgba(154,140,255,.1);border:1px solid rgba(154,140,255,.18);
+}
+.nextTitle{font-size:19px;line-height:1.28;font-weight:800;margin:0 0 15px}
+.continue{
+  width:100%;min-height:54px;border:0;border-radius:15px;color:#050608;font-weight:850;font-size:16px;
+  background:linear-gradient(100deg,#eeeaff,#a99cff,#7eead2,#eeeaff);
+  background-size:240% 100%;animation:shimmer 2.6s ease-in-out infinite;
+  box-shadow:0 10px 28px rgba(154,140,255,.2);
+}
+@keyframes shimmer{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.dismiss{width:100%;margin-top:7px;min-height:38px;border:0;background:transparent;color:#9297a5;font-size:13px;font-weight:650}
+.last{
+  position:absolute;top:13px;right:13px;max-width:48%;display:flex;align-items:center;gap:7px;
+  padding:6px 8px 6px 6px;border:1px solid rgba(255,255,255,.14);border-radius:12px;
+  background:rgba(0,0,0,.82);backdrop-filter:blur(10px);
+}
+.last img{width:34px;height:20px;object-fit:cover;border-radius:5px;background:#202430}
+.lastText{min-width:0;font-size:9px;color:#d8dae0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lastLabel{display:block;color:#8f95a2;font-size:8px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:1px}
+
+/* Jump dialog */
+.jumpBox{display:none;position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.68);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:18px}
+.jumpBox.show{display:flex}
+.jumpCard{width:min(100%,340px);padding:20px;border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:0 25px 70px #000}
+.jumpCard h3{margin:0 0 6px;font-size:17px}.jumpCard p{margin:0 0 14px;color:var(--muted);font-size:12px}
+.jumpInput{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:#06070a;color:var(--text);padding:0 13px;font-size:16px;outline:none}
+.jumpActions{display:flex;gap:8px;margin-top:10px}.jumpActions button{flex:1;height:45px;border:0;border-radius:12px;font-weight:750}
+.go{background:#eeeaff;color:#111}.cancel{background:var(--card2);color:#ddd}
+@media(max-width:420px){.nextTitle{font-size:18px}}
+@media(prefers-color-scheme:light){
+:root{color-scheme:light;--bg:#f5f6fa;--card:rgba(255,255,255,.92);--card2:#eceef3;--text:#171820;--muted:#676d7c;--line:rgba(20,22,30,.10)}
+body{background:radial-gradient(650px 300px at 50% -90px,rgba(139,124,255,.15),transparent 70%),var(--bg)}
+.top{background:linear-gradient(to bottom,rgba(245,246,250,.98) 78%,rgba(245,246,250,.88))}
+.brand{color:#5b4ce0}
+.next{color:var(--text);background:#fff}.item{background:rgba(255,255,255,.92)}
+.item.currentItem{background:linear-gradient(135deg,rgba(139,124,255,.13),#fff)}
+.progressText{background:rgba(139,124,255,.075);border-color:rgba(139,124,255,.16)}
+.current{background:linear-gradient(135deg,rgba(139,124,255,.10),rgba(94,231,197,.07))}
+.placard{background:linear-gradient(160deg,#fff,#f4f3fa)}
+#returnOverlay{background:rgba(245,246,250,.55)}
+.last{background:rgba(255,255,255,.88);border-color:rgba(20,22,30,.12)}
+.lastText{color:#222}
+.jumpCard{background:#fff}.jumpInput{background:#f5f6fa;color:#171820}
+.cancel{background:#eceef3;color:#333}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<section class="top" id="top">
+  <div class="topbar">
+    <div class="brand">${safeTitle}</div>
+    <button class="progressText" id="progressText" aria-label="Jump to video"></button>
+  </div>
+  <div class="progress"><i id="progressBar"></i></div>
+  <div class="current">
+    <div class="eyebrow">Now ready</div>
+    <p class="currentTitle" id="currentTitle"></p>
+  </div>
+  <div class="controls">
+    <button class="btn open" id="open">▶ Open</button>
+    <button class="btn next" id="next">Next →</button>
+  </div>
+  <button class="btn back" id="back">↶ Undo last advance</button>
+  <div class="hint">Open marks it done and prepares the next one.</div>
+</section>
+<main class="list" id="list"></main>
+<div class="footer">Progress is saved on this device.</div>
+</div>
+
+<div id="returnOverlay" aria-hidden="true">
+  <div class="placard" id="placard">
+    <div class="last" id="lastBox" hidden>
+      <img id="lastThumb" alt="">
+      <div class="lastText"><span class="lastLabel">Last opened</span><span id="lastTitle"></span></div>
+    </div>
+    <div class="placardInner">
+      <div class="placardLabel"><span class="dot"></span> Ready for the next one</div>
+      <img class="thumb" id="nextThumb" alt="Next video thumbnail" loading="lazy">
+      <div class="nextMeta"><span class="placardCount" id="placardCount"></span></div>
+      <p class="nextTitle" id="placardTitle"></p>
+      <button class="continue" id="continue">▶ Continue to this video</button>
+      <button class="dismiss" id="dismiss">Minimize placard</button>
+    </div>
+  </div>
+</div>
+
+<div class="jumpBox" id="jumpBox">
+  <div class="jumpCard">
+    <h3>Jump to a video</h3>
+    <p>Enter a number from 1 to <span id="jumpMax"></span>.</p>
+    <input class="jumpInput" id="jumpInput" inputmode="numeric" type="number" min="1">
+    <div class="jumpActions">
+      <button class="cancel" id="cancelJump">Cancel</button>
+      <button class="go" id="goJump">Go →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const videos = ${safeJson(videos)};
+const storagePrefix = ${safeJson(storageKey)};
+const INDEX_KEY = storagePrefix + ":index";
+const LAST_TITLE_KEY = storagePrefix + ":lastTitle";
+const LAST_URL_KEY = storagePrefix + ":lastUrl";
+
+const storage={
+  get(k){
+    try{return localStorage.getItem(k)}catch(e){return null}
+  },
+  set(k,v){
+    try{localStorage.setItem(k,v);return true}catch(e){return false}
+  }
+};
+let current=Number(storage.get(INDEX_KEY)||0);
+if(!Number.isInteger(current)||current<0||current>videos.length)current=0;
+
+const $=id=>document.getElementById(id);
+const topEl=$("top"),list=$("list"),progressText=$("progressText"),progressBar=$("progressBar");
+const currentTitle=$("currentTitle"),openBtn=$("open"),nextBtn=$("next"),backBtn=$("back");
+const overlay=$("returnOverlay"),placardTitle=$("placardTitle"),placardCount=$("placardCount");
+const nextThumb=$("nextThumb"),continueBtn=$("continue"),dismissBtn=$("dismiss");
+const lastBox=$("lastBox"),lastThumb=$("lastThumb"),lastTitle=$("lastTitle");
+
+const savedLastTitle=storage.get(LAST_TITLE_KEY);
+const savedLastUrl=storage.get(LAST_URL_KEY);
+let lastOpened=(savedLastTitle&&savedLastUrl)?{title:savedLastTitle,url:savedLastUrl}:null;
+let awaitingReturn=false;
+
+videos.forEach((v,i)=>{
+  const a=document.createElement("a");
+  a.className="item";a.href=v.url;a.target="_blank";a.rel="noopener noreferrer";a.dataset.index=i;
+  a.innerHTML=\`<span class="num">\${i+1}</span><span class="title"></span><span class="status"></span>\`;
+  a.querySelector(".title").textContent=v.title;
+  list.appendChild(a);
+});
+
+function save(){storage.set(INDEX_KEY,String(current))}
+function videoId(url){
+  try{
+    const u=new URL(url);
+    const host=u.hostname.toLowerCase();
+    if(host==="youtu.be"||host==="www.youtu.be")return u.pathname.slice(1).split("/")[0];
+    if(u.searchParams.get("v"))return u.searchParams.get("v");
+    const m=u.pathname.match(/\\/(?:shorts|embed|live)\\/([^/?]+)/);return m?m[1]:"";
+  }catch(e){return ""}
+}
+function setThumb(img,v){
+  const id=videoId(v.url);
+  if(!id){img.style.display="none";return}
+  img.style.display="block";img.src="https://i.ytimg.com/vi/"+encodeURIComponent(id)+"/hqdefault.jpg";
+  img.onerror=()=>{img.style.display="none"};
+}
+function scrollCurrent(instant=false){
+  const el=list.children[current];
+  if(!el){window.scrollTo({top:0,behavior:"smooth"});return}
+  requestAnimationFrame(()=>{
+    const offset=topEl.getBoundingClientRect().height;
+    const y=el.getBoundingClientRect().top+window.scrollY-offset-8;
+    window.scrollTo({top:Math.max(0,y),behavior:instant?"auto":"smooth"});
+  });
+}
+function render(scroll=false,instant=false){
+  const finished=current>=videos.length,v=videos[current];
+  progressText.textContent=finished?\`\${videos.length} / \${videos.length}\`:\`\${current+1} / \${videos.length}\`;
+  progressBar.style.width=\`\${Math.min(100,(current/videos.length)*100)}%\`;
+  currentTitle.textContent=finished?"All videos completed 🎉":v.title;
+  openBtn.disabled=finished;nextBtn.disabled=finished;backBtn.disabled=current===0;
+  [...list.children].forEach((el,i)=>{
+    const done=i<current;
+    el.classList.toggle("done",done);el.classList.toggle("currentItem",i===current);
+    el.querySelector(".status").textContent=done?"✓":(i===current?"NOW":"");
+  });
+  if(scroll)scrollCurrent(instant);
+}
+function openCurrent(){
+  if(current>=videos.length)return;
+  const v=videos[current];lastOpened=v;
+  storage.set(LAST_TITLE_KEY,v.title);storage.set(LAST_URL_KEY,v.url);
+  awaitingReturn=true;
+  current++;save();render(true);
+  window.open(v.url,"_blank","noopener");
+}
+function showReturnPlacard(){
+  if(current>=videos.length)return;
+  const v=videos[current];
+  placardTitle.textContent=v.title;
+  placardCount.textContent=\`\${current+1} / \${videos.length}\`;
+  setThumb(nextThumb,v);
+  if(lastOpened){lastTitle.textContent=lastOpened.title;setThumb(lastThumb,lastOpened);lastBox.hidden=false}
+  else lastBox.hidden=true;
+  overlay.classList.add("show");overlay.setAttribute("aria-hidden","false");
+}
+function hideReturnPlacard(){
+  overlay.classList.remove("show");overlay.setAttribute("aria-hidden","true");
+}
+function handleReturnToPage(){
+  if(!awaitingReturn||document.visibilityState!=="visible")return;
+  awaitingReturn=false;
+  setTimeout(showReturnPlacard,180);
+}
+openBtn.onclick=openCurrent;
+continueBtn.onclick=()=>{hideReturnPlacard();openCurrent()};
+nextBtn.onclick=()=>{if(current<videos.length){current++;save();render(true)}};
+backBtn.onclick=()=>{if(current>0){current--;save();render(true)}};
+dismissBtn.onclick=hideReturnPlacard;
+overlay.addEventListener("click",e=>{if(e.target===overlay)hideReturnPlacard()});
+
+// Detect return to this tab once after Open was clicked.
+document.addEventListener("visibilitychange",handleReturnToPage);
+window.addEventListener("focus",handleReturnToPage);
+
+// Tap the top-right x/y counter to jump.
+$("jumpMax").textContent=videos.length;
+progressText.onclick=()=>{
+  $("jumpInput").value=current+1;
+  $("jumpBox").classList.add("show");
+  setTimeout(()=>{$("jumpInput").focus();$("jumpInput").select()},50);
+};
+$("cancelJump").onclick=()=>$("jumpBox").classList.remove("show");
+$("goJump").onclick=()=>{
+  const n=Number($("jumpInput").value);
+  if(n>=1&&n<=videos.length){
+    current=n-1;save();$("jumpBox").classList.remove("show");render(true);
+  }
+};
+$("jumpInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("goJump").click()});
+$("jumpBox").addEventListener("click",e=>{if(e.target===$("jumpBox"))$("cancelJump").click()});
+
+render(false,true);
+<\/script>
+</body>
+</html>
+`;
+    }
+
+    $('csv').onchange = (e) => {
+      const file = e.target.files[0];
+      if (file) handleCsvFile(file);
+    };
+
+    const dropZone = $('dropZone');
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('drag-over');
+    });
+    dropZone.addEventListener('dragleave', (e) => {
+      if (!dropZone.contains(e.relatedTarget)) {
+        dropZone.classList.remove('drag-over');
+      }
+    });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      const file = e.dataTransfer && e.dataTransfer.files[0];
+      if (file) {
+        $('csv').value = '';
+        handleCsvFile(file);
+      }
+    });
+
+    $('titleCol').onchange = refresh;
+    $('urlCol').onchange = refresh;
+    $('playlistTitle').oninput = invalidateGenerated;
+
+    $('reset').onclick = () => {
+      $('csv').value = '';
+      $('fileName').classList.remove('show');
+      $('status').classList.remove('show');
+      invalidateGenerated();
+      parsed = [];
+      allRows = [];
+      headers = [];
+    };
+
+    $('generate').onclick = () => {
+      if (!parsed.length) return;
+      const title = $('playlistTitle').value.trim() || 'YouTube Playlist Helper';
+      const storageKey = 'ytHelper:' + fnv1aHex(title + '|' + parsed.map((v) => v.url).join('|'));
+      generatedDownloadName = `${slugify(title)}-playlist-helper.html`;
+
+      const finalHtml = buildPlayerHtml({ title, storageKey, videos: parsed });
+      if (generatedUrl) URL.revokeObjectURL(generatedUrl);
+      generatedUrl = URL.createObjectURL(new Blob([finalHtml], { type: 'text/html;charset=utf-8' }));
+      $('result').style.display = 'block';
+      $('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    $('download').onclick = () => {
+      if (!generatedUrl) return;
+      const a = document.createElement('a');
+      a.href = generatedUrl;
+      a.download = generatedDownloadName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    };
+
+    $('open').onclick = () => {
+      if (generatedUrl) window.open(generatedUrl, '_blank', 'noopener');
+    };
+
+    $('closeAll').onclick = hideAllVideos;
+    $('closeBottom').onclick = hideAllVideos;
+    $('allVideos').addEventListener('click', (e) => {
+      if (e.target === $('allVideos')) hideAllVideos();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hideAllVideos();
+    });
+  </script>
+</body>
+</html>

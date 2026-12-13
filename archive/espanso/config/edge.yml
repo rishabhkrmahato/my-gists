@@ -1,0 +1,3 @@
+# Disable Edge Enhanced Security Mode if expansions stop working (see espanso/espanso#2254)
+filter_exec: "msedge.exe"
+backend: clipboard
