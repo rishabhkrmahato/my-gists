@@ -10,7 +10,7 @@
 #####################################################################
 -->
 
-![Entries](https://img.shields.io/badge/Entries-19-0F172A?style=for-the-badge)
+![Entries](https://img.shields.io/badge/Entries-20-0F172A?style=for-the-badge)
 ![Focus](https://img.shields.io/badge/Focus-Windows_%7C_Android_%7C_Web-2563EB?style=for-the-badge)
 ![Stack](https://img.shields.io/badge/Stack-FOSS_%26_Native-10B981?style=for-the-badge)
 
@@ -109,6 +109,12 @@ A portable Web Architect + Local Builder loop with helper CLIs for packing repo 
 ▸ [**Windows Maintenance Toolkit**](./guides/windows-maintenance-scripts.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-7C3AED?style=flat-square)  
 Four hardened PowerShell 5.1 maintenance scripts for System Restore checkpoints, filtered Sleep/Wake/BSOD event reports, non-virtual NIC cycling, and guarded UEFI/BIOS reboots.  
 <sub>↳ Direct scripts: [`system-restore-point.ps1`](./scripts/system-restore-point.ps1), [`bsod-power-report.ps1`](./scripts/bsod-power-report.ps1), [`network-refresh.ps1`](./scripts/network-refresh.ps1), & [`boot-bios.ps1`](./scripts/boot-bios.ps1).</sub>
+
+<br>
+
+▸ [**Windows Symlink Maker**](./guides/windows-symlink-maker.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-7C3AED?style=flat-square)  
+TrueColor PowerShell 5.1+ CLI and Explorer `SendTo` symlink, junction, and hardlink workbench with Win32 `0x2` Developer Mode support, swap-guard, `-Inspect`, `-Scan`, and safe `-Unlink`.  
+<sub>↳ Direct script: [`scripts/sym.ps1`](./scripts/sym.ps1) (synced byte-identical with `_bin\`; zero external dependencies).</sub>
 
 <br>
 

@@ -6,7 +6,7 @@
 
 ## Key Files
 
-- `README.md` — Book-style chapter index (`I. Field Guides`, `II. Scripts & Workflows`, `III. Machine Setups`, `IV. One-Offs`, `V. Appendix (Archived)`, `Colophon`) with `Entries-19` badge and `assets/banner.svg` cover.
+- `README.md` — Book-style chapter index (`I. Field Guides`, `II. Scripts & Workflows`, `III. Machine Setups`, `IV. One-Offs`, `V. Appendix (Archived)`, `Colophon`) with `Entries-20` badge and `assets/banner.svg` cover.
 - `assets/banner.svg` — Minimalist AMOLED book-cover SVG (`960x220`) using system font fallbacks.
 - `guides/yt-dlp-windows.md` & `guides/yt-dlp-termux.md` — Native Windows (`winget`) & Android Termux `yt-dlp` + `FFmpeg` + `Deno` highest-bitrate non-DRC setups.
 - `guides/whatsapp-media-date-fix.md` — Android Termux + `ExifTool` + `Perl` in-place media timestamp recovery.
@@ -15,6 +15,7 @@
 - `guides/imdb-id-clipboard.md` & `scripts/imdb-id-clipboard.py` — Windows `ctypes` clipboard watcher extracting `tt`/`nm` IMDb IDs.
 - `guides/ai-workflow.md`, `scripts/ctx.ps1` & `scripts/export-diff.ps1` — Dual-Agent AI Workflow guide and matching PowerShell 5.1 sibling CLI tools (`-Menu`, `-Full`, `-Save`/`-Reveal`, `-OutDir`, secret guards).
 - `guides/windows-maintenance-scripts.md` & `scripts/{system-restore-point,bsod-power-report,network-refresh,boot-bios}.ps1` — Hardened PowerShell 5.1 maintenance scripts (System Restore with 24h throttle handling, split `1074` power/BSOD report, non-virtual adapter cycling, `YES`-guarded UEFI/BIOS reboot).
+- `guides/windows-symlink-maker.md` & `scripts/sym.ps1` — PowerShell 5.1+ TrueColor CLI & Explorer `SendTo` symlink, junction, and hardlink workbench (`CreateSymbolicLinkW` `0x2` Dev Mode, swap-guard, `-Inspect`, `-Scan`, safe `-Unlink`).
 - `guides/browser-utilities.md` & `scripts/netflix-simkl-exporter.js` — `CONFIG`-centralized Netflix Viewing Activity -> UTF-8 BOM CSV exporter and GitHub Raw URL copier bookmarklet.
 - `one-offs/bookmark-merger/` (`bookmark-merger.html`, `README.md`) — Zero-dependency v4.0 1-or-2 Netscape HTML bookmark merger with drag-and-drop, independent toolbar sorting, domain-scoped tracking cleanup, and HTTPS upgrade.
 - `one-offs/youtube-playlist-helper/` (`youtube-playlist-helper.html`, `README.md`) — Single-file CSV → standalone mobile-first YouTube sequential player generator with BOM/headerless CSV support, per-playlist FNV-1a `localStorage` namespacing, and one-shot return placard.
@@ -30,8 +31,8 @@
 
 ## Current State & Quirks
 
-- **Badge Sync Quirk:** `README.md` contains explicit comment reminders to manually update the `Entries-X` shields.io badge whenever indexed entries are added or removed (`Entries-19`).
-- **Live `_bin\` Sync:** `scripts/ctx.ps1` and `scripts/export-diff.ps1` are tracked snapshots kept byte-identical with `_bin\` (`ctx.cmd` / `exportdiff.cmd` wrappers).
+- **Badge Sync Quirk:** `README.md` contains explicit comment reminders to manually update the `Entries-X` shields.io badge whenever indexed entries are added or removed (`Entries-20`).
+- **Live `_bin\` Sync:** `scripts/ctx.ps1`, `scripts/export-diff.ps1`, and `scripts/sym.ps1` are tracked snapshots kept byte-identical with `_bin\` (`ctx.cmd` / `exportdiff.cmd` / `sym.cmd` wrappers).
 - **Script Constraints:** Python scripts avoid third-party `pip` packages; PowerShell scripts maintain strict Windows PowerShell 5.1 compatibility, UTF-8 no-BOM, and LF line endings.
 
 ## Next Up (Queue)
