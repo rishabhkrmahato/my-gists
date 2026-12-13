@@ -1,0 +1,68 @@
+[← Back to `my-gists` Index](../README.md)
+
+# Native Windows CLI One-Liners
+
+Lean, built-in or zero-bloat terminal tricks for Windows 10/11—no GUI bloat or third-party download managers needed.
+
+---
+
+## 1. Direct Terminal Downloader (`curl.exe`)
+
+Windows ships native `curl.exe` out of the box (unlike PowerShell's `curl` alias for `Invoke-WebRequest`). Use this one-liner for reliable, resumable, retry-safe downloads:
+
+```powershell
+curl.exe -fLJO --progress-bar -C - --retry 5 --retry-all-errors --retry-delay 2 "<URL>"
+```
+
+* **`-fLJO`**: Fail cleanly on HTTP errors (`-f`), follow redirects (`-L`), use the server-provided filename (`-J` + `-O`).
+* **`-C -`**: Automatically resume partial downloads when supported.
+
+### Optional 12-Line `dl` Function (`$PROFILE`)
+
+Supports `-Resume` and an optional custom `-OutFile` name:
+
+```powershell
+function dl {
+    param(
+        [Parameter(Mandatory, Position = 0)][string]$Url,
+        [string]$OutFile,
+        [switch]$Resume
+    )
+    $flags = @('-f', '--progress-bar', '--retry', '5', '--retry-all-errors', '--retry-delay', '2')
+    if ($Resume) { $flags += @('-C', '-') }
+    if ($OutFile) { $flags += @('-L', '-o', $OutFile) } else { $flags += '-LJO' }
+    & curl.exe @flags $Url
+}
+```
+
+---
+
+## 2. Split & Rejoin Large Files (`7z`)
+
+Requires [7-Zip](https://www.7-zip.org/) (`winget install --id 7zip.7zip -e`) on `PATH`.
+
+* **Zero-CPU store split** (100 MB chunks, instant — ideal for already-compressed `.iso`/`.mp4`/`.zip`):
+  ```powershell
+  7z a -v100m -mx=0 archive.7z "bigfile.iso"
+  ```
+* **Compressed split:** Drop `-mx=0`:
+  ```powershell
+  7z a -v100m archive.7z "large-folder\"
+  ```
+* **Rejoin / extract** (keep all `.001`, `.002`, ... parts in the same folder and target `.001`):
+  ```powershell
+  7z x archive.7z.001
+  ```
+
+---
+
+## 3. Check Original Windows Install Date
+
+* **Fast PowerShell one-liner** (queries WMI/CIM directly):
+  ```powershell
+  (Get-CimInstance Win32_OperatingSystem).InstallDate
+  ```
+* **Classic CMD / PowerShell fallback:**
+  ```powershell
+  systeminfo | findstr /B /C:"Original Install Date"
+  ```

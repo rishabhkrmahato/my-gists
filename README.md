@@ -10,7 +10,7 @@
 #####################################################################
 -->
 
-![Entries](https://img.shields.io/badge/Entries-7-0F172A?style=for-the-badge)
+![Entries](https://img.shields.io/badge/Entries-15-0F172A?style=for-the-badge)
 ![Focus](https://img.shields.io/badge/Focus-Windows_%7C_Android_%7C_Web-2563EB?style=for-the-badge)
 ![Stack](https://img.shields.io/badge/Stack-FOSS_%26_Native-10B981?style=for-the-badge)
 
@@ -21,6 +21,7 @@
 [**I. Field Guides**](#i-field-guides) &nbsp;·&nbsp;
 [**II. Scripts & Workflows**](#ii-scripts--workflows) &nbsp;·&nbsp;
 [**III. Machine Setups**](#iii-machine-setups) &nbsp;·&nbsp;
+[**IV. Appendix (Archived)**](#iv-appendix-archived) &nbsp;·&nbsp;
 [**Colophon**](#colophon)
 
 </div>
@@ -48,6 +49,36 @@ Native `yt-dlp`, `Gyan.FFmpeg`, and `Deno` via `winget` with a permanent config 
 Restore original EXIF/MP4 metadata dates and filesystem `Date Modified` timestamps across thousands of files in place—zero root, zero USB copy, and zero paywalls.  
 <sub>↳ Single-line Termux + `ExifTool` + `Perl` commands for Personal WhatsApp, Business, and legacy folders.</sub>
 
+<br>
+
+▸ [**Best Quality `yt-dlp` Setup on Termux**](./guides/yt-dlp-termux.md) &nbsp;![Android · Termux](https://img.shields.io/badge/Android_%C2%B7_Termux-10B981?style=flat-square)  
+Native Android Termux `yt-dlp`, `FFmpeg`, and `Deno` config that grabs original-language, highest-bitrate (`tbr`) video and non-DRC audio straight to `Downloads`.  
+<sub>↳ Uses `~/.config/yt-dlp/config` with `yt-dlp[default]` (`yt-dlp-ejs`) and 32-bit `nodejs-lts` fallback note.</sub>
+
+<br>
+
+▸ [**SoundCloud Audio Downloads with `yt-dlp`**](./guides/soundcloud-yt-dlp.md) &nbsp;![Windows · Termux](https://img.shields.io/badge/Windows_%C2%B7_Termux-10B981?style=flat-square)  
+Single-command SoundCloud track and playlist grabber with embedded thumbnails and metadata, isolated via `--ignore-config` so global video configs never clash.  
+<sub>↳ Includes optional 5-line `sccdl` shell functions for PowerShell `$PROFILE` and Termux `~/.bashrc`.</sub>
+
+<br>
+
+▸ [**Remove PDF Passwords Offline on Android**](./guides/remove-pdf-password-android.md) &nbsp;![Android · Termux](https://img.shields.io/badge/Android_%C2%B7_Termux-10B981?style=flat-square)  
+Unlock bank statements and encrypted PDFs 100% offline in Termux using native C++ `qpdf`—no web uploaders, ads, or Java `pdftk` breakage.  
+<sub>↳ Includes safe single-quote password escaping and Windows `QPDF.QPDF` equivalent.</sub>
+
+<br>
+
+▸ [**Practical `ffmpeg` Recipes**](./guides/ffmpeg-recipes.md) &nbsp;![Windows · Termux](https://img.shields.io/badge/Windows_%C2%B7_Termux-2563EB?style=flat-square)  
+Copy-paste recipes for compressing speech/call recordings to 16 kbps mono Opus, lossless keyframe-aligned video splitting, and thumbnail contact sheets.  
+<sub>↳ Covers both PowerShell and Termux/Bash batch one-liners.</sub>
+
+<br>
+
+▸ [**Native Windows CLI One-Liners**](./guides/windows-cli-oneliners.md) &nbsp;![Windows · CLI](https://img.shields.io/badge/Windows_%C2%B7_CLI-2563EB?style=flat-square)  
+Zero-bloat terminal tricks using built-in `curl.exe` (plus a 12-line `dl` `$PROFILE` function), `7z` split/rejoin archives, and fast original Windows install-date lookup.  
+<sub>↳ Pure Windows 10/11 native commands with minimal dependencies.</sub>
+
 ---
 
 ## II. Scripts & Workflows
@@ -72,6 +103,18 @@ Quiet Windows clipboard monitor using native `ctypes` Win32 calls that swaps cop
 A portable Web Architect + Local Builder loop with helper CLIs for packing repo context and auditing diffs—complete with four collapsible copy-paste templates for fresh setups.  
 <sub>↳ Direct scripts: [`scripts/ctx.ps1`](./scripts/ctx.ps1) & [`scripts/export-diff.ps1`](./scripts/export-diff.ps1) (PowerShell 5.1+, secret-file guard, dynamic fences, and full-function AI diffs).</sub>
 
+<br>
+
+▸ [**Windows Maintenance Toolkit**](./guides/windows-maintenance-scripts.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-7C3AED?style=flat-square)  
+Four hardened PowerShell 5.1 maintenance scripts for System Restore checkpoints, filtered Sleep/Wake/BSOD event reports, non-virtual NIC cycling, and guarded UEFI/BIOS reboots.  
+<sub>↳ Direct scripts: [`system-restore-point.ps1`](./scripts/system-restore-point.ps1), [`bsod-power-report.ps1`](./scripts/bsod-power-report.ps1), [`network-refresh.ps1`](./scripts/network-refresh.ps1), & [`boot-bios.ps1`](./scripts/boot-bios.ps1).</sub>
+
+<br>
+
+▸ [**Browser Utilities**](./guides/browser-utilities.md) &nbsp;![Browser · JavaScript](https://img.shields.io/badge/Browser_%C2%B7_JavaScript-D97706?style=flat-square)  
+A resilient Netflix Viewing Activity → Simkl CSV exporter (`CONFIG`-driven selector + stall exit) alongside a single-line GitHub Raw URL copier bookmarklet with toast feedback.  
+<sub>↳ Direct script: [`scripts/netflix-simkl-exporter.js`](./scripts/netflix-simkl-exporter.js) (UTF-8 BOM CSV export).</sub>
+
 ---
 
 ## III. Machine Setups
@@ -89,6 +132,18 @@ AMOLED Minimal Windows Terminal appearance paired with a crisp Starship prompt, 
 ▸ [**VS Code AMOLED Zero-AI Setup**](./configs/vscode/README.md) &nbsp;![Windows · VS Code](https://img.shields.io/badge/Windows_%C2%B7_VS_Code-0891B2?style=flat-square)  
 Pure-black (`#000000`) GitHub Dark Default theme with AI/chat/telemetry disabled, Markdown preview defaults (keeping Git diffs as text), and a clean extension manifest.  
 <sub>↳ Includes [`settings.json`](./configs/vscode/settings.json) and [`extensions.txt`](./configs/vscode/extensions.txt).</sub>
+
+---
+
+## IV. Appendix (Archived)
+
+*Unmaintained legacy utilities kept for reference only.*
+
+<br>
+
+▸ [**Valorant Perma-Block**](./archive/valorant-permablock/README.md) &nbsp;![Archived · PowerShell](https://img.shields.io/badge/Archived_%C2%B7_PowerShell-64748B?style=flat-square)  
+Hardened PowerShell 5.1 Riot/Valorant/Vanguard hosts + firewall blocker (`# BEGIN RIOTBLOCK` markers, scoped firewall rules, non-destructive reversal) — untested on recent Vanguard builds.  
+<sub>↳ Direct scripts: [`valorant-permablock.ps1`](./archive/valorant-permablock/valorant-permablock.ps1) & [`reverse-valorant-permablock.ps1`](./archive/valorant-permablock/reverse-valorant-permablock.ps1).</sub>
 
 ---
 
