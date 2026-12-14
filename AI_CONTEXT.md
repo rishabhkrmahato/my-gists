@@ -6,7 +6,7 @@
 
 ## Key Files
 
-- `README.md` — Book-style chapter index (`I. Field Guides`, `II. Scripts & Workflows`, `III. Machine Setups`, `IV. One-Offs`, `V. Appendix (Archived)`, `Colophon`) with `Entries-20` badge and `assets/banner.svg` cover.
+- `README.md` — Book-style chapter index (`I. Field Guides`, `II. Scripts & Workflows`, `III. Machine Setups`, `IV. One-Offs`, `V. Appendix (Archived)`, `Colophon`) with `Entries-21` badge and `assets/banner.svg` cover.
 - `assets/banner.svg` — Minimalist AMOLED book-cover SVG (`960x220`) using system font fallbacks.
 - `guides/yt-dlp-windows.md` & `guides/yt-dlp-termux.md` — Native Windows (`winget`) & Android Termux `yt-dlp` + `FFmpeg` + `Deno` highest-bitrate non-DRC setups.
 - `guides/whatsapp-media-date-fix.md` — Android Termux + `ExifTool` + `Perl` in-place media timestamp recovery.
@@ -16,6 +16,7 @@
 - `guides/ai-workflow.md`, `scripts/ctx.ps1` & `scripts/xdf.ps1` — Dual-Agent AI Workflow guide and matching PowerShell 5.1 sibling CLI tools (`-Menu`, `-Full`, `-Save`/`-Reveal`, `-OutDir`, secret guards).
 - `guides/windows-maintenance-scripts.md` & `scripts/{system-restore-point,bsod-power-report,network-refresh,boot-bios}.ps1` — Hardened PowerShell 5.1 maintenance scripts (System Restore with 24h throttle handling, split `1074` power/BSOD report, non-virtual adapter cycling, `YES`-guarded UEFI/BIOS reboot).
 - `guides/windows-symlink-maker.md` & `scripts/sym.ps1` — PowerShell 5.1+ TrueColor CLI & Explorer `SendTo` symlink, junction, and hardlink workbench (`CreateSymbolicLinkW` `0x2` Dev Mode, swap-guard, `-Inspect`, `-Scan`, safe `-Unlink`).
+- `guides/windows-path-toolkit.md` & `scripts/{flash,slug,rnd}.ps1`, `scripts/{flash-key,rnd-key,terminal-and-newfile}.ahk` — Flash Thoughts capture (`Ctrl+Alt+F`, `-ai` merge), Windows 11 Explorer hotkeys (`Ctrl+Alt+T/N/R`), and `slug`/`rnd` clipboard micro-CLIs.
 - `guides/browser-utilities.md` & `scripts/netflix-simkl-exporter.js` — `CONFIG`-centralized Netflix Viewing Activity -> UTF-8 BOM CSV exporter and GitHub Raw URL copier bookmarklet.
 - `one-offs/bookmark-merger/` (`bookmark-merger.html`, `README.md`) — Zero-dependency v4.0 1-or-2 Netscape HTML bookmark merger with drag-and-drop, independent toolbar sorting, domain-scoped tracking cleanup, and HTTPS upgrade.
 - `one-offs/youtube-playlist-helper/` (`youtube-playlist-helper.html`, `README.md`) — Single-file CSV → standalone mobile-first YouTube sequential player generator with BOM/headerless CSV support, per-playlist FNV-1a `localStorage` namespacing, and one-shot return placard.
@@ -28,11 +29,12 @@
 ## Env / Secrets (Names Only)
 
 - `CTX_ROOT_DIR` *(optional override for `ctx.ps1` & `xdf.ps1` repo scan root; defaults to `Documents\GitHub`)*
+- `FLASH_DIR` *(optional storage directory override for `flash.ps1` & `flash-key.ahk`; defaults to `Documents\FlashThoughts`)*
 
 ## Current State & Quirks
 
-- **Badge Sync Quirk:** `README.md` contains explicit comment reminders to manually update the `Entries-X` shields.io badge whenever indexed entries are added or removed (`Entries-20`).
-- **Live `_bin\` Sync:** `scripts/ctx.ps1`, `scripts/xdf.ps1`, and `scripts/sym.ps1` are tracked snapshots kept byte-identical with `_bin\` (`ctx.cmd` / `xdf.cmd` / `sym.cmd` wrappers).
+- **Badge Sync Quirk:** `README.md` contains explicit comment reminders to manually update the `Entries-X` shields.io badge whenever indexed entries are added or removed (`Entries-21`).
+- **Live `_bin\` Sync:** `scripts/{ctx,xdf,sym,flash,slug,rnd}.ps1` and `scripts/{flash-key,rnd-key,terminal-and-newfile}.ahk` (`ctx.ps1`, `xdf.ps1`, `sym.ps1`, `flash.ps1`, `flash-key.ahk`, `slug.ps1`, `rnd.ps1`, `rnd-key.ahk`, `terminal-and-newfile.ahk`) are tracked snapshots kept byte-identical with `_bin\` via `_bin\_sync.ps1`.
 - **Script Constraints:** Python scripts avoid third-party `pip` packages; PowerShell scripts maintain strict Windows PowerShell 5.1 compatibility, UTF-8 no-BOM, and LF line endings.
 
 ## Next Up (Queue)

@@ -1,0 +1,120 @@
+[← Back to `my-gists` Index](../README.md)
+
+# Flash Thoughts & Windows PATH Toolkit
+
+A lightweight, zero-dependency Windows `PATH` toolkit combining **Flash Thoughts** (instant CLI & `Ctrl+Alt+F` multi-line thought capture + AI merge bundler) with Windows 11 File Explorer hotkeys (`Ctrl+Alt+T/N/R`) and `slug` / `rnd` clipboard micro-CLIs.
+
+Direct scripts: [`flash.ps1`](../scripts/flash.ps1) · [`flash-key.ahk`](../scripts/flash-key.ahk) · [`terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk) · [`rnd-key.ahk`](../scripts/rnd-key.ahk) · [`slug.ps1`](../scripts/slug.ps1) · [`rnd.ps1`](../scripts/rnd.ps1)
+
+---
+
+## 1. Flash Thoughts (Flagship)
+
+Capture fleeting ideas in under two seconds from any window or terminal, append them with `[dd-MM-yyyy HH:mm]` timestamps to `Documents\FlashThoughts\flash.txt` (overridable via `FLASH_DIR`), and periodically fold them into a curated `master-ideas.md`.
+
+Scripts: [`scripts/flash.ps1`](../scripts/flash.ps1) & [`scripts/flash-key.ahk`](../scripts/flash-key.ahk)
+
+### Fast-Capture Loop
+
+1. **Anywhere in Windows (`Ctrl+Alt+F`):** [`flash-key.ahk`](../scripts/flash-key.ahk) opens a compact, always-on-top multi-line popup (`Ctrl+Enter` saves, `Esc` cancels, tooltip confirms `[dd-MM-yyyy HH:mm]`).
+2. **In any terminal (`flash <idea>`):** [`flash.ps1`](../scripts/flash.ps1) logs single-line thoughts immediately, accepts piped stdin (`"line 1","line 2" | flash`), or reads the clipboard (`flash -p`).
+3. **Preserve special shell characters:** Single-argument flags are only matched when passed alone (`flash -o` opens the file, whereas `flash fix -o flag handling` saves verbatim). Use `-n` to force-save literal flag tokens (`flash -n -o`), or use `-i` / `-p` / `Ctrl+Alt+F` for notes containing `( ) % & $`.
+
+### `flash` CLI Reference
+
+| Command | Action |
+| :--- | :--- |
+| `flash <idea>` | Append a timestamped `[dd-MM-yyyy HH:mm]` entry to `flash.txt` |
+| `flash` | Print the last 10 entries from `flash.txt` |
+| `flash -i` | Interactive multi-line capture (empty line saves, `Ctrl+C` cancels) |
+| `flash -p` | Save current clipboard text (preserves multi-line indentation) |
+| `<input> \| flash` | Save PowerShell pipeline or redirected stdin text |
+| `flash -o` | Open `flash.txt` (VS Code → Notepad++ → Notepad fallback) |
+| `flash -m` | Open `master-ideas.md` |
+| `flash -ai` | Copy AI merge prompt + `master-ideas.md` + `flash.txt` to clipboard |
+| `flash -clear` | Prompt `y/N`, back up `flash.txt` to `flash.bak`, and clear `flash.txt` |
+| `flash -n <text>` | Force-save text verbatim (e.g. `flash -n -o`) |
+| `flash -h` | Show quick guide |
+
+### Weekly AI Merge Workflow (`-ai`)
+
+```powershell
+# 1. Bundle current master-ideas.md + raw flash.txt + merge prompt to clipboard
+flash -ai
+
+# 2. Paste into your AI chat (optionally append mobile/extra notes under the bottom header)
+#    The prompt asks for a 4-backtick markdown fence so inner ``` snippets never break.
+
+# 3. Open master-ideas.md, paste the updated list, and save
+flash -m
+
+# 4. Safely rotate flash.txt (automatically saves a snapshot to flash.bak first)
+flash -clear
+```
+
+> [!NOTE]
+> Set the `FLASH_DIR` environment variable to point both `flash.ps1` and `flash-key.ahk` at a custom folder (for example, a synced cloud drive folder) instead of `Documents\FlashThoughts`.
+
+---
+
+## 2. Explorer & Global Hotkeys (AHK v2)
+
+Requires [AutoHotkey v2](https://www.autohotkey.com/) (`winget install AutoHotkey.AutoHotkey`).
+
+Scripts: [`scripts/terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk) & [`scripts/rnd-key.ahk`](../scripts/rnd-key.ahk)
+
+| Shortcut | Scope | Behavior |
+| :--- | :--- | :--- |
+| **`Ctrl+Alt+T`** | File Explorer & Desktop | Queries the active Windows 11 Explorer tab via `IShellBrowser` COM (or Desktop), opens Windows Terminal (`wt.exe -d`) in that exact directory, and focuses the new window. |
+| **`Ctrl+Alt+N`** | File Explorer & Desktop | Prompts for a filename and creates a 0-byte file—supports dotfiles (`.env`), nested paths (`src/app.js`, auto-creating parent folders), and rejects Windows reserved names (`CON`, `PRN`, `AUX`, `NUL`, `COM1–9`, `LPT1–9`) or illegal characters. |
+| **`Ctrl+Alt+R`** | Global (any app) | Generates a `yyMMdd_xxxx` lowercase hex token, copies it to the clipboard (with 3x busy retry), and shows a brief tooltip. |
+
+---
+
+## 3. Clipboard Micro-CLIs (`slug` & `rnd`)
+
+Scripts: [`scripts/slug.ps1`](../scripts/slug.ps1) & [`scripts/rnd.ps1`](../scripts/rnd.ps1)
+
+* **`slug`** — Converts command-line arguments, pipeline/stdin text, or current clipboard contents into a clean lowercase URL slug, writes it to stdout, and copies it back to the clipboard (never overwriting the clipboard on empty input):
+  * Transliterates non-decomposing Latin characters (`ß` → `ss`, `æ` → `ae`, `œ` → `oe`, `ø` → `o`, `ł` → `l`, `đ`/`ð` → `d`, `þ` → `th`) and strips Unicode FormKD diacritics.
+  * Expands symbols cleanly (`&` → `and`, `%` → `percent`, `$` → `dollar`) and drops smart/straight apostrophes before collapsing separators to `-`.
+  * Tip: Run bare `slug` (clipboard mode) or `"text & more" | slug` to avoid CMD `%` and `&` parsing quirks.
+* **`rnd`** — Generates a sortable `yyMMdd_xxxx` filename token (e.g., `261214_9a3f`), copies it to the clipboard, and prints it to stdout.
+
+---
+
+## 4. One-Time Setup & Auto-Start
+
+### 1. Put the CLI scripts on `PATH`
+
+Drop `flash.ps1`, `slug.ps1`, and `rnd.ps1` into any folder on your Windows User `PATH` (e.g., `%USERPROFILE%\bin\`) alongside a 2-line `.cmd` wrapper for each (`flash.cmd`, `slug.cmd`, `rnd.cmd`) so they work identically from PowerShell, CMD, and `Win + R`:
+
+```bat
+@echo off
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0<name>.ps1" %*
+```
+
+*(Replace `<name>` with `flash`, `slug`, or `rnd`.)*
+
+### 2. Auto-start the AHK v2 hotkeys cleanly
+
+Drop `flash-key.ahk`, `rnd-key.ahk`, and `terminal-and-newfile.ahk` into the same folder, save this tiny allowlist launcher alongside them as `start-hotkeys.ahk`, and place **one shortcut** to `start-hotkeys.ahk` in `shell:startup`:
+
+```autohotkey
+#Requires AutoHotkey v2.0
+#SingleInstance Force
+#NoTrayIcon
+
+scripts := ["flash-key.ahk", "rnd-key.ahk", "terminal-and-newfile.ahk"]
+for name in scripts {
+    full := A_ScriptDir "\" name
+    if FileExist(full)
+        try Run('"' A_AhkPath '" "' full '"')
+}
+```
+
+Each child script runs isolated via `#SingleInstance Force` and exits the launcher immediately. Double-click `start-hotkeys.ahk` (or any individual `.ahk` file) to reload after edits, or stop all running AHK scripts from any terminal:
+
+```bat
+taskkill /im AutoHotkey* /f
+```

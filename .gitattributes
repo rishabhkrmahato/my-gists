@@ -1,10 +1,12 @@
 # Auto detect text files and perform LF normalization
 * text=auto eol=lf
 
-# Explicitly enforce LF for shell scripts & Bash profiles (Git Bash breaks on CRLF)
+# Explicitly enforce LF for shell, PowerShell, and AutoHotkey scripts
 .bashrc text eol=lf
 .bash_profile text eol=lf
 *.sh text eol=lf
+*.ps1 text eol=lf
+*.ahk text eol=lf
 
 # Windows batch/cmd files use CRLF
 *.bat text eol=crlf
