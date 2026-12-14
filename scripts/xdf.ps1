@@ -16,11 +16,11 @@
 .PARAMETER StashIndex
     Export a specific stash index (e.g. 0 for stash@{0}).
 .PARAMETER Context
-    Unified diff context lines (default 5). Ignored when -FuncContext is set.
+    Unified diff context lines (default 5; 12 when -AI is set). Ignored when -FuncContext is set.
 .PARAMETER FuncContext
     Include complete enclosing functions (-W / --function-context).
 .PARAMETER AI
-    Export structured Markdown AI context bundle (*_ai.md) and auto-exclude lockfiles/minified files.
+    Export structured Markdown AI context bundle (*_ai.md) with -U12 context and lockfiles/minified files excluded.
 .PARAMETER NoLockfiles
     Exclude lockfiles and minified assets (*.min.js, *.min.css, *.map, package-lock.json, etc.).
 .PARAMETER IncludeLockfiles
@@ -176,9 +176,9 @@ function Show-HelpCheatSheet {
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-StashIndex <N>'), 'Export stash@{N} directly')
     Write-Host ""
     Write-Host ("  " + (C $script:Pal.Bold 'FORMAT, CONTEXT & NOISE FILTERS'))
-    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-AI               '), 'Export *_ai.md bundle (full-func context, lockfiles off)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-AI               '), 'Export *_ai.md bundle (-U12 context, lockfiles off)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-FuncContext      '), 'Full enclosing functions (-W) instead of -U lines')
-    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-Context <N>      '), 'Context lines around hunks (default: 5)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-Context <N>      '), 'Context lines around hunks (default: 5; AI: 12)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-NoLockfiles      '), 'Strip lockfiles & *.min.js/*.min.css/*.map')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-IncludeLockfiles '), 'Keep lockfiles when -AI is active')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-SubPath <path>   '), 'Restrict export to a repo subfolder/file')
@@ -1023,11 +1023,12 @@ function Main {
     }
     $destDir = [System.IO.Path]::GetFullPath($destDir).TrimEnd('\', '/')
     $excludeNoise = $NoLockfiles.IsPresent -or ($AI.IsPresent -and -not $IncludeLockfiles.IsPresent)
-    $useFuncCtx   = $FuncContext.IsPresent -or ($AI.IsPresent -and -not $script:ContextBound)
+    $useFuncCtx   = $FuncContext.IsPresent
+    $effectiveCtx = if ($AI.IsPresent -and -not $script:ContextBound) { 12 } else { $Context }
     $state = @{
         RootDir = $RootDir; OutDir = $destDir
         Mode = if ($Range) { 'wip' } elseif ($StashIndex -ge 0) { 'stash' } else { $Mode }
-        Range = $Range; Last = $Last; StashIndex = $StashIndex; Context = $Context
+        Range = $Range; Last = $Last; StashIndex = $StashIndex; Context = $effectiveCtx
         FuncCtx = $useFuncCtx; AI = $AI.IsPresent; ExcludeNoise = $excludeNoise
         SubPath = $SubPath; AutoOpen = $Open.IsPresent; AutoReveal = $Reveal.IsPresent; NoClip = $NoClip.IsPresent; ClipLimitKB = $ClipLimitKB
     }
@@ -1099,7 +1100,7 @@ function Main {
                 '^a$' {
                     $curRepo = Get-RepoSummary -RepoPath $cwdRepoRoot
                     $state.AI = -not $state.AI
-                    $state.FuncCtx = if ($state.AI) { -not $script:ContextBound } else { $FuncContext.IsPresent }
+                    $state.Context = if ($state.AI -and -not $script:ContextBound) { 12 } else { $Context }
                     $state.ExcludeNoise = if ($state.AI) { -not $IncludeLockfiles.IsPresent } else { $NoLockfiles.IsPresent }
                     $lastExported = @(Invoke-BatchExport -Targets @($curRepo) -State $state)
                 }
@@ -1148,9 +1149,12 @@ function Main {
         }
         if ($cmd -ieq 'a') {
             $state.AI = -not $state.AI
-            $state.FuncCtx = if ($state.AI) { -not $script:ContextBound } else { $FuncContext.IsPresent }
+            $state.Context = if ($state.AI -and -not $script:ContextBound) { 12 } else { $Context }
             $state.ExcludeNoise = if ($state.AI) { -not $IncludeLockfiles.IsPresent } else { $NoLockfiles.IsPresent }
-            $banner = C $script:Pal.Violet "Format switched to $(if ($state.AI) { 'AI .md (full-func, lockfiles off)' } else { '.diff (patch)' })."
+            $ctxLabel = if ($state.FuncCtx) { '-W' } else { "-U$($state.Context)" }
+            $lockLabel = if ($state.ExcludeNoise) { 'off' } else { 'on' }
+            $aiDesc = if ($state.AI) { "AI .md ($ctxLabel, lockfiles $lockLabel)" } else { '.diff (patch)' }
+            $banner = C $script:Pal.Violet "Format switched to $aiDesc."
             continue
         }
         if ($cmd -ieq 'v') {

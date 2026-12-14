@@ -102,7 +102,7 @@ Quiet Windows clipboard monitor using native `ctypes` Win32 calls that swaps cop
 
 ▸ [**Dual-Agent AI Workflow**](./guides/ai-workflow.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-7C3AED?style=flat-square)  
 A portable Web Architect + Local Builder loop with helper CLIs for packing repo context and auditing diffs—complete with four collapsible copy-paste templates for fresh setups.  
-<sub>↳ Direct scripts: [`scripts/ctx.ps1`](./scripts/ctx.ps1) & [`scripts/xdf.ps1`](./scripts/xdf.ps1) (PowerShell 5.1+, secret-file guard, dynamic fences, and full-function AI diffs).</sub>
+<sub>↳ Direct scripts: [`scripts/ctx.ps1`](./scripts/ctx.ps1) & [`scripts/xdf.ps1`](./scripts/xdf.ps1) (PowerShell 5.1+, secret-file guard, dynamic fences, and `-U12` AI diffs).</sub>
 
 <br>
 
