@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    exportdiff - Colorful, fast Git diff & AI context exporter for Windows Terminal (PS 5.1+).
+    xdf - Colorful, fast Git diff & AI context exporter for Windows Terminal (PS 5.1+).
 .DESCRIPTION
     Resolves repos via argument, current directory, or a stay-open multi-repo dashboard over RootDir.
     Supports WIP+untracked (temp GIT_INDEX_FILE), staged, unstaged, HEAD, commit spans, branches,
@@ -50,15 +50,15 @@
 .PARAMETER Help
     Display the full colorful cheat sheet and options reference.
 .EXAMPLE
-    exportdiff
+    xdf
 .EXAMPLE
-    exportdiff my-repo -AI -FuncContext
+    xdf my-repo -AI -FuncContext
 .EXAMPLE
-    exportdiff 1,3 -Open
+    xdf 1,3 -Open
 .EXAMPLE
-    exportdiff -Dirty -NoClip
+    xdf -Dirty -NoClip
 .EXAMPLE
-    exportdiff -Range main...HEAD
+    xdf -Range main...HEAD
 #>
 [CmdletBinding()]
 param(
@@ -150,14 +150,14 @@ function Show-HelpCheatSheet {
     $horiz = [string]::new($S.H, $w)
     Write-Host ""
     Write-Host (C $script:Pal.Cyan ("  $($S.TL)$horiz$($S.TR)"))
-    $hdr = "  EXPORTDIFF  $($S.Mid)  Command Reference & Cheat Sheet"
+    $hdr = "  XDF  $($S.Mid)  Command Reference & Cheat Sheet"
     Write-Host ((C $script:Pal.Cyan "  $($S.V)") + (C $script:Pal.Bold $hdr.PadRight($w)) + (C $script:Pal.Cyan $S.V))
     Write-Host (C $script:Pal.Cyan ("  $($S.BL)$horiz$($S.BR)"))
     Write-Host ""
     Write-Host ("  " + (C $script:Pal.Bold 'USAGE'))
-    Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'exportdiff                   '), 'Inside repo: instant export + bar; outside: dashboard')
-    Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'exportdiff <target> [flags]  '), 'Direct export (non-interactive)')
-    Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'exportdiff -Menu             '), 'Force stay-open multi-repo dashboard')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'xdf                   '), 'Inside repo: instant export + bar; outside: dashboard')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'xdf <target> [flags]  '), 'Direct export (non-interactive)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'xdf -Menu             '), 'Force stay-open multi-repo dashboard')
     Write-Host ""
     Write-Host ("  " + (C $script:Pal.Bold 'TARGETS & MULTI-SELECT'))
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Violet '1,3  |  1-4  |  dirty  |  all'), 'Pick indices, ranges, all dirty repos, or all repos')
@@ -195,11 +195,11 @@ function Show-HelpCheatSheet {
     Write-Host ("    " + (C $script:Pal.Muted '[m] Mode  [a] AI .md  [v] View  [e] Explore  [c] Clear _diffs  [r] Refresh  [h/?] Help  [q] Quit'))
     Write-Host ""
     Write-Host ("  " + (C $script:Pal.Bold 'EXAMPLES'))
-    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff my-repo -AI -FuncContext'), (C $script:Pal.Muted '# AI context with full functions'))
-    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff 1,3 -Open                '), (C $script:Pal.Muted '# Export repos #1 & #3 + open'))
-    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff -Dirty -NoClip           '), (C $script:Pal.Muted '# Batch-export all modified repos'))
-    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff . -Last 3 -AI            '), (C $script:Pal.Muted '# Last 3 commits of current repo'))
-    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'exportdiff my-app -Range main..dev  '), (C $script:Pal.Muted '# Branch diff for my-app'))
+    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'xdf my-repo -AI -FuncContext'), (C $script:Pal.Muted '# AI context with full functions'))
+    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'xdf 1,3 -Open               '), (C $script:Pal.Muted '# Export repos #1 & #3 + open'))
+    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'xdf -Dirty -NoClip          '), (C $script:Pal.Muted '# Batch-export all modified repos'))
+    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'xdf . -Last 3 -AI           '), (C $script:Pal.Muted '# Last 3 commits of current repo'))
+    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'xdf my-app -Range main..dev '), (C $script:Pal.Muted '# Branch diff for my-app'))
     Write-Host ""
 }
 
@@ -590,7 +590,7 @@ function Export-SingleRepo {
             $idxPathRes = Invoke-Git -RepoDir $Repo.Path -GitArgs @('rev-parse', '--git-path', 'index')
             $realIdxRel = $idxPathRes.Out.Trim() -replace '/', '\'
             $realIdx = if ([System.IO.Path]::IsPathRooted($realIdxRel)) { $realIdxRel } else { Join-Path $Repo.Path $realIdxRel }
-            $tempIndex = Join-Path $env:TEMP ("exportdiff_idx_" + $PID + "_" + [guid]::NewGuid().ToString('N'))
+            $tempIndex = Join-Path $env:TEMP ("xdf_idx_" + $PID + "_" + [guid]::NewGuid().ToString('N'))
             if (Test-Path -LiteralPath $realIdx -PathType Leaf) { [System.IO.File]::Copy($realIdx, $tempIndex, $true) }
             $extraEnv = @{ GIT_INDEX_FILE = $tempIndex }
 
@@ -679,7 +679,7 @@ function Export-SingleRepo {
 
         $ext = if ($AsAI) { '_ai.md' } else { '.diff' }
         $outPath = Join-Path $DestDir ("{0}_{1}{2}" -f $Repo.Name, $fileTag, $ext)
-        $tempDiffOut = Join-Path $env:TEMP ("exportdiff_out_" + $PID + "_" + [guid]::NewGuid().ToString('N'))
+        $tempDiffOut = Join-Path $env:TEMP ("xdf_out_" + $PID + "_" + [guid]::NewGuid().ToString('N'))
 
         $runArgs = New-Object System.Collections.Generic.List[string]
         $runArgs.Add($gitDiffVerb)
@@ -914,7 +914,7 @@ function Render-Dashboard {
     Write-Host ""
     Write-Host (C $script:Pal.Cyan ("  $($S.TL)$horiz$($S.TR)"))
     $rightTag = "Mode: $modeText ($fmtLabel)  "
-    $leftTag  = "  EXPORTDIFF   $($State.RootDir)"
+    $leftTag  = "  XDF   $($State.RootDir)"
     $maxLeft  = $w - $rightTag.Length - 2
     if ($leftTag.Length -gt $maxLeft) { $leftTag = $leftTag.Substring(0, [Math]::Max(12, $maxLeft - 3)) + '...' }
     $gap = ' ' * [Math]::Max(1, ($w - $leftTag.Length - $rightTag.Length))
@@ -1128,7 +1128,7 @@ function Main {
         Render-Dashboard -Repos $repos -State $state -StatusBanner $banner
         $banner = ''
         Write-Host ""
-        Write-Host (C $script:Pal.Cyan '  exportdiff') -NoNewline
+        Write-Host (C $script:Pal.Cyan '  xdf') -NoNewline
         Write-Host ' > ' -NoNewline
         $raw = Read-Host
         if ($null -eq $raw) { return 0 }

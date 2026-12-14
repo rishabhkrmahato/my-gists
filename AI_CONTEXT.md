@@ -13,7 +13,7 @@
 - `guides/soundcloud-yt-dlp.md`, `guides/remove-pdf-password-android.md`, `guides/ffmpeg-recipes.md`, `guides/windows-cli-oneliners.md` — Cross-platform SoundCloud `--ignore-config` grabs, offline Termux/Windows `qpdf` PDF unlocking, `ffmpeg` call compression/splitting/contact sheets, and native Windows `curl.exe`/`7z`/install-date CLI recipes.
 - `guides/bookmarks-to-txt-csv.md` & `scripts/bookmarks-to-txt-csv.py` — Zero-dependency Netscape bookmark HTML -> `.txt` & Excel-safe UTF-8 BOM `.csv` converter.
 - `guides/imdb-id-clipboard.md` & `scripts/imdb-id-clipboard.py` — Windows `ctypes` clipboard watcher extracting `tt`/`nm` IMDb IDs.
-- `guides/ai-workflow.md`, `scripts/ctx.ps1` & `scripts/export-diff.ps1` — Dual-Agent AI Workflow guide and matching PowerShell 5.1 sibling CLI tools (`-Menu`, `-Full`, `-Save`/`-Reveal`, `-OutDir`, secret guards).
+- `guides/ai-workflow.md`, `scripts/ctx.ps1` & `scripts/xdf.ps1` — Dual-Agent AI Workflow guide and matching PowerShell 5.1 sibling CLI tools (`-Menu`, `-Full`, `-Save`/`-Reveal`, `-OutDir`, secret guards).
 - `guides/windows-maintenance-scripts.md` & `scripts/{system-restore-point,bsod-power-report,network-refresh,boot-bios}.ps1` — Hardened PowerShell 5.1 maintenance scripts (System Restore with 24h throttle handling, split `1074` power/BSOD report, non-virtual adapter cycling, `YES`-guarded UEFI/BIOS reboot).
 - `guides/windows-symlink-maker.md` & `scripts/sym.ps1` — PowerShell 5.1+ TrueColor CLI & Explorer `SendTo` symlink, junction, and hardlink workbench (`CreateSymbolicLinkW` `0x2` Dev Mode, swap-guard, `-Inspect`, `-Scan`, safe `-Unlink`).
 - `guides/browser-utilities.md` & `scripts/netflix-simkl-exporter.js` — `CONFIG`-centralized Netflix Viewing Activity -> UTF-8 BOM CSV exporter and GitHub Raw URL copier bookmarklet.
@@ -27,14 +27,14 @@
 
 ## Env / Secrets (Names Only)
 
-- `CTX_ROOT_DIR` *(optional override for `ctx.ps1` & `export-diff.ps1` repo scan root; defaults to `Documents\GitHub`)*
+- `CTX_ROOT_DIR` *(optional override for `ctx.ps1` & `xdf.ps1` repo scan root; defaults to `Documents\GitHub`)*
 
 ## Current State & Quirks
 
 - **Badge Sync Quirk:** `README.md` contains explicit comment reminders to manually update the `Entries-X` shields.io badge whenever indexed entries are added or removed (`Entries-20`).
-- **Live `_bin\` Sync:** `scripts/ctx.ps1`, `scripts/export-diff.ps1`, and `scripts/sym.ps1` are tracked snapshots kept byte-identical with `_bin\` (`ctx.cmd` / `exportdiff.cmd` / `sym.cmd` wrappers).
+- **Live `_bin\` Sync:** `scripts/ctx.ps1`, `scripts/xdf.ps1`, and `scripts/sym.ps1` are tracked snapshots kept byte-identical with `_bin\` (`ctx.cmd` / `xdf.cmd` / `sym.cmd` wrappers).
 - **Script Constraints:** Python scripts avoid third-party `pip` packages; PowerShell scripts maintain strict Windows PowerShell 5.1 compatibility, UTF-8 no-BOM, and LF line endings.
 
 ## Next Up (Queue)
 
-- Track 2 (`one-offs/` + `archive/espanso/` + `archive/simkl-to-trakt-import-helper/`): complete; only local WIP cleanup in `upcoming!/` remains if applicable.
+- None queued yet.

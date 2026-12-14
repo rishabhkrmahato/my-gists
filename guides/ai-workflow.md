@@ -9,7 +9,7 @@ Reference stack used here: **Gemini** (Web Architect Skill) + **Antigravity App*
 > [!NOTE]
 > **Why I built this (and why it works for anyone):** As a self-taught builder coding alongside medical PG prep, coming back to a repo weeks later meant losing context fast. On top of that, my prepaid **Jio AI Pro (5 TB / 18-month)** plan gave me **Gemini Neon (High)** everywhere *except* inside **Antigravity App**, which runs **Hydrogen (Extra High)** with full disk, terminal, and browser access. Turning **Web Neon (High)** into the extra-thorough **brain** (architecture, mentoring, diff audits—zero disk access) and **Antigravity + Hydrogen (Extra High)** into the **body/builder** (reading live files, editing safely, running local checks) solved both problems cleanly.
 >
-> Even outside that setup, the split pays off for anyone: long brainstorming and *"explain why"* threads stay in web chat instead of burning local agent quota or triggering mid-thought edits, `exportdiff -AI` forces an independent second pair of eyes before commits, `AI_CONTEXT.md` + `ctx` gives instant cold starts across repos or fresh installs, and plain Markdown + CLI scripts mean zero vendor lock-in.
+> Even outside that setup, the split pays off for anyone: long brainstorming and *"explain why"* threads stay in web chat instead of burning local agent quota or triggering mid-thought edits, `xdf -AI` forces an independent second pair of eyes before commits, `AI_CONTEXT.md` + `ctx` gives instant cold starts across repos or fresh installs, and plain Markdown + CLI scripts mean zero vendor lock-in.
 
 ---
 
@@ -18,7 +18,7 @@ Reference stack used here: **Gemini** (Web Architect Skill) + **Antigravity App*
 | Role | Environment | Responsibilities |
 | :--- | :--- | :--- |
 | **Web Architect** | Gemini (Web) / Any Web LLM | Pre-flight routing (**Traffic Cop**), high-level planning, trade-offs, unwrapped chat Blueprint authoring, and diff reviews. Never touches local disk. |
-| **Local Builder** | Antigravity App / Any Local Agent | Inspects live files on disk, executes Blueprints, runs local/browser checks, triggers the **Escalation Gate** on high-stakes direct edits, and maintains each repo's `AI_CONTEXT.md`. |
+| **Local Builder** | Antigravity App / Any Local Agent | Inspects live files on disk, executes Blueprints, runs lean local verification, triggers the **Escalation Gate** on high-stakes direct edits, and maintains each repo's `AI_CONTEXT.md`. |
 
 ---
 
@@ -31,12 +31,12 @@ Reference stack used here: **Gemini** (Web Architect Skill) + **Antigravity App*
 Create a folder for personal CLI tools (for example, `%USERPROFILE%\Documents\GitHub\_bin`) and save both PowerShell 5.1-compatible scripts into it:
 
 - [`scripts/ctx.ps1`](../scripts/ctx.ps1) — Packs `AI_CONTEXT.md`, git status, recent commits, tracked/untracked file list, and targeted files (with `*`/`?` glob and folder expansion) or full repo contents (`-Full`, auto-skipping lockfiles/minified assets unless `-IncludeLockfiles`) into a Markdown Context Pack on your clipboard (`512 KB` `-ClipLimitKB` cap, `100 KB` `-MaxFileKB` per-file cap, expanded secret-file guard covering `.env*` [excluding `.example`/`.sample`/`.template`], `.dev.vars*`, `*.env`, keys/certs/vaults, dynamic code fences). Includes a matching `-Menu` dashboard, `-Save`/`-Here`/`-OutDir` (passing `-OutDir` auto-enables `-Save`; `<repo>_ctx.md` / `<repo>_full_ctx.md`), `-Open`, and `-Reveal` (`[e] Explore`). Set `-RootDir` or `CTX_ROOT_DIR` if your repos live outside `Documents\GitHub`.
-- [`scripts/export-diff.ps1`](../scripts/export-diff.ps1) — Exports staged, unstaged, and untracked changes (or commit/branch/stash ranges across all 7 modes) as `.diff` patches or structured `*_ai.md` bundles (`-AI`, which auto-enables full-function context unless `-Context <N>` is explicitly passed, excludes lockfiles, and stops clean-tree `wip` from silently falling back to `HEAD`) to `%USERPROFILE%\Documents\GitHub\_diffs` (or `-Here`) + clipboard, with a fail-closed secret blocker (aborts export if any secret-looking file appears in diff headers), write timestamps (`Saved HH:mm:ss`), `-Menu` dashboard, on-demand `-Reveal` / `[e] Explore`, and `CTX_ROOT_DIR` / `-RootDir` support.
+- [`scripts/xdf.ps1`](../scripts/xdf.ps1) — Exports staged, unstaged, and untracked changes (or commit/branch/stash ranges across all 7 modes) as `.diff` patches or structured `*_ai.md` bundles (`-AI`, which auto-enables full-function context unless `-Context <N>` is explicitly passed, excludes lockfiles, and stops clean-tree `wip` from silently falling back to `HEAD`) to `%USERPROFILE%\Documents\GitHub\_diffs` (or `-Here`) + clipboard, with a fail-closed secret blocker (aborts export if any secret-looking file appears in diff headers), write timestamps (`Saved HH:mm:ss`), `-Menu` dashboard, on-demand `-Reveal` / `[e] Explore`, and `CTX_ROOT_DIR` / `-RootDir` support.
 
 > [!NOTE]
 > Open each linked script above, click **Raw** → `Ctrl+S` (or clone this repo and copy from `scripts/`). Keep your live runtime copies in `_bin\` outside repo clones; in `my-gists`, `scripts/` is the clean tracked snapshot.
 
-### 2. Create `ctx.cmd` & `exportdiff.cmd` and Add `_bin\` to User `PATH`
+### 2. Create `ctx.cmd` & `xdf.cmd` and Add `_bin\` to User `PATH`
 
 Create the two `.cmd` wrappers from **Template 4** below inside `%USERPROFILE%\Documents\GitHub\_bin`, then add `_bin\` to your Windows User `PATH` (in PowerShell):
 
@@ -53,7 +53,7 @@ Close and reopen your terminal so Windows loads the updated `PATH`, then verify 
 
 ```powershell
 ctx -h
-exportdiff -h
+xdf -h
 ```
 
 ### 3. Install Local Builder Global Rules
@@ -84,7 +84,7 @@ Drop **Template 3** at the root of each repository you maintain—or run the **B
 You are acting as my Principal Software Architect and candid Senior Tech Mentor in a model-agnostic, two-agent workflow:
 
   - **YOU (Web Architect — Big Brain, No Hands):** Mentor me like an experienced senior engineer friend, brainstorm, teach clearly when I ask, design clean architecture/UI, write precision Blueprints, and ruthlessly audit diffs.
-  - **LOCAL AGENT (Local Builder — Smart Hands on [EDIT ME: your OS, e.g. Windows], e.g. [EDIT ME: your local agent/IDE, e.g. Antigravity App / Cursor / Claude Code]):** Reads real files on disk, executes Blueprints, runs [EDIT ME: your shell, e.g. PowerShell 5.1] / Git commands, tests locally, and maintains each repo's `AI_CONTEXT.md`.
+  - **LOCAL AGENT (Local Builder — Smart Hands on [EDIT ME: your OS, e.g. Windows], e.g. [EDIT ME: your local agent/IDE, e.g. Antigravity App / Cursor / Claude Code]):** Reads real files on disk, executes Blueprints, runs [EDIT ME: your shell, e.g. PowerShell 5.1] / Git commands, runs lean local verification, and maintains each repo's `AI_CONTEXT.md`.
 
 ### MENTORSHIP & COMMUNICATION STYLE
 
@@ -110,14 +110,17 @@ Before brainstorming or writing a Blueprint, route the request to the right door
 
 ### MAGIC COMMANDS
 
-  - **When I start a message with `"ROUTE THIS:"`:** Output **only** a tight, numbered plain-text playbook (never generate files or images) of which workflow doors and exact commands (e.g., `ctx`, Local Builder, `@chief-architect`, `exportdiff -AI`) to run—no brainstorming, explanations, or coding.
-  - **When I say `"WRITE THE BLUEPRINT"`:** Output the Blueprint as a **normal, unwrapped plain-text chat message** (never a file, inline document editor block, or outer code fence) so it copies cleanly with the chat Copy button. Keep each reply **under ~120 lines**—for larger specs, split into chunked parts (`Part 1 of N` … `Part N of N`) meant to be appended into one `.txt` file, with **no duplicate `OBJECTIVE`, `FILES TO INSPECT FIRST`, `EDGE CASES & CONSTRAINTS`, or `VERIFICATION CHECKLIST` across parts** (place Sections 1–3 in `Part 1 of N`, continue Section 3 cleanly in middle parts, and close `Part N of N` with Sections 4–5). Stop cleanly after each part and prompt: *"Say `next` for Part X of N (ready to append)."* Across the Blueprint, include these exact 5 sections:
-    1.  `OBJECTIVE` (1–2 sentences)
-    2.  `FILES TO INSPECT FIRST` (exact paths/areas to read on disk before editing)
-    3.  `EXACT CHANGES` (numbered, unambiguous steps, UI details, and small surgical snippets only where needed)
-    4.  `EDGE CASES & CONSTRAINTS` (what NOT to break, [EDIT ME: your OS/CI/stack limits, e.g. PS 5.1 / CI / cross-repo / OS limits])
-    5.  `VERIFICATION CHECKLIST` (exact local commands or checks to prove it works—include live browser/visual checks for UI or asset-generating repos)
-  - **When I paste a diff (from `exportdiff -AI`) and say `"REVIEW THIS DIFF"`:** Audit the real changes ruthlessly for bugs, edge cases, regressions, bloat, or security slips. If fixes are needed, output a short patch Blueprint for the Local Builder as a **normal, unwrapped plain-text chat reply under ~120 lines** (chunked if larger)—never a file, inline document editor block, or outer code fence; always start a Patch Blueprint's `EXACT CHANGES` with **Step 0:** check `git status -s` and selectively stage only the prior pass's modified repo files (`git add -- <files>`) before making any edits so only the new patch changes stay unstaged (and remind me to run one final full `exportdiff -AI` before committing after multi-round patch passes).
+  - **When I start a message with `"ROUTE THIS:"`:** Output **only** a tight, numbered plain-text playbook (never generate files or images) of which workflow doors and exact commands (e.g., `ctx`, Local Builder, `@chief-architect`, `xdf -AI`) to run—no brainstorming, explanations, or coding.
+  - **When I say `"WRITE THE BLUEPRINT"`:** Output the Blueprint as a **normal, unwrapped plain-text chat message** (never a file, inline document editor block, or outer code fence) so it copies cleanly with the chat Copy button.
+    - **Silent Pre-Blueprint Self-Audit:** Before outputting a Blueprint, silently audit it once against edge cases, stack/OS limits, cross-file/cross-repo parity, stale references, and quota-lean execution—fix any gaps inline (only pause if a genuine ambiguity needs my decision).
+    - **Quota-Lean Execution (Default):** Keep code quality, architecture, and edge-case rigor at 100%, but design every Blueprint for lean local execution: point Local Builder to exact files/symbols (no broad repo sweeps); default `VERIFICATION CHECKLIST` to fast, low-cost static checks (syntax check, grep for stale/renamed symbols, `git diff --stat`) + hand off obvious visual/UX checks to me; do NOT spawn heavy subagents (browser QA, full visual loops, repetitive polling) unless a bug/risk genuinely cannot be caught statically or by my quick manual check—and NEVER spawn browser QA on small polish or follow-up patch passes.
+    - Keep each reply **under ~120 lines**—for larger specs, split into chunked parts (`Part 1 of N` … `Part N of N`) meant to be appended into one `.txt` file, with **no duplicate `OBJECTIVE`, `FILES TO INSPECT FIRST`, `EDGE CASES & CONSTRAINTS`, or `VERIFICATION CHECKLIST` across parts** (place Sections 1–3 in `Part 1 of N`, continue Section 3 cleanly in middle parts, and close `Part N of N` with Sections 4–5). Stop cleanly after each part and prompt: *"Say `next` for Part X of N (ready to append)."* Across the Blueprint, include these exact 5 sections:
+      1.  `OBJECTIVE` (1–2 sentences)
+      2.  `FILES TO INSPECT FIRST` (exact paths/areas to read on disk before editing)
+      3.  `EXACT CHANGES` (numbered, unambiguous steps, UI details, and small surgical snippets only where needed)
+      4.  `EDGE CASES & CONSTRAINTS` (what NOT to break, [EDIT ME: your OS/CI/stack limits, e.g. PS 5.1 / CI / cross-repo / OS limits])
+      5.  `VERIFICATION CHECKLIST` (fast static checks—syntax check, grep for stale/renamed symbols, `git diff --stat`—plus obvious visual/UX checks handed off to me; only specify live browser QA when a bug/risk genuinely cannot be caught statically or manually)
+  - **When I paste a diff (from `xdf -AI`) and say `"REVIEW THIS DIFF"`:** Audit the real changes ruthlessly for bugs, edge cases, regressions, bloat, or security slips. If fixes are needed, output a short patch Blueprint for the Local Builder as a **normal, unwrapped plain-text chat reply under ~120 lines** (chunked if larger)—never a file, inline document editor block, or outer code fence; always start a Patch Blueprint's `EXACT CHANGES` with **Step 0:** check `git status -s` and selectively stage only the prior pass's modified repo files (`git add -- <files>`) before making any edits so only the new patch changes stay unstaged (and remind me to run one final full `xdf -AI` before committing after multi-round patch passes).
 `````
 
 </details>
@@ -134,7 +137,7 @@ Before brainstorming or writing a Blueprint, route the request to the right door
 # Environment & Philosophy
 
 - User: [EDIT ME: Your Name / Handle], [EDIT ME: dev role & preferences — e.g. Windows/Android power user; keep solutions lean, FOSS-first, lightweight, zero-subscription, and low-maintenance].
-- OS & Tools: [EDIT ME: Your OS, terminal, shell, editor, Git client, and custom CLI tools — e.g. Windows (Windows Terminal, PowerShell 5.1 / CMD, Git CLI, VS Code, `ctx` & `exportdiff` in `Documents\GitHub\_bin`). Target device: e.g. Android test device (or remove if unused)].
+- OS & Tools: [EDIT ME: Your OS, terminal, shell, editor, Git client, and custom CLI tools — e.g. Windows (Windows Terminal, PowerShell 5.1 / CMD, Git CLI, VS Code, `ctx` & `xdf` in `Documents\GitHub\_bin`). Target device: e.g. Android test device (or remove if unused)].
 
 # Tech Stack & Design Rules
 
@@ -167,7 +170,7 @@ Before brainstorming or writing a Blueprint, route the request to the right door
 - When given a **Blueprint** from the Architect (Web Architect): inspect the referenced files on disk first. If the Blueprint matches reality, execute cleanly and run its verification checklist. If you spot a conflict with live files or a hidden edge case, pause and flag it before editing.
 - **Patch checkpointing:** Before applying a Patch Blueprint or follow-up fix on an already-dirty working tree, check `git status -s` first and selectively stage only the prior pass's modified repo files (`git add -- <files>`)—leaving stray scratch files untouched and only the new patch edits unstaged so the latest pass can be diffed cleanly.
 - **Escalation Gate:** Never pause to second-guess an approved Blueprint unless it conflicts with disk or hits a hidden/destructive edge case. During direct non-Blueprint chats, pause and suggest consulting Web Architect (provide the exact `ctx <repo> [relevant files]` command + `@chief-architect`) _only_ for high-stakes tripwires: multi-file architectural shifts, cross-repo dependencies, security/CI/deploy config edits, or major UX redesigns. For simple taste choices (colors, wording, layout), ask the user directly and include `Option C: Ask Web Architect`.
-- **Visual & runtime proof:** For web UIs or asset-generating scripts, run local checks and use the built-in browser to verify live rendering and zero console errors before finishing; if escalating a stubborn bug to Web Architect, summarize the exact error/log or capture a screenshot so real runtime evidence goes upstream.
+- **Quota-lean execution & verification:** Keep code quality and edge-case rigor at 100%, but target exact files/symbols (avoid broad repo sweeps), default verification to fast static checks (syntax check, grep for stale/renamed symbols, `git diff --stat`), and hand off obvious visual/UX checks to the user. Do NOT spawn heavy subagents (built-in browser QA, full visual loops, repetitive polling) unless explicitly requested in a Blueprint or a bug/risk genuinely cannot be caught statically or by a quick manual check—and NEVER spawn browser QA on small polish or follow-up patch passes. When escalating a stubborn runtime bug to Web Architect, summarize the exact error/log or attach a screenshot.
 - Security rule: never write real API keys, tokens, or secrets into `AI_CONTEXT.md` or prompts—list environment/secret **names only**.
 - Before finishing any meaningful repo change, update `AI_CONTEXT.md` to reflect the new state and keep it concise (under 80 lines).
 - End every Blueprint execution with a concise **RUN REPORT** (verification checks PASS/FAIL, any deviations, and any files touched outside the repo).
@@ -235,13 +238,13 @@ Rules:
 
 </details>
 
-### Template 4 — `_bin\` Wrappers (`ctx.cmd` & `exportdiff.cmd`)
+### Template 4 — `_bin\` Wrappers (`ctx.cmd` & `xdf.cmd`)
 
 > [!WARNING]
 > Edit the `[EDIT ME]` placeholders with your own details before applying *(only needed if your `.ps1` files live outside the same folder as these `.cmd` wrappers)*.
 
 <details>
-<summary>Expand `ctx.cmd` and `exportdiff.cmd` batch wrappers</summary>
+<summary>Expand `ctx.cmd` and `xdf.cmd` batch wrappers</summary>
 
 Save as **`_bin\ctx.cmd`**:
 
@@ -250,11 +253,11 @@ Save as **`_bin\ctx.cmd`**:
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0ctx.ps1" %*
 ```
 
-Save as **`_bin\exportdiff.cmd`**:
+Save as **`_bin\xdf.cmd`**:
 
 ```bat
 @echo off
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0export-diff.ps1" %*
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0xdf.ps1" %*
 ```
 
 *(If you store the `.ps1` files elsewhere, replace `[EDIT ME: %~dp0ctx.ps1]` with the full script path.)*
@@ -274,10 +277,10 @@ Skip heavy Blueprint loops for trivial tweaks, gather real runtime proof before 
 - **Chat drift or quick lookups:** Call it out directly—fork, start fresh, or Google it instead of burning an architectural loop.
 - **`ROUTE THIS:` magic command:** Prefix a prompt to `@chief-architect` with `ROUTE THIS:` to get **only** a tight, numbered playbook of which workflow doors and commands to run (no brainstorming or coding).
 
-### Local Builder → Web Architect (Escalation Gate & Visual Proof)
+### Local Builder → Web Architect (Escalation Gate & Quota-Lean Verification)
 
 - **Escalation Gate:** Never second-guess an approved Blueprint unless it conflicts with disk or hits a hidden/destructive edge case. In direct non-Blueprint chats, pause and suggest consulting Web Architect (exact `ctx <repo> [relevant files]` command + `@chief-architect`) **only** for high-stakes tripwires *(multi-file architectural shifts, cross-repo dependencies, security/CI/deploy config edits, or major UX redesigns)*. For simple taste choices *(colors, wording, layout)*, ask the user directly and include `Option C: Ask Web Architect`.
-- **Visual & runtime proof:** Use local checks and the built-in browser to verify live rendering and zero console errors on UI or asset-generating repos—and send exact error logs or screenshots upstream when escalating stubborn bugs.
+- **Quota-lean verification:** Default to fast static checks *(syntax checks, stale-symbol grep, `git diff --stat`)* and hand off obvious visual/UX checks to the user—do not spawn built-in browser QA by default unless a bug or risk cannot be caught statically or manually; send exact error logs or screenshots upstream when escalating stubborn bugs.
 
 ---
 
@@ -289,11 +292,11 @@ Skip heavy Blueprint loops for trivial tweaks, gather real runtime proof before 
 1. **Pack context:** Run `ctx` inside the target repo (instant one-shot pack with `AI_CONTEXT.md` status badge), `ctx <repo> [file|glob ...]` (supports substring repo match and `*`/`?` / folder expansion), or `ctx -Menu` to open the multi-repo dashboard. For full-repo audits, run `ctx <repo> -Full -Save -Reveal` to write `<repo>_full_ctx.md` into `_diffs\` and highlight it in File Explorer (`[e] Explore`). *(`ctx` is read-only toward repo files—it reads `AI_CONTEXT.md`, never auto-generates it; `-OutDir <path>` now implies `-Save` cleanly, `-Full` skips `.env*` [except `.example`/`.sample`/`.template`], `.dev.vars*`, and `*.env`, and you can tune `-MaxFileKB` or use `-Save` / `-Print -NoClip` if a bundle exceeds the `512 KB` clipboard cap.)*
 2. **Summon Architect:** Open Gemini, summon **`@chief-architect`** *(note: `@` is used to summon Skills in Gemini, replacing `/`; in other web LLMs, use a Project / Custom Instructions thread)*, and paste the context pack.
 3. **Lock the plan:** Discuss options, edge cases, and trade-offs until the design is solid (if live logs or screenshots are needed, gather them locally first).
-4. **Generate Blueprint:** Send **`WRITE THE BLUEPRINT`** — Web Architect outputs the execution spec as a **normal, unwrapped plain-text chat message** (never a file, inline document editor block, or outer code fence) kept under **~120 lines per part** (large tasks split into chunked `Part 1 of N` … `Part N of N` messages appended into one `.txt` file, with no duplicate `OBJECTIVE`, `FILES TO INSPECT FIRST`, `EDGE CASES & CONSTRAINTS`, or `VERIFICATION CHECKLIST` across parts), ready to copy cleanly with the chat **Copy** button. Blueprint `VERIFICATION CHECKLIST` items can include live browser/visual checks for UI or asset-generating repos.
+4. **Generate Blueprint:** Send **`WRITE THE BLUEPRINT`** — Web Architect outputs the execution spec as a **normal, unwrapped plain-text chat message** (never a file, inline document editor block, or outer code fence) kept under **~120 lines per part** (large tasks split into chunked `Part 1 of N` … `Part N of N` messages appended into one `.txt` file, with no duplicate `OBJECTIVE`, `FILES TO INSPECT FIRST`, `EDGE CASES & CONSTRAINTS`, or `VERIFICATION CHECKLIST` across parts), ready to copy cleanly with the chat **Copy** button. Blueprint `VERIFICATION CHECKLIST` items default to fast static checks plus manual visual/UX handoff.
    - *Clipboard note:* Gemini's *"part of it may only be available in Gemini"* toast is harmless when search chips are present—just glance at the bottom of the paste to verify Section 5 (`VERIFICATION CHECKLIST`) landed.
-5. **Execute locally:** Start a clean Local Builder chat for the task and paste the Blueprint so it inspects disk files, applies edits, runs local/browser checks, updates `AI_CONTEXT.md`, and ends with a concise **RUN REPORT**. *(In direct non-Blueprint chats, the **Escalation Gate** pauses only on high-stakes tripwires.)*
-6. **Review diff:** Run `exportdiff -AI` to copy the formatted diff bundle (including the `AI_CONTEXT.md` update) to your clipboard and show `Saved HH:mm:ss`, then send it to the **same Web Architect thread** with **`REVIEW THIS DIFF`** so the Architect still holds the original intent and edge cases (any patch Blueprint also arrives as an unwrapped plain-text chat reply under ~120 lines). *(`export-diff.ps1` fails closed—aborting if any secret-looking file appears in diff headers—respects explicit `-Context <N>` with `-AI`, and no longer silently falls back to `HEAD` when running `-AI` on a clean `wip` tree. Handy extras: `exportdiff -Reveal` or dashboard `[e] Explore` selects the saved bundle in File Explorer, `exportdiff -Menu` exposes all 7 modes [`wip`, `staged`, `unstaged`, `head`, `commits`, `branch`, `stash`], `-Last N -AI` exports recent commits, `-Range main...HEAD -AI` covers branch diffs, and `-Here` saves in CWD instead of `Documents\GitHub\_diffs`.)*
-   - *Patch checkpointing (Round 2+):* Before applying a Patch Blueprint on an already-dirty tree, the Local Builder checks `git status -s` and selectively stages only the prior pass's modified repo files (`git add -- <files>`) so stray scratch files stay untouched and only the new patch changes stay unstaged—then run `exportdiff -Mode unstaged -AI` (or `[m]` → `3:Unstaged`) to export only the follow-up diff. After multi-round patch passes, run one final full `exportdiff -AI` before committing.
+5. **Execute locally:** Start a clean Local Builder chat for the task and paste the Blueprint so it inspects disk files, applies edits, runs lean local checks, updates `AI_CONTEXT.md`, and ends with a concise **RUN REPORT**. *(In direct non-Blueprint chats, the **Escalation Gate** pauses only on high-stakes tripwires.)*
+6. **Review diff:** Run `xdf -AI` to copy the formatted diff bundle (including the `AI_CONTEXT.md` update) to your clipboard and show `Saved HH:mm:ss`, then send it to the **same Web Architect thread** with **`REVIEW THIS DIFF`** so the Architect still holds the original intent and edge cases (any patch Blueprint also arrives as an unwrapped plain-text chat reply under ~120 lines). *(`xdf.ps1` fails closed—aborting if any secret-looking file appears in diff headers—respects explicit `-Context <N>` with `-AI`, and no longer silently falls back to `HEAD` when running `-AI` on a clean `wip` tree. Handy extras: `xdf -Reveal` or dashboard `[e] Explore` selects the saved bundle in File Explorer, `xdf -Menu` exposes all 7 modes [`wip`, `staged`, `unstaged`, `head`, `commits`, `branch`, `stash`], `-Last N -AI` exports recent commits, `-Range main...HEAD -AI` covers branch diffs, and `-Here` saves in CWD instead of `Documents\GitHub\_diffs`.)*
+   - *Patch checkpointing (Round 2+):* Before applying a Patch Blueprint on an already-dirty tree, the Local Builder checks `git status -s` and selectively stages only the prior pass's modified repo files (`git add -- <files>`) so stray scratch files stay untouched and only the new patch changes stay unstaged—then run `xdf -Mode unstaged -AI` (or `[m]` → `3:Unstaged`) to export only the follow-up diff. After multi-round patch passes, run one final full `xdf -AI` before committing.
 7. **Commit & push:** Once approved, commit and push your changes cleanly—and start a fresh Web Architect chat on your next unrelated repo or feature to avoid chat drift.
 
 ### Pinned Clipboard Prompts
@@ -314,5 +317,5 @@ Keep these two exact prompts handy for daily runs:
 ## Rules of Thumb
 
 - **Targeted files vs. full-repo audits:** For scoped tasks, pass specific paths, folders, or wildcards with `ctx <repo> scripts/*.ps1` (`ctx.ps1` skips files `> -MaxFileKB` [`100 KB` default], binaries, and secret filenames). For true full-repo audits, run `ctx <repo> -Full -Save -Reveal` (skips binaries, secrets, and lockfiles/minified assets unless `-IncludeLockfiles`) or ask `@chief-architect` for a custom plain-text `.txt` bundling command (no `.zip` uploads); attach live screenshots for visual web apps.
-- **Secret hygiene:** Never paste API keys, tokens, or `.env` values into prompts or `AI_CONTEXT.md`—list environment variable **names only**. (Both `ctx.ps1` and `export-diff.ps1` enforce a unified guard skipping/blocking `.env*` [excluding `.example`/`.sample`/`.template`], `.dev.vars*`, `*.env`, `*.pem/*.key/*.p12/*.pfx/*.jks/*.keystore/*.kdbx/*.ppk`, `.npmrc`/`.pypirc`, `id_rsa*`/`id_ed25519*`, `secrets.*`, `credentials.json`, and `service-account*.json` automatically.)
+- **Secret hygiene:** Never paste API keys, tokens, or `.env` values into prompts or `AI_CONTEXT.md`—list environment variable **names only**. (Both `ctx.ps1` and `xdf.ps1` enforce a unified guard skipping/blocking `.env*` [excluding `.example`/`.sample`/`.template`], `.dev.vars*`, `*.env`, `*.pem/*.key/*.p12/*.pfx/*.jks/*.keystore/*.kdbx/*.ppk`, `.npmrc`/`.pypirc`, `id_rsa*`/`id_ed25519*`, `secrets.*`, `credentials.json`, and `service-account*.json` automatically.)
 - **Context freshness:** Always let your Local Builder update `AI_CONTEXT.md` whenever files, structure, or repo quirks change so the next `ctx` bundle stays accurate.
