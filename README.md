@@ -10,7 +10,7 @@
 #####################################################################
 -->
 
-![Entries](https://img.shields.io/badge/Entries-21-0F172A?style=for-the-badge)
+![Entries](https://img.shields.io/badge/Entries-22-0F172A?style=for-the-badge)
 ![Focus](https://img.shields.io/badge/Focus-Windows_%7C_Android_%7C_Web-2563EB?style=for-the-badge)
 ![Stack](https://img.shields.io/badge/Stack-FOSS_%26_Native-10B981?style=for-the-badge)
 
@@ -115,6 +115,12 @@ Four hardened PowerShell 5.1 maintenance scripts for System Restore checkpoints,
 ▸ [**Windows Symlink Maker**](./guides/windows-symlink-maker.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-7C3AED?style=flat-square)  
 TrueColor PowerShell 5.1+ CLI and Explorer `SendTo` symlink, junction, and hardlink workbench with Win32 `0x2` Developer Mode support, swap-guard, `-Inspect`, `-Scan`, and safe `-Unlink`.  
 <sub>↳ Direct script: [`scripts/sym.ps1`](./scripts/sym.ps1) (synced byte-identical with `_bin\`; zero external dependencies).</sub>
+
+<br>
+
+▸ [**Windows Folder Snapshotter**](./guides/windows-folder-snapshotter.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-7C3AED?style=flat-square)  
+100% read-only PowerShell 5.1+ folder snapshotter and Explorer `SendTo` tool exporting AI-optimized Markdown, single-file AMOLED/Light HTML explorers, Unicode trees, and JSON with loop-safe reparse handling.  
+<sub>↳ Direct script: [`scripts/tre.ps1`](./scripts/tre.ps1) (synced byte-identical with `_bin\`; zero external dependencies).</sub>
 
 <br>
 
