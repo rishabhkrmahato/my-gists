@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" id="themeColorMeta" content="#000000">
+  <title>my-gists — Field Manual, Scripts &amp; Configs</title>
+  <meta name="description" content="Zero-bloat Windows, Android/Termux, and Web field guides, standalone scripts, terminal/editor configs, and offline utilities.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338BDF8'/%3E%3Cstop offset='50%25' stop-color='%2310B981'/%3E%3Cstop offset='100%25' stop-color='%23A78BFA'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='7' fill='%2309090B'/%3E%3Crect x='2' y='2' width='28' height='28' rx='5.5' fill='none' stroke='%2327272A' stroke-width='1.5'/%3E%3Crect x='5' y='4' width='3' height='24' rx='1.5' fill='url(%23s)'/%3E%3Ccircle cx='14' cy='11' r='2' fill='%2338BDF8'/%3E%3Ccircle cx='14' cy='16' r='2' fill='%2310B981'/%3E%3Ccircle cx='14' cy='21' r='2' fill='%23A78BFA'/%3E%3Cpath d='M19 11h7M19 16h7M19 21h5' stroke='%23E2E8F0' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('mg-theme');
+        const theme = (saved === 'dark' || saved === 'light')
+          ? saved
+          : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.dataset.theme = theme;
+        const meta = document.getElementById('themeColorMeta');
+        if (meta) meta.setAttribute('content', theme === 'light' ? '#EAE4D9' : '#000000');
+      } catch {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="site/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="navToggle" class="icon-btn mobile-only" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      <a id="brandHome" class="brand" href="./">
+        <span class="spine-pip" aria-hidden="true"></span>
+        <span class="brand-owner">rishabhkrmahato</span><span class="brand-slash">/</span><span class="brand-repo">my-gists</span>
+      </a>
+    </div>
+    <div class="topbar-right">
+      <button id="searchTrigger" class="topbar-btn search-trigger" type="button" aria-label="Focus search">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="m20 20-3.5-3.5"/>
+        </svg>
+        <span class="search-trigger-label">Search</span>
+        <kbd>/</kbd>
+      </button>
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch to light theme" title="Toggle theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+      <a id="topbarGithub" class="topbar-btn github-btn" href="https://github.com/rishabhkrmahato/my-gists" target="_blank" rel="noopener noreferrer" title="View repository on GitHub" aria-label="View repository on GitHub">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+        </svg>
+        <span class="github-btn-label">GitHub</span>
+        <span class="github-btn-arrow" aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div id="backdrop" class="backdrop" hidden></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Manual navigation">
+      <div class="sidebar-sticky">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input id="searchInput" type="search" placeholder="Search guides…  (/)" autocomplete="off" spellcheck="false" aria-label="Search guides">
+          <button id="searchClear" class="search-clear" type="button" aria-label="Clear search" hidden>×</button>
+        </div>
+
+        <a id="homeLink" class="home-nav-link is-active" href="./">
+          <span class="home-nav-title">
+            <span class="home-dot" aria-hidden="true"></span>
+            <span>Home / Cover</span>
+          </span>
+          <span id="entryCount" class="count-pill" aria-label="Total entries">…</span>
+        </a>
+      </div>
+
+      <nav id="navTree" class="nav-tree" aria-label="Chapters"></nav>
+    </aside>
+
+    <main id="main" class="main">
+      <div class="main-inner">
+        <div id="fileBanner" class="file-banner" role="alert" hidden>
+          <strong>Local <code>file://</code> mode detected:</strong> Browsers block <code>fetch()</code> requests over <code>file://</code>. Preview locally using VS Code <strong>Live Server</strong> or run <code>py -m http.server 8000</code> in this repo and open <code>http://localhost:8000</code>.
+        </div>
+
+        <div class="book-sheet">
+          <div id="docBar" class="doc-bar" hidden>
+            <div class="doc-bar-left">
+              <a id="backIndexLink" class="doc-back-btn" href="./">← Index</a>
+              <span id="docPath" class="path-chip"></span>
+            </div>
+          </div>
+
+          <div id="oneOffBar" class="oneoff-bar" hidden>
+            <div class="oneoff-info">
+              <span class="oneoff-badge">Offline Utility</span>
+              <span id="oneOffLabel" class="oneoff-label">Run live in browser or save standalone HTML</span>
+            </div>
+            <div class="oneoff-actions">
+              <a id="oneOffLaunch" class="oneoff-btn oneoff-btn-primary" href="#" target="_blank" rel="noopener noreferrer">
+                <span>Launch Live Tool</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+              <a id="oneOffDownload" class="oneoff-btn" href="#" download>Download Offline Copy</a>
+            </div>
+          </div>
+
+          <article id="content" class="md-body">
+            <div class="loading-state">Loading manual…</div>
+          </article>
+
+          <nav id="pager" class="pager" aria-label="Chapter pagination" hidden></nav>
+        </div>
+
+        <footer class="site-footer">
+          <span id="footerMeta">Field Manual · Zero bloat · Native tools</span>
+          <span class="footer-links">
+            <a class="footer-sign" href="https://drrkm.pages.dev" target="_blank" rel="noopener noreferrer">rishabhkrm</a>
+            <span aria-hidden="true">·</span>
+            <a class="footer-source" href="https://github.com/rishabhkrmahato/my-gists" target="_blank" rel="noopener noreferrer">source</a>
+          </span>
+        </footer>
+      </div>
+    </main>
+
+    <aside id="tocPane" class="toc-pane" aria-label="On this page" hidden>
+      <div class="toc-inner">
+        <div class="toc-title">On this page</div>
+        <nav id="tocList" class="toc-list"></nav>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="fileModal" class="file-modal" aria-labelledby="fileModalName">
+    <div class="modal-head">
+      <div class="modal-title-group">
+        <div class="modal-title-row">
+          <span id="fileModalName" class="modal-filename"></span>
+          <span id="fileModalMeta" class="modal-meta"></span>
+        </div>
+        <span id="fileModalPath" class="modal-filepath"></span>
+      </div>
+      <div class="modal-actions">
+        <button id="fileModalCopy" class="modal-btn" type="button">Copy</button>
+        <a id="fileModalDownload" class="modal-btn" href="#" download>Download</a>
+        <a id="fileModalGithub" class="modal-btn" href="#" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <button id="fileModalClose" class="modal-close" type="button" aria-label="Close code viewer">×</button>
+      </div>
+    </div>
+    <pre class="modal-code"><code id="fileModalCode"></code></pre>
+  </dialog>
+
+  <script src="site/vendor/marked.min.js" defer></script>
+  <script src="site/app.js" defer></script>
+</body>
+</html>

@@ -2,9 +2,11 @@
 
 **Goal:** Compact repository of practical Windows, Android/Termux, and Web guides, zero-dependency Python/PowerShell/JS helper scripts, and terminal/editor configs. Consumed directly via GitHub markdown/raw links and local scripts.
 
-**Stack & Build:** Markdown guides, Python 3 stdlib, PowerShell 5.1 & browser `.js` scripts (`guides/` + `scripts/`), Windows/Termux CLI & editor setups (`configs/`), standalone single-file browser utilities (`one-offs/`), archived utilities (`archive/`), SVG cover (`assets/`). No CI/CD or build step.
+**Stack & Build:** Zero-build GitHub Pages static reader (`index.html`, `site/`, `.nojekyll`, vendored `marked.min.js`), Markdown guides, Python 3 stdlib, PowerShell 5.1 & browser `.js` scripts (`guides/` + `scripts/`), Windows/Termux CLI & editor setups (`configs/`), standalone single-file browser utilities (`one-offs/`), archived utilities (`archive/`), SVG cover (`assets/`). No CI/CD or build step.
 
 ## Key Files
+
+- `.nojekyll`, `index.html`, `site/style.css`, `site/app.js`, `site/vendor/marked.min.js`, `site/fonts/rishabhkrm.woff2` — Zero-build GitHub Pages tactile online-book reader (Midnight Dark / Archival Light paper leaf, editorial serif headings, self-hosted handwriting signature, parsed `README.md` sidebar + `/` search, live `<!-- inputs: ... -->` / `<!-- copy: lines -->` code blocks, One-Offs launcher, in-page file modal, auto-expiring 21-day NEW star; `*.min.js` auto-skipped by `ctx.ps1`).
 
 - `README.md` — Book-style chapter index (`I. Field Guides`, `II. Scripts & Workflows`, `III. Machine Setups`, `IV. One-Offs`, `V. Appendix (Archived)`, `Colophon`) with `Entries-22` badge and `assets/banner.svg` cover.
 - `assets/banner.svg` — Minimalist AMOLED book-cover SVG (`960x220`) using system font fallbacks.
@@ -39,8 +41,13 @@
 - **Live `_bin\` Sync:** `scripts/{ctx,xdf,sym,tre,flash,slug,rnd}.ps1` and `scripts/{flash-key,rnd-key,terminal-and-newfile}.ahk` (`ctx.ps1`, `xdf.ps1`, `sym.ps1`, `tre.ps1`, `flash.ps1`, `flash-key.ahk`, `slug.ps1`, `rnd.ps1`, `rnd-key.ahk`, `terminal-and-newfile.ahk`) are tracked snapshots kept byte-identical with `_bin\` via `_bin\_sync.ps1`.
 - **Script Constraints:** Python scripts avoid third-party `pip` packages; PowerShell scripts maintain strict Windows PowerShell 5.1 compatibility, UTF-8 no-BOM, and LF line endings.
 - **Doc Standard (Progressive Disclosure):** Top file/prereq links → numbered steps → beginner traps in `<details>`; all CLI bootstrappers target `%USERPROFILE%\Documents\GitHub\_bin\` (PS 5.1 UTF-8 no-BOM).
-- **Phase 2 Reader Hooks:** `<!-- inputs: KEY="Label|default" -->`, `<!-- copy: lines -->`, and `<!-- added: YYYY-MM-DD -->` in `README.md` (keep `## I.`–`## V.` + `▸ [**Title**](path)` format intact).
+- **Maintenance Playbook (Zero-Drift Rule):**
+  - Edit/add only `.md` files (never duplicate content into `index.html` or `site/`).
+  - Site-only visual/UX tweaks edit `index.html` / `site/` without touching any `.md` files.
+  - Add new entries to `README.md` (`▸ [**Title**](path)` + optional `<!-- added: YYYY-MM-DD -->` for auto-expiring 21-day NEW star) and bump `Entries-X`.
+  - Use `<!-- inputs: KEY="Label|default" -->` and `<!-- copy: lines -->` above fenced code blocks where useful.
+  - Commit & push — both GitHub Markdown and the live GitHub Pages reader update together.
 
 ## Next Up (Queue)
 
-- Phase 2: Option C zero-build static GitHub Pages reader (`index.html` + `site/`) parsing `README.md` and Markdown hooks.
+- Enable GitHub Pages (`main` / root), verify live site at `rishabhkrmahato.github.io/my-gists/`, then update `/gists` redirect in `my-links`.
