@@ -6,7 +6,7 @@ A zero-script, native `yt-dlp` setup for Windows. Once configured, simply run `y
 
 ---
 
-## 1. Install `yt-dlp`, `FFmpeg`, and `Deno`
+## 1. Install [`yt-dlp`](https://github.com/yt-dlp/yt-dlp), [`FFmpeg`](https://ffmpeg.org/), and [`Deno`](https://deno.com/)
 
 Open **Windows Terminal** (or **PowerShell**) and pick **one** option:
 
@@ -19,6 +19,7 @@ winget install --id DenoLand.Deno -e
 ```
 
 ### Option B — Python `pip`
+*(Requires **Python 3** already installed on `PATH`.)*
 ```powershell
 pip install -U "yt-dlp[default]"
 winget install --id Gyan.FFmpeg -e
@@ -61,6 +62,8 @@ New-Item -ItemType Directory -Path "$env:APPDATA\yt-dlp" -Force | Out-Null
 
 *(Filename format `Video Title [VideoID].ext` is already `yt-dlp`'s built-in default, so no `-o` flag is needed.)*
 
+To edit this file later: `notepad "$env:APPDATA\yt-dlp\config.txt"`.
+
 > [!TIP]
 > **Two quick tweaks if you need them:**
 > * **Missing audio in Windows Media Player / Photos / video editors?** Highest `tbr` on YouTube often selects **VP9/AV1 + Opus**. VLC, mpv, and browsers play Opus-in-MP4 fine, but stock Windows players often mute Opus inside `.mp4`. Change `mp4` to `mkv` in `config.txt` if you run into this.
@@ -83,18 +86,30 @@ New-Item -ItemType Directory -Path "$env:APPDATA\yt-dlp" -Force | Out-Null
    Check the top lines for `[debug] User config "...\yt-dlp\config.txt"` and `[debug] JS runtimes: deno-...` *(ignore the expected `ERROR: You must provide at least one URL.` at the end)*.
 
 3. **Test stream selection without downloading:**
+   <!-- inputs: URL="Video or Playlist URL" -->
+   <!-- copy: lines -->
    ```powershell
    yt-dlp --simulate --no-playlist "<URL>"
+   yt-dlp -F --no-playlist "<URL>"
    ```
-   Cross-check the chosen format IDs against `yt-dlp -F --no-playlist "<URL>"` to confirm `-drc` and auto-dubbed tracks were skipped.
+   Cross-check the chosen format IDs (`--simulate`) against the full format table (`-F`) to confirm `-drc` and auto-dubbed tracks were skipped.
 
 ---
 
 ## 4. Daily Usage & Updates
 
-* **Download a video or playlist:** `yt-dlp "<URL>"`
-* **Download only the current video from a `&list=` link:** `yt-dlp --no-playlist "<URL>"`
-* **Temporarily bypass `config.txt`:** `yt-dlp --ignore-config "<URL>"`
+<!-- inputs: URL="Video or Playlist URL" -->
+<!-- copy: lines -->
+```powershell
+# Download a video or playlist
+yt-dlp "<URL>"
+
+# Download only the current video from a &list= link
+yt-dlp --no-playlist "<URL>"
+
+# Temporarily bypass config.txt
+yt-dlp --ignore-config "<URL>"
+```
 * **Update via `winget`:**
   ```powershell
   winget upgrade --id yt-dlp.yt-dlp -e
@@ -121,4 +136,4 @@ If `yt-dlp --verbose` shows an outdated version, missing `deno`, ignores `config
 3. **Conflicting config files:**
    Inspect the top of `yt-dlp --verbose` for any unexpected `Portable config`, `Home config`, or older `User config` (such as `yt-dlp.conf` or an extensionless `%APPDATA%\yt-dlp\config`) and remove it.
 4. **`winget` not recognized on Windows 10?**
-   Install or update **App Installer** from the Microsoft Store, reopen your terminal, and rerun Step 1.
+   Install or update [**App Installer**](https://apps.microsoft.com/detail/9nblggh4nns1) from the Microsoft Store, reopen your terminal, and rerun Step 1.

@@ -4,7 +4,10 @@
 
 A single-file, zero-dependency generator (`youtube-playlist-helper.html`) that converts any YouTube CSV export (including headerless and UTF-8 BOM files) into a standalone, mobile-first sequential player page.
 
-> **Direct Download:** Right-click → **Save link as...** on [youtube-playlist-helper.html](https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/one-offs/youtube-playlist-helper/youtube-playlist-helper.html), then double-click the saved file in your browser.
+> **Direct Download:** Right-click → **Save link as...** on [youtube-playlist-helper.html](https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/one-offs/youtube-playlist-helper/youtube-playlist-helper.html), then double-click the saved file in your browser. Or grab it in PowerShell:
+> ```powershell
+> Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/one-offs/youtube-playlist-helper/youtube-playlist-helper.html" -OutFile "youtube-playlist-helper.html"
+> ```
 
 ---
 
@@ -30,7 +33,20 @@ A single-file, zero-dependency generator (`youtube-playlist-helper.html`) that c
 
 ## How to Use
 
-1. Open [`youtube-playlist-helper.html`](./youtube-playlist-helper.html) in any desktop or mobile browser.
+1. Open the **downloaded** `youtube-playlist-helper.html` file locally in any desktop or mobile browser *(clicking [`youtube-playlist-helper.html`](./youtube-playlist-helper.html) on GitHub previews HTML source code instead of running the page; once GitHub Pages is live, the relative link also works live)*.
 2. Drop a `.csv` file onto the drop zone (or tap to browse).
 3. Adjust the **Playlist name**, **Title column**, and **YouTube URL column** if needed, then click **Generate HTML**.
 4. Click **Open page** to test immediately or **Download HTML** to save `<slug>-playlist-helper.html` for your phone or desktop.
+
+<details>
+<summary>Sample CSV format</summary>
+
+```csv
+Title,URL
+Intro to Systems,https://www.youtube.com/watch?v=dQw4w9WgXcQ
+Quick Short,https://youtube.com/shorts/abcdefghijk
+```
+
+Headerless CSVs (synthesizing `Column 1..N`) and UTF-8 BOM exports (common from Excel) are auto-detected.
+
+</details>

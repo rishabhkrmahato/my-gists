@@ -24,7 +24,7 @@
 - `archive/valorant-permablock/` (`README.md`, `valorant-permablock.ps1`, `reverse-valorant-permablock.ps1`) — `[Archived / Unmaintained]` PS 5.1 blocker with `# BEGIN RIOTBLOCK` markers, scoped firewall rules, and non-destructive reversal.
 - `archive/espanso/` (`README.md`, `config/` 2 files, `match/` 18 files) — `[Archived / Unmaintained]` cleaned Espanso v2 Windows snippet & Edge clipboard pack.
 - `archive/simkl-to-trakt-import-helper/` (`README.md`, `simkl-to-trakt-import-helper.ps1`) — `[Archived / Unmaintained]` hardened PS 5.1 read-only Simkl AUTH V2 → incremental Trakt JSON exporter.
-- `configs/terminal/` & `configs/vscode/` — AMOLED Minimal Windows Terminal, Starship, PS 7/Git Bash profiles, and zero-AI VS Code configs.
+- `configs/terminal/` & `configs/vscode/` — AMOLED Minimal Windows Terminal, Starship, PS 7/Git Bash profiles (`slug` removed from `Microsoft.PowerShell_profile.ps1`; lives solely in `scripts/slug.ps1`), and zero-AI VS Code configs.
 - `.gitattributes` & `.gitignore` — Enforces `LF` on text/shell files, `CRLF` on `*.bat`/`*.cmd`; gitignores `/upcoming!/` for local WIP drafts.
 
 ## Env / Secrets (Names Only)
@@ -38,7 +38,9 @@
 - **Badge Sync Quirk:** `README.md` contains explicit comment reminders to manually update the `Entries-X` shields.io badge whenever indexed entries are added or removed (`Entries-22`).
 - **Live `_bin\` Sync:** `scripts/{ctx,xdf,sym,tre,flash,slug,rnd}.ps1` and `scripts/{flash-key,rnd-key,terminal-and-newfile}.ahk` (`ctx.ps1`, `xdf.ps1`, `sym.ps1`, `tre.ps1`, `flash.ps1`, `flash-key.ahk`, `slug.ps1`, `rnd.ps1`, `rnd-key.ahk`, `terminal-and-newfile.ahk`) are tracked snapshots kept byte-identical with `_bin\` via `_bin\_sync.ps1`.
 - **Script Constraints:** Python scripts avoid third-party `pip` packages; PowerShell scripts maintain strict Windows PowerShell 5.1 compatibility, UTF-8 no-BOM, and LF line endings.
+- **Doc Standard (Progressive Disclosure):** Top file/prereq links → numbered steps → beginner traps in `<details>`; all CLI bootstrappers target `%USERPROFILE%\Documents\GitHub\_bin\` (PS 5.1 UTF-8 no-BOM).
+- **Phase 2 Reader Hooks:** `<!-- inputs: KEY="Label|default" -->`, `<!-- copy: lines -->`, and `<!-- added: YYYY-MM-DD -->` in `README.md` (keep `## I.`–`## V.` + `▸ [**Title**](path)` format intact).
 
 ## Next Up (Queue)
 
-- None queued yet.
+- Phase 2: Option C zero-build static GitHub Pages reader (`index.html` + `site/`) parsing `README.md` and Markdown hooks.

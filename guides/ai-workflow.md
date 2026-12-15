@@ -24,21 +24,46 @@ Reference stack used here: **Gemini** (Web Architect Skill) + **Antigravity App*
 
 ## Complete Setup (Fresh Windows Machine)
 
-> **Prerequisites:** **Git** on `PATH` and **Windows PowerShell 5.1+** (built into Windows).
+> **Prerequisites:** **[Git for Windows](https://git-scm.com/download/win)** on `PATH` (`winget install --id Git.Git -e`, then close and reopen your terminal) and **Windows PowerShell 5.1+** (built into Windows).
 
-### 1. Save the Helper Scripts into `_bin\`
+### 1. Install `ctx` & `xdf` into `%USERPROFILE%\Documents\GitHub\_bin\`
 
-Create a folder for personal CLI tools (for example, `%USERPROFILE%\Documents\GitHub\_bin`) and save both PowerShell 5.1-compatible scripts into it:
+<details>
+<summary>One-Command _bin\ Bootstrap (PowerShell 5.1+ — downloads scripts, writes .cmd shims, adds PATH)</summary>
+
+```powershell
+$bin = Join-Path $env:USERPROFILE 'Documents\GitHub\_bin'
+$base = 'https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/scripts'
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+New-Item -ItemType Directory -Path $bin -Force | Out-Null
+
+foreach ($name in @('ctx', 'xdf')) {
+    Invoke-WebRequest -UseBasicParsing -Uri "$base/$name.ps1" -OutFile (Join-Path $bin "$name.ps1")
+    $cmd = "@echo off`r`npowershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File `"%~dp0$name.ps1`" %*`r`n"
+    [System.IO.File]::WriteAllText((Join-Path $bin "$name.cmd"), $cmd, $utf8NoBom)
+}
+
+$entries = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ })
+if ($entries -notcontains $bin) {
+    [Environment]::SetEnvironmentVariable('Path', (($entries + $bin) -join ';'), 'User')
+}
+```
+
+Close and reopen your terminal, then verify with `ctx -h` and `xdf -h`.
+
+</details>
+
+Or inspect/save both PowerShell 5.1-compatible scripts manually into `%USERPROFILE%\Documents\GitHub\_bin\`:
 
 - [`scripts/ctx.ps1`](../scripts/ctx.ps1) — Packs `AI_CONTEXT.md`, git status, recent commits, tracked/untracked file list, and targeted files (with `*`/`?` glob and folder expansion) or full repo contents (`-Full`, auto-skipping lockfiles/minified assets unless `-IncludeLockfiles`) into a Markdown Context Pack on your clipboard (`512 KB` `-ClipLimitKB` cap, `100 KB` `-MaxFileKB` per-file cap, expanded secret-file guard covering `.env*` [excluding `.example`/`.sample`/`.template`], `.dev.vars*`, `*.env`, keys/certs/vaults, dynamic code fences). Includes a matching `-Menu` dashboard, `-Save`/`-Here`/`-OutDir` (passing `-OutDir` auto-enables `-Save`; `<repo>_ctx.md` / `<repo>_full_ctx.md`), `-Open`, and `-Reveal` (`[e] Explore`). Set `-RootDir` or `CTX_ROOT_DIR` if your repos live outside `Documents\GitHub`.
 - [`scripts/xdf.ps1`](../scripts/xdf.ps1) — Exports staged, unstaged, and untracked changes (or commit/branch/stash ranges across all 7 modes) as `.diff` patches or structured `*_ai.md` bundles (`-AI`, which defaults to 12-line unified context (`-U12`) unless `-Context <N>` or `-FuncContext` (`-W`) is explicitly passed, excludes lockfiles, and stops clean-tree `wip` from silently falling back to `HEAD`) to `%USERPROFILE%\Documents\GitHub\_diffs` (or `-Here`) + clipboard, with a fail-closed secret blocker (aborts export if any secret-looking file appears in diff headers), write timestamps (`Saved HH:mm:ss`), `-Menu` dashboard, on-demand `-Reveal` / `[e] Explore`, and `CTX_ROOT_DIR` / `-RootDir` support.
 
 > [!NOTE]
-> Open each linked script above, click **Raw** → `Ctrl+S` (or clone this repo and copy from `scripts/`). Keep your live runtime copies in `_bin\` outside repo clones; in `my-gists`, `scripts/` is the clean tracked snapshot.
+> Keep your live runtime copies in `_bin\` outside repo clones; in `my-gists`, `scripts/` is the clean tracked snapshot.
 
-### 2. Create `ctx.cmd` & `xdf.cmd` and Add `_bin\` to User `PATH`
+### 2. Verify `ctx` & `xdf` (or Manual `.cmd` Setup)
 
-Create the two `.cmd` wrappers from **Template 4** below inside `%USERPROFILE%\Documents\GitHub\_bin`, then add `_bin\` to your Windows User `PATH` (in PowerShell):
+If you copied the `.ps1` files manually instead of running the bootstrapper above, create the two `.cmd` wrappers from **Template 4** below inside `%USERPROFILE%\Documents\GitHub\_bin`, add `_bin\` to User `PATH`:
 
 ```powershell
 $bin = Join-Path $env:USERPROFILE 'Documents\GitHub\_bin'
@@ -58,7 +83,7 @@ xdf -h
 
 ### 3. Install Local Builder Global Rules
 
-Save **Template 2** below to `%USERPROFILE%\.gemini\GEMINI.md` (or your local agent's global rules file—e.g., `CLAUDE.md` or Cursor User Rules), after editing the `[EDIT ME]` sections for your machine and repos.
+Create `%USERPROFILE%\.gemini\` if it doesn't exist yet (`New-Item -ItemType Directory -Force "$env:USERPROFILE\.gemini" | Out-Null`), then save **Template 2** below to `%USERPROFILE%\.gemini\GEMINI.md` (or your local agent's global rules file—e.g., `CLAUDE.md` or Cursor User Rules), after editing the `[EDIT ME]` sections for your machine and repos.
 
 ### 4. Create the Web Architect Skill (`@chief-architect`)
 

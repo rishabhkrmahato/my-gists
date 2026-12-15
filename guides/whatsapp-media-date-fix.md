@@ -48,7 +48,7 @@ Fortunately, WhatsApp embeds the original send/receive date straight into standa
 ## 1. Install Termux & ExifTool
 
 > [!IMPORTANT]
-> Install **Termux** from **F-Droid** or the official [GitHub Releases](https://github.com/termux/termux-app/releases) (or via Obtainium). **Do not use the Google Play Store version**—it is outdated and breaks package updates.
+> Install **Termux** from [**F-Droid**](https://f-droid.org/packages/com.termux/) or the official [GitHub Releases](https://github.com/termux/termux-app/releases) (or via [Obtainium](https://github.com/ImranR98/Obtainium)). **Do not use the Google Play Store version**—it is outdated and breaks package updates.
 
 1. Grant **All files access** to Termux on Android:  
    **Settings → Apps → Special app access → All files access → Termux → Allow**
@@ -97,6 +97,9 @@ Confirm the path is right and view your exact subfolder names (e.g., `WhatsApp I
 ls -la "$BASE"
 ```
 
+> [!NOTE]
+> `$BASE` lives only in your current Termux shell session. If you close or restart Termux mid-guide, re-run Step 2 above before running Steps 4–6.
+
 ---
 
 ## 3. Safety Check on 1 Single Photo
@@ -107,10 +110,11 @@ Before touching thousands of files, test on one older photo. First list 5 filena
 ls "$BASE"/WhatsApp*Images | head -n 5
 ```
 
-Pick one filename from that output (e.g., `IMG-20240512-WA0003.jpg`), replace the filename at the end of this line, and run it *(swap `WhatsApp Images` to `WhatsApp Business Images` if `ls "$BASE"` showed that name)*:
+Pick one filename from that output (e.g., `IMG-20240512-WA0003.jpg`), set `<SUBFOLDER>` (`WhatsApp Images` vs `WhatsApp Business Images`) and `<TEST_FILE>`, and run:
 
+<!-- inputs: SUBFOLDER="Images folder|WhatsApp Images", TEST_FILE="Photo filename|IMG-20240512-WA0003.jpg" -->
 ```bash
-exiftool -overwrite_original_in_place '-AllDates<${filename;s/WA.*//} 12:00:00' '-FileModifyDate<${filename;s/WA.*//} 12:00:00' "$BASE/WhatsApp Images/IMG-20240512-WA0003.jpg"
+exiftool -overwrite_original_in_place '-AllDates<${filename;s/WA.*//} 12:00:00' '-FileModifyDate<${filename;s/WA.*//} 12:00:00' "$BASE/<SUBFOLDER>/<TEST_FILE>"
 ```
 
 Check that single file in your file manager (e.g., Solid Explorer)—its date should flip immediately from today back to the date in its filename.
@@ -118,6 +122,8 @@ Check that single file in your file manager (e.g., Solid Explorer)—its date sh
 ---
 
 ## 4. Fix Photos, Videos, Animated GIFs & Video Notes (`ExifTool`)
+
+*(Reopened Termux? Re-run Step 2 first so `"$BASE"` is set.)*
 
 ### Option A — Fix all visual media in one sweep *(Recommended)*
 

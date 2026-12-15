@@ -25,7 +25,7 @@ No Python package, client secret, or administrator access is needed.
 
 Each user should create their own app and use their own public Client ID:
 
-1. Sign in to Simkl and open **Profile settings → Developer**.
+1. Sign in to Simkl and open [**Simkl Developer settings**](https://simkl.com/settings/developer/) (**Profile settings → Developer**).
 2. Choose **Register an app** / **Create an AUTH V2 app**.
 3. Select **TV, devices & command line**.
 4. Name it **Simkl to Trakt Import Helper**, then review and create it.
@@ -37,7 +37,11 @@ This app type does not need a client secret or redirect URL. The helper requests
 
 ## Run it
 
-1. Download [`simkl-to-trakt-import-helper.ps1`](./simkl-to-trakt-import-helper.ps1) or clone this repository and open this folder in PowerShell:
+1. Download [`simkl-to-trakt-import-helper.ps1`](./simkl-to-trakt-import-helper.ps1) (or pull it directly in PowerShell), then run it from that folder:
+
+```powershell
+Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/archive/simkl-to-trakt-import-helper/simkl-to-trakt-import-helper.ps1" -OutFile "simkl-to-trakt-import-helper.ps1"
+```
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\simkl-to-trakt-import-helper.ps1
@@ -46,7 +50,7 @@ powershell -ExecutionPolicy Bypass -File .\simkl-to-trakt-import-helper.ps1
 2. Paste your Simkl **Client ID** when asked. It is the public app ID, not an access token or secret.
 3. On the first run, the helper displays a short code and opens Simkl's PIN page. Enter the code there and approve read access for the app.
 4. Wait for the helper to create a JSON file. It opens the export folder when finished.
-5. In Trakt, open **Settings → Data → JSON File**, select the generated `.json`, review the preview, and start the import.
+5. In Trakt, open the [**Trakt JSON importer**](https://trakt.tv/settings/data) (**Settings → Data → JSON File**), select the generated `.json`, review the preview, and start the import.
 
 Keep the command window open until it says the export finished. If a PIN prompt appears again later, enter the new code and approve access.
 

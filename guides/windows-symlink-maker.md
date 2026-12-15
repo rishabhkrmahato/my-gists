@@ -19,7 +19,28 @@ Direct script: [`scripts/sym.ps1`](../scripts/sym.ps1)
 
 ## Setup
 
-1. Place [`sym.ps1`](../scripts/sym.ps1) in a `PATH` folder (e.g. `%USERPROFILE%\Documents\GitHub\_bin\`) alongside a 2-line `sym.cmd` wrapper:
+<details>
+<summary>One-Command _bin\ Bootstrap (PowerShell 5.1+ — downloads sym.ps1, writes sym.cmd, adds PATH)</summary>
+
+```powershell
+$bin = Join-Path $env:USERPROFILE 'Documents\GitHub\_bin'
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+New-Item -ItemType Directory -Path $bin -Force | Out-Null
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/scripts/sym.ps1' -OutFile (Join-Path $bin 'sym.ps1')
+$cmd = "@echo off`r`npowershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File `"%~dp0sym.ps1`" %*`r`n"
+[System.IO.File]::WriteAllText((Join-Path $bin 'sym.cmd'), $cmd, $utf8NoBom)
+
+$entries = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ })
+if ($entries -notcontains $bin) {
+    [Environment]::SetEnvironmentVariable('Path', (($entries + $bin) -join ';'), 'User')
+}
+```
+
+Close and reopen your terminal so Windows loads the updated `PATH`.
+
+</details>
+
+1. Or manually place [`sym.ps1`](../scripts/sym.ps1) in `%USERPROFILE%\Documents\GitHub\_bin\` alongside a 2-line `sym.cmd` wrapper:
 
 ```bat
 @echo off
@@ -32,12 +53,13 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0sym.ps1" %
 sym -InstallSendTo
 ```
 
-When invoked from **SendTo**, `sym` auto-detects any folder path currently on your clipboard so pressing `Enter` links the selected items straight into it. Run `sym -UninstallSendTo` to remove the shortcut.
+On Windows 11, use **Shift + Right-click** (or **Right-click → Show more options**) → **Send to → Symlink (sym)**. When invoked from **SendTo**, `sym` auto-detects any folder path currently on your clipboard so pressing `Enter` links the selected items straight into it. Run `sym -UninstallSendTo` to remove the shortcut.
 
 ---
 
 ## Common CLI Recipes
 
+<!-- copy: lines -->
 ```powershell
 # Launch the interactive workbench (target -> destination -> mode -> preview)
 sym

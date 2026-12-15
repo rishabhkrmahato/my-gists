@@ -30,10 +30,3 @@ if ($isInteractiveTty) {
         Invoke-Expression (&starship init powershell --print-full-init | Out-String)
     }
 }
-
-# Clipboard/argument URL slugifier
-function slug {
-    $t = if ($args.Count) { ($args | ForEach-Object { $_ }) -join ' ' } elseif ($MyInvocation.ExpectingInput) { ($input | ForEach-Object { $_ }) -join ' ' } else { Get-Clipboard -Raw }
-    $s = if ($t) { ($t.Normalize([Text.NormalizationForm]::FormKD) -replace '[\p{Mn}\p{Cf}]' -replace '[''\u2018\u2019]' -replace '&+', ' and ' -replace '%+', ' percent ' -replace '\$+', ' dollar ' -replace '[^a-z0-9]+', '-').Trim('-').ToLowerInvariant() }
-    if ($s) { Set-Clipboard -Value $s; $s } else { Write-Warning 'Nothing to slugify.' }
-}

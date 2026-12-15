@@ -20,9 +20,9 @@ py --version
 
 If Python is not installed yet:
 * **Fastest:** Run `python` in PowerShell to open the official Microsoft Store Python 3 installer, **or**
-* **Via `winget`:** Run `winget search --id Python.Python.3` and install the latest listed version (e.g., `winget install --id Python.Python.3.x -e`), then close and reopen your terminal.
+* **Via `winget` / official installer:** Run `winget search --id Python.Python.3` and install the exact latest ID shown (for example, `winget install --id Python.Python.3.13 -e`—replace `3.x` with the real version ID), or download from [python.org](https://www.python.org/downloads/windows/), then close and reopen your terminal.
 
-*(No `pip install` needed — the script uses Python's built-in standard library only.)*
+*(No `pip install` needed — the script uses Python's built-in standard library only. On macOS/Linux, run `python3 bookmarks-to-txt-csv.py ...`.)*
 
 ---
 
@@ -38,12 +38,13 @@ If Python is not installed yet:
 Download [`scripts/bookmarks-to-txt-csv.py`](../scripts/bookmarks-to-txt-csv.py) (click **Raw** → `Ctrl+S`), or pull it directly in PowerShell:
 
 ```powershell
-Invoke-WebRequest -Uri "https://raw.githubusercontent.com/rishabhkrmahato/my-gists/refs/heads/main/scripts/bookmarks-to-txt-csv.py" -OutFile "bookmarks-to-txt-csv.py"
+Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/scripts/bookmarks-to-txt-csv.py" -OutFile "bookmarks-to-txt-csv.py"
 ```
 
 ### Option A — Pass the file directly
+<!-- inputs: HTML_PATH="Path to bookmarks.html|C:\Users\You\Downloads\bookmarks.html" -->
 ```powershell
-py bookmarks-to-txt-csv.py "C:\Users\<You>\Downloads\bookmarks.html"
+py bookmarks-to-txt-csv.py "<HTML_PATH>"
 ```
 
 ### Option B — Interactive prompt (supports drag & drop)

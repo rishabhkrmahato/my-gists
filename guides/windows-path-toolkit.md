@@ -59,7 +59,7 @@ flash -clear
 
 ## 2. Explorer & Global Hotkeys (AHK v2)
 
-Requires [AutoHotkey v2](https://www.autohotkey.com/) (`winget install AutoHotkey.AutoHotkey`).
+Requires [AutoHotkey v2](https://www.autohotkey.com/) (`winget install --id AutoHotkey.AutoHotkey -e`, then close and reopen your terminal). The `Win+~` Quake cold-start guard also requires **Windows Terminal** (`wt.exe` — see [Terminal Setup](../configs/terminal/README.md)).
 
 Scripts: [`scripts/terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk) & [`scripts/rnd-key.ahk`](../scripts/rnd-key.ahk)
 
@@ -86,9 +86,50 @@ Scripts: [`scripts/slug.ps1`](../scripts/slug.ps1) & [`scripts/rnd.ps1`](../scri
 
 ## 4. One-Time Setup & Auto-Start
 
+<details>
+<summary>One-Command _bin\ Bootstrap (PowerShell 5.1+ — downloads all 6 scripts, writes .cmd shims & start-hotkeys.ahk, adds PATH)</summary>
+
+```powershell
+$bin = Join-Path $env:USERPROFILE 'Documents\GitHub\_bin'
+$base = 'https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/scripts'
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+New-Item -ItemType Directory -Path $bin -Force | Out-Null
+
+foreach ($file in @('flash.ps1', 'slug.ps1', 'rnd.ps1', 'flash-key.ahk', 'rnd-key.ahk', 'terminal-and-newfile.ahk')) {
+    Invoke-WebRequest -UseBasicParsing -Uri "$base/$file" -OutFile (Join-Path $bin $file)
+}
+foreach ($cmdName in @('flash', 'slug', 'rnd')) {
+    $cmd = "@echo off`r`npowershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File `"%~dp0$cmdName.ps1`" %*`r`n"
+    [System.IO.File]::WriteAllText((Join-Path $bin "$cmdName.cmd"), $cmd, $utf8NoBom)
+}
+
+$launcher = @'
+#Requires AutoHotkey v2.0
+#SingleInstance Force
+#NoTrayIcon
+
+scripts := ["flash-key.ahk", "rnd-key.ahk", "terminal-and-newfile.ahk"]
+for name in scripts {
+    full := A_ScriptDir "\" name
+    if FileExist(full)
+        try Run('"' A_AhkPath '" "' full '"')
+}
+'@
+[System.IO.File]::WriteAllText((Join-Path $bin 'start-hotkeys.ahk'), ($launcher + "`n"), $utf8NoBom)
+
+$entries = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ })
+if ($entries -notcontains $bin) {
+    [Environment]::SetEnvironmentVariable('Path', (($entries + $bin) -join ';'), 'User')
+}
+```
+
+Close and reopen your terminal so Windows loads `%USERPROFILE%\Documents\GitHub\_bin\` on `PATH`.
+
+</details>
+
 ### 1. Put the CLI scripts on `PATH`
 
-Drop `flash.ps1`, `slug.ps1`, and `rnd.ps1` into any folder on your Windows User `PATH` (e.g., `%USERPROFILE%\bin\`) alongside a 2-line `.cmd` wrapper for each (`flash.cmd`, `slug.cmd`, `rnd.cmd`) so they work identically from PowerShell, CMD, and `Win + R`:
+If setting up manually, drop [`flash.ps1`](../scripts/flash.ps1), [`slug.ps1`](../scripts/slug.ps1), and [`rnd.ps1`](../scripts/rnd.ps1) into `%USERPROFILE%\Documents\GitHub\_bin\` alongside a 2-line `.cmd` wrapper for each (`flash.cmd`, `slug.cmd`, `rnd.cmd`) so they work identically from PowerShell, CMD, and `Win + R`:
 
 ```bat
 @echo off
@@ -99,7 +140,16 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0<name>.ps1
 
 ### 2. Auto-start the AHK v2 hotkeys cleanly
 
-Drop `flash-key.ahk`, `rnd-key.ahk`, and `terminal-and-newfile.ahk` into the same folder, save this tiny allowlist launcher alongside them as `start-hotkeys.ahk`, and place **one shortcut** to `start-hotkeys.ahk` in `shell:startup`:
+Drop [`flash-key.ahk`](../scripts/flash-key.ahk), [`rnd-key.ahk`](../scripts/rnd-key.ahk), and [`terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk) into `%USERPROFILE%\Documents\GitHub\_bin\`, save this tiny allowlist launcher alongside them as `start-hotkeys.ahk`, and place **one shortcut** to `start-hotkeys.ahk` in `shell:startup`:
+
+<details>
+<summary>How to add start-hotkeys.ahk to shell:startup</summary>
+
+1. Press `Win + R`, type `shell:startup`, and press **Enter** to open your Windows Startup folder.
+2. Right-click inside the folder → **New → Shortcut** (or right-click `start-hotkeys.ahk` → **Create shortcut** and move it into `shell:startup`).
+3. Double-click `start-hotkeys.ahk` once right away so hotkeys are active without rebooting.
+
+</details>
 
 ```autohotkey
 #Requires AutoHotkey v2.0

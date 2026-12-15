@@ -6,6 +6,13 @@ A zero-wrapper, single-command approach for grabbing SoundCloud tracks, sets, an
 
 ---
 
+## Prerequisites
+
+* `yt-dlp` installed — see [`yt-dlp` on Windows](./yt-dlp-windows.md) or [`yt-dlp` on Termux](./yt-dlp-termux.md).
+* **`ffmpeg` on `PATH`** — required for `--embed-thumbnail` and `-x --audio-format m4a`.
+
+---
+
 ## Why `--ignore-config` Matters
 
 If you use a global `yt-dlp` config (like the Windows or Termux guides in this repo) that sets `-f "bv+ba..."` or `--merge-output-format mp4`, SoundCloud downloads can fail or try to force an `.mp4` container onto audio-only streams. Passing `--ignore-config` isolates SoundCloud grabs cleanly without editing your main video config.
@@ -14,6 +21,7 @@ If you use a global `yt-dlp` config (like the Windows or Termux guides in this r
 
 ## 1. Core Command (Windows & Termux)
 
+<!-- inputs: SOUNDCLOUD_URL="SoundCloud track or playlist URL" -->
 ```bash
 yt-dlp --ignore-config -f "bestaudio/best" --embed-thumbnail --embed-metadata -o "%(uploader)s - %(title)s.%(ext)s" "<SOUNDCLOUD_URL>"
 ```
@@ -21,6 +29,7 @@ yt-dlp --ignore-config -f "bestaudio/best" --embed-thumbnail --embed-metadata -o
 ### Useful Additions
 
 * **Force `.m4a` or `.opus` if your player dislikes raw stream containers:**
+  <!-- inputs: SOUNDCLOUD_URL="SoundCloud track or playlist URL" -->
   ```bash
   yt-dlp --ignore-config -f "bestaudio/best" -x --audio-format m4a --embed-thumbnail --embed-metadata -o "%(uploader)s - %(title)s.%(ext)s" "<SOUNDCLOUD_URL>"
   ```
@@ -53,3 +62,18 @@ sccdl() {
 ```
 
 Usage after reloading your shell: `sccdl "<SOUNDCLOUD_URL>"`.
+
+<details>
+<summary>First time editing a shell profile? (PowerShell $PROFILE & Termux ~/.bashrc)</summary>
+
+* **Windows PowerShell:** Create/open `$PROFILE` and allow local scripts once if blocked on startup:
+  ```powershell
+  if (!(Test-Path $PROFILE)) { New-Item -ItemType File -Force -Path $PROFILE | Out-Null }; notepad $PROFILE
+  Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
+  ```
+* **Termux:** Open `~/.bashrc` with `nano ~/.bashrc`, save (`Ctrl+O`, `Enter`, `Ctrl+X`), then reload:
+  ```bash
+  source ~/.bashrc
+  ```
+
+</details>

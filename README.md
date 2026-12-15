@@ -32,6 +32,16 @@
 > [!TIP]
 > **Preface** — A single clean home for utilities too useful to lose and too compact for standalone repositories. Every entry here is self-contained, tested on real machines, and written to stay readable months later.
 
+<details>
+<summary>Fresh Windows PC — Exact Byte-to-Byte Restore Order</summary>
+
+1. [**Terminal, Nerd Font, Starship & Shell Profiles**](./configs/terminal/README.md) — Install Windows Terminal, PowerShell 7, Git, `CaskaydiaCove NF`, and Starship, then drop in the 5 config/profile files.
+2. [**VS Code AMOLED Zero-AI Setup**](./configs/vscode/README.md) — Install VS Code + extensions first, then apply the pure-black `#000000` `settings.json`.
+3. **`_bin\` PATH Toolkit & Hotkeys** — Bootstrap [`ai-workflow.md`](./guides/ai-workflow.md) (`ctx`/`xdf`), [`windows-symlink-maker.md`](./guides/windows-symlink-maker.md) (`sym`), [`windows-folder-snapshotter.md`](./guides/windows-folder-snapshotter.md) (`tre`), and [`windows-path-toolkit.md`](./guides/windows-path-toolkit.md) (`flash`/`slug`/`rnd` + AHK v2 `shell:startup`).
+4. **Native Media & CLI Utilities** — Set up [`yt-dlp-windows.md`](./guides/yt-dlp-windows.md), [`ffmpeg-recipes.md`](./guides/ffmpeg-recipes.md), and [`windows-cli-oneliners.md`](./guides/windows-cli-oneliners.md).
+
+</details>
+
 ---
 
 ## I. Field Guides
@@ -118,13 +128,13 @@ TrueColor PowerShell 5.1+ CLI and Explorer `SendTo` symlink, junction, and hardl
 
 <br>
 
-▸ [**Windows Folder Snapshotter**](./guides/windows-folder-snapshotter.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-7C3AED?style=flat-square)  
+▸ [**Windows Folder Snapshotter**](./guides/windows-folder-snapshotter.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-7C3AED?style=flat-square) <!-- added: 2026-12-15 -->  
 100% read-only PowerShell 5.1+ folder snapshotter and Explorer `SendTo` tool exporting AI-optimized Markdown, single-file AMOLED/Light HTML explorers, Unicode trees, and JSON with loop-safe reparse handling.  
 <sub>↳ Direct script: [`scripts/tre.ps1`](./scripts/tre.ps1) (synced byte-identical with `_bin\`; zero external dependencies).</sub>
 
 <br>
 
-▸ [**Flash Thoughts & Windows PATH Toolkit**](./guides/windows-path-toolkit.md) &nbsp;![Windows · PowerShell & AHK](https://img.shields.io/badge/Windows_%C2%B7_PS_%26_AHK-7C3AED?style=flat-square)  
+▸ [**Flash Thoughts & Windows PATH Toolkit**](./guides/windows-path-toolkit.md) &nbsp;![Windows · PowerShell & AHK](https://img.shields.io/badge/Windows_%C2%B7_PS_%26_AHK-7C3AED?style=flat-square) <!-- added: 2026-12-15 -->  
 `flash` instant thought capture (`Ctrl+Alt+F` multi-line popup, timestamped CLI notes, `-ai` merge bundler) paired with Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N`, `Win+~` Quake cold-start, `Ctrl+Alt+R`) and `slug`/`rnd` clipboard micro-CLIs.  
 <sub>↳ Direct scripts: [`flash.ps1`](./scripts/flash.ps1), [`flash-key.ahk`](./scripts/flash-key.ahk), [`terminal-and-newfile.ahk`](./scripts/terminal-and-newfile.ahk), [`slug.ps1`](./scripts/slug.ps1), [`rnd.ps1`](./scripts/rnd.ps1), & [`rnd-key.ahk`](./scripts/rnd-key.ahk) (synced byte-identical with `_bin\`).</sub>
 
@@ -143,7 +153,7 @@ A resilient Netflix Viewing Activity → Simkl CSV exporter (`CONFIG`-driven sel
 <br>
 
 ▸ [**Windows Terminal + Starship + Shell Profiles**](./configs/terminal/README.md) &nbsp;![Windows · Terminal](https://img.shields.io/badge/Windows_%C2%B7_Terminal-0891B2?style=flat-square)  
-AMOLED Minimal Windows Terminal appearance paired with a crisp Starship prompt, PowerShell 7 (`PSReadLine` + `OSC 9;9` pane path inheritance + `slug` helper), and Git Bash startup configs.  
+AMOLED Minimal Windows Terminal appearance paired with a crisp Starship prompt, PowerShell 7 (`PSReadLine` + `OSC 9;9` pane path inheritance), and Git Bash startup configs.  
 <sub>↳ Includes [`settings.json`](./configs/terminal/settings.json), [`starship.toml`](./configs/terminal/starship.toml), [`Microsoft.PowerShell_profile.ps1`](./configs/terminal/Microsoft.PowerShell_profile.ps1), [`.bashrc`](./configs/terminal/.bashrc), and [`.bash_profile`](./configs/terminal/.bash_profile).</sub>
 
 <br>

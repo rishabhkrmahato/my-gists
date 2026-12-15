@@ -5,13 +5,13 @@
 Unlock password-protected PDFs (bank statements, payslips, Aadhaar/ID exports) **100% offline** directly on your phone—no web uploaders, no ads, and no file size limits.
 
 > [!NOTE]
-> **Why `qpdf`?** `qpdf` is native C++, lightweight, and actively maintained in Termux (unlike legacy `pdftk`, which depends on heavy Java runtimes and regularly breaks across Termux updates).
+> **Why [`qpdf`](https://github.com/qpdf/qpdf)?** `qpdf` is native C++, lightweight, and actively maintained in Termux (unlike legacy `pdftk`, which depends on heavy Java runtimes and regularly breaks across Termux updates).
 
 ---
 
 ## 1. Install `qpdf` in Termux
 
-*(Requires Termux from **F-Droid** or official [GitHub Releases](https://github.com/termux/termux-app/releases)—not the Play Store build.)*
+*(Requires Termux from [**F-Droid**](https://f-droid.org/packages/com.termux/) or official [GitHub Releases](https://github.com/termux/termux-app/releases)—not the Play Store build.)*
 
 ```bash
 termux-setup-storage
@@ -25,24 +25,30 @@ pkg install qpdf -y
 
 Move into your `Downloads` folder and run `qpdf` with **single quotes** around the password so special characters like `$`, `!`, or spaces aren't interpreted by Bash:
 
+<!-- inputs: PASSWORD="PDF Password|YOUR_PASSWORD", IN_PDF="Locked PDF|locked.pdf", OUT_PDF="Output PDF|unlocked.pdf" -->
 ```bash
 cd ~/storage/downloads
-qpdf --password='YOUR_PASSWORD' --decrypt "locked.pdf" "unlocked.pdf"
+qpdf --password='<PASSWORD>' --decrypt "<IN_PDF>" "<OUT_PDF>"
 ```
 
-* **`unlocked.pdf`** is saved cleanly in the same folder with encryption permanently removed.
-* If the file opens without prompting after decryption, you can delete `locked.pdf`.
+* **`<OUT_PDF>`** is saved cleanly in the same folder with encryption permanently removed.
+* If the file opens without prompting after decryption, you can delete `<IN_PDF>`.
 
 ---
 
 ## 3. Privacy & Windows Equivalent
 
 * **Offline privacy:** Sensitive documents like bank statements and tax PDFs never leave your device—everything runs locally in memory/storage.
-* **Windows equivalent:** Install `qpdf` via WinGet and run the exact same command in PowerShell:
+* **Windows equivalent:** Install `qpdf` via WinGet:
   ```powershell
   winget install --id QPDF.QPDF -e
-  qpdf --password='YOUR_PASSWORD' --decrypt "locked.pdf" "unlocked.pdf"
   ```
+  **Close and reopen PowerShell** so `qpdf` is on `PATH`, then decrypt in **PowerShell**:
+  <!-- inputs: PASSWORD="PDF Password|YOUR_PASSWORD", IN_PDF="Locked PDF|locked.pdf", OUT_PDF="Output PDF|unlocked.pdf" -->
+  ```powershell
+  qpdf --password='<PASSWORD>' --decrypt "<IN_PDF>" "<OUT_PDF>"
+  ```
+  *(Note: Single quotes `'...'` work in **PowerShell** and **Bash/Termux**—do **not** use single quotes in Windows CMD, where `cmd.exe` passes `'` as a literal character inside the password.)*
 
 ---
 

@@ -9,13 +9,13 @@ A zero-script, native `yt-dlp` setup for Android using Termux. Once configured, 
 ## 1. Prerequisites & Install
 
 > [!IMPORTANT]
-> Install **Termux** from **F-Droid** or official [GitHub Releases](https://github.com/termux/termux-app/releases). Do not use the Google Play Store build—it is outdated and breaks `pkg` updates.
+> Install **Termux** from [**F-Droid**](https://f-droid.org/packages/com.termux/) or official [GitHub Releases](https://github.com/termux/termux-app/releases). Do not use the Google Play Store build—it is outdated and breaks `pkg` updates.
 
 1. Grant storage access so Termux can write to `~/storage/downloads`:
    ```bash
    termux-setup-storage
    ```
-2. Update packages and install Python, FFmpeg, Deno, and `yt-dlp[default]`:
+2. Update packages *(press **Enter** if prompted about keeping default config files)* and install Python, FFmpeg, Deno, and `yt-dlp[default]`:
    ```bash
    pkg update && pkg upgrade -y
    pkg install python ffmpeg deno -y
@@ -61,6 +61,7 @@ EOF
    Look at the top lines for `[debug] User config ".../.config/yt-dlp/config"` and `[debug] JS runtimes: deno-...` *(ignore the expected `ERROR: You must provide at least one URL.` at the end)*.
 
 2. **Test format selection without downloading:**
+   <!-- inputs: URL="Video or Playlist URL" -->
    ```bash
    yt-dlp --simulate --no-playlist "<URL>"
    ```
@@ -69,9 +70,18 @@ EOF
 
 ## 4. Daily Usage & Updates
 
-* **Download a video or playlist:** `yt-dlp "<URL>"`
-* **Download only one video from a `&list=` link:** `yt-dlp --no-playlist "<URL>"`
-* **Bypass your config temporarily:** `yt-dlp --ignore-config "<URL>"`
+<!-- inputs: URL="Video or Playlist URL" -->
+<!-- copy: lines -->
+```bash
+# Download a video or playlist
+yt-dlp "<URL>"
+
+# Download only one video from a &list= link
+yt-dlp --no-playlist "<URL>"
+
+# Bypass your config temporarily
+yt-dlp --ignore-config "<URL>"
+```
 * **Update `yt-dlp` and Termux packages:**
   ```bash
   pip install -U "yt-dlp[default]" && pkg update && pkg upgrade -y

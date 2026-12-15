@@ -8,18 +8,29 @@ A **zero-dependency** Python utility for bulk IMDb work. Leave it running in a t
 
 ---
 
-## 1. Run It
+## 1. Prerequisites
 
-Requires Python 3 on Windows (no `pip install` needed—uses Windows' native clipboard API).
+Requires **Python 3** on Windows (no `pip install` needed—uses Windows' native clipboard API). Check in PowerShell:
+
+```powershell
+py --version
+```
+
+If Python is not installed yet, run `python` to open the Microsoft Store installer, use `winget search --id Python.Python.3`, or download from [python.org](https://www.python.org/downloads/windows/) (then close and reopen your terminal). See [Python troubleshooting](./bookmarks-to-txt-csv.md#5-troubleshooting) if `py` isn't recognized.
+
+---
+
+## 2. Download & Run
 
 Download [`scripts/imdb-id-clipboard.py`](../scripts/imdb-id-clipboard.py) or pull it in PowerShell:
 
 ```powershell
-Invoke-WebRequest -Uri "https://raw.githubusercontent.com/rishabhkrmahato/my-gists/refs/heads/main/scripts/imdb-id-clipboard.py" -OutFile "imdb-id-clipboard.py"
+Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/scripts/imdb-id-clipboard.py" -OutFile "imdb-id-clipboard.py"
 ```
 
-Start watching:
+Start watching (choose one mode):
 
+<!-- copy: lines -->
 ```powershell
 # Auto-replace clipboard with the extracted ID
 py imdb-id-clipboard.py
@@ -32,7 +43,7 @@ Press `Ctrl+C` when done.
 
 ---
 
-## 2. Example
+## 3. Example
 
 Copy any IMDb link (such as `imdb.com/title/tt10251286/?ref_=ttep_ep1`), and the terminal logs:
 

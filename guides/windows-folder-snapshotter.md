@@ -19,14 +19,33 @@ Direct script: [`scripts/tre.ps1`](../scripts/tre.ps1)
 
 ## Quick Setup (`PATH` + `.cmd` Wrapper)
 
-1. Place [`tre.ps1`](../scripts/tre.ps1) in a `PATH` folder (e.g., `%USERPROFILE%\Documents\GitHub\_bin\`) alongside a 2-line `tre.cmd` shim so it runs identically from PowerShell, CMD, and `Win + R`:
+<details>
+<summary>One-Command _bin\ Bootstrap (PowerShell 5.1+ — downloads tre.ps1, writes tre.cmd, adds PATH)</summary>
+
+```powershell
+$bin = Join-Path $env:USERPROFILE 'Documents\GitHub\_bin'
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+New-Item -ItemType Directory -Path $bin -Force | Out-Null
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/scripts/tre.ps1' -OutFile (Join-Path $bin 'tre.ps1')
+$cmd = "@echo off`r`npowershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File `"%~dp0tre.ps1`" %*`r`n"
+[System.IO.File]::WriteAllText((Join-Path $bin 'tre.cmd'), $cmd, $utf8NoBom)
+
+$entries = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ })
+if ($entries -notcontains $bin) {
+    [Environment]::SetEnvironmentVariable('Path', (($entries + $bin) -join ';'), 'User')
+}
+```
+
+Close and reopen your terminal so Windows loads the updated `PATH`.
+
+</details>
+
+1. Or manually place [`tre.ps1`](../scripts/tre.ps1) in `%USERPROFILE%\Documents\GitHub\_bin\` alongside a 2-line `tre.cmd` shim so it runs identically from PowerShell, CMD, and `Win + R`:
 
 ```bat
 @echo off
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0tre.ps1" %*
 ```
-
-*(Raw script path if grabbing directly: `raw.githubusercontent.com/rishabhkrmahato/my-gists/refs/heads/main/scripts/tre.ps1` — prepend `https://`.)*
 
 2. *(Optional)* Set `TRE_OUT_DIR` to override the default save directory (`%USERPROFILE%\Downloads`) used by `-Save`, `-Html`, `-Open`, `-Reveal`, and >1 MB clipboard auto-saves.
 
@@ -36,7 +55,7 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0tre.ps1" %
 tre -InstallSendTo
 ```
 
-Right-clicking any folder → **Send to → Snapshot Tree (tre)** opens a 4-choice prompt (`[1]` AI Markdown → Clipboard, `[2]` Interactive HTML → Save & Open, `[3]` Classic Tree → Clipboard, `[4]` Full Interactive Menu). Run `tre -UninstallSendTo` to remove `Snapshot Tree (tre).lnk`.
+On Windows 11, **Shift + Right-click** (or **Right-click → Show more options**) on any folder → **Send to → Snapshot Tree (tre)** opens a 4-choice prompt (`[1]` AI Markdown → Clipboard, `[2]` Interactive HTML → Save & Open, `[3]` Classic Tree → Clipboard, `[4]` Full Interactive Menu). Run `tre -UninstallSendTo` to remove `Snapshot Tree (tre).lnk`.
 
 ---
 
@@ -95,6 +114,7 @@ Right-clicking any folder → **Send to → Snapshot Tree (tre)** opens a 4-choi
 
 ## Practical Examples
 
+<!-- copy: lines -->
 ```powershell
 # Snapshot current directory as AI-optimized Markdown -> clipboard
 tre

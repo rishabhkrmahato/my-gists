@@ -4,7 +4,10 @@
 
 A lightweight, single-file, zero-dependency browser utility (`bookmark-merger.html`) that cleans, deduplicates, and merges 1 or 2 Netscape bookmark HTML exports into a single standard bookmark file (`output.html`).
 
-> **Direct Download:** Right-click → **Save link as...** on [bookmark-merger.html](https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/one-offs/bookmark-merger/bookmark-merger.html), then double-click the saved file to run locally.
+> **Direct Download:** Right-click → **Save link as...** on [bookmark-merger.html](https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/one-offs/bookmark-merger/bookmark-merger.html), then double-click the saved file to run locally. Or grab it in PowerShell:
+> ```powershell
+> Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/one-offs/bookmark-merger/bookmark-merger.html" -OutFile "bookmark-merger.html"
+> ```
 
 ---
 
@@ -41,7 +44,7 @@ A lightweight, single-file, zero-dependency browser utility (`bookmark-merger.ht
    * **Chrome:** `chrome://bookmarks` (or `Ctrl + Shift + O`) → **`⋮`** → **Export bookmarks**.
    * **Firefox / Brave / Other:** Open Bookmark Manager → **Export Bookmarks to HTML**.
 2. **Run the Merger:**
-   * Open [`bookmark-merger.html`](./bookmark-merger.html) locally in any modern browser.
+   * Open the **downloaded** `bookmark-merger.html` file locally in any modern browser *(clicking [`bookmark-merger.html`](./bookmark-merger.html) on GitHub previews HTML source code instead of running the page; once GitHub Pages is live, the relative link also works live)*.
    * Drop 1 or 2 exported `.html` files into the slots.
    * Choose your sort order, duplicate rule, and normalization toggles, then click **Merge & Deduplicate Bookmarks**.
 3. **Download & Import:**
