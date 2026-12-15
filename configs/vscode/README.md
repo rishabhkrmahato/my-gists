@@ -30,5 +30,5 @@ Copy `settings.json` to:
 
 > [!NOTE]
 > **Heads-Up (Opinionated Defaults):**
-> * `settings.json` enables `"explorer.confirmDelete": false` and `"git.confirmSync": false` for fast keyboard-first workflows.
+> * `settings.json` sets `"explorer.confirmDelete": false` and `"explorer.confirmDragAndDrop": false` for fast file operations, with manual save (`Ctrl+S`) and manual format (`Shift+Alt+F`) instead of auto-save/format-on-save.
 > * `extensions.txt` includes language extensions like Kotlin and Python—feel free to trim any lines you don't need before running Step 1.
