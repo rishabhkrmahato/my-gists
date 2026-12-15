@@ -2,7 +2,7 @@
 
 # Flash Thoughts & Windows PATH Toolkit
 
-A lightweight, zero-dependency Windows `PATH` toolkit combining **Flash Thoughts** (instant CLI & `Ctrl+Alt+F` multi-line thought capture + AI merge bundler) with Windows 11 File Explorer hotkeys (`Ctrl+Alt+T/N/R`) and `slug` / `rnd` clipboard micro-CLIs.
+A lightweight, zero-dependency Windows `PATH` toolkit combining **Flash Thoughts** (instant CLI & `Ctrl+Alt+F` multi-line thought capture + AI merge bundler) with Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N/R`, `Win+~`) and `slug` / `rnd` clipboard micro-CLIs.
 
 Direct scripts: [`flash.ps1`](../scripts/flash.ps1) · [`flash-key.ahk`](../scripts/flash-key.ahk) · [`terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk) · [`rnd-key.ahk`](../scripts/rnd-key.ahk) · [`slug.ps1`](../scripts/slug.ps1) · [`rnd.ps1`](../scripts/rnd.ps1)
 
@@ -67,6 +67,7 @@ Scripts: [`scripts/terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ah
 | :--- | :--- | :--- |
 | **`Ctrl+Alt+T`** | File Explorer & Desktop | Queries the active Windows 11 Explorer tab via `IShellBrowser` COM (or Desktop), opens Windows Terminal (`wt.exe -d`) in that exact directory, and focuses the new window. |
 | **`Ctrl+Alt+N`** | File Explorer & Desktop | Prompts for a filename and creates a 0-byte file—supports dotfiles (`.env`), nested paths (`src/app.js`, auto-creating parent folders), and rejects Windows reserved names (`CON`, `PRN`, `AUX`, `NUL`, `COM1–9`, `LPT1–9`) or illegal characters. |
+| **`Win+~`** (`#sc029`) | Global (when `WindowsTerminal.exe` is closed) | Cold-start + focus guard: launches Quake Mode (`wt.exe -w _quake`), waits for `CASCADIA_HOSTING_WINDOW_CLASS`, and forces keyboard focus (`WinRestore` / `WinActivate` retry loop). Once `WindowsTerminal.exe` is running, the guard yields to Windows Terminal's native `Win+~` Quake toggle. |
 | **`Ctrl+Alt+R`** | Global (any app) | Generates a `yyMMdd_xxxx` lowercase hex token, copies it to the clipboard (with 3x busy retry), and shows a brief tooltip. |
 
 ---

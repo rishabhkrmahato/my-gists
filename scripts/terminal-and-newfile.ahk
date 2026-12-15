@@ -10,6 +10,9 @@
    Ctrl + Alt + T  -> Open Windows Terminal in current folder
    Ctrl + Alt + N  -> New 0-byte blank file (supports dotfiles & sub/paths)
 
+ Global Shortcuts:
+   Win + ~         -> Cold-start Windows Terminal Quake Mode (when closed)
+
  Manage:
    Reload after editing : Double-click this file (replaces running instance)
    Stop right now       : Run in PS/CMD -> taskkill /im AutoHotkey* /f
@@ -119,6 +122,30 @@
     }
 }
 
+#HotIf
+
+; Global Quake Mode cold-start guard (when WT is closed, launch _quake & focus it; when running, WT handles Win+~ natively)
+#HotIf !ProcessExist("WindowsTerminal.exe")
+#sc029:: {
+    try Run("wt.exe -w _quake")
+    catch {
+        ToolTip("Windows Terminal not found.")
+        SetTimer(() => ToolTip(), -1500)
+        return
+    }
+    if (hwnd := WinWait("ahk_class CASCADIA_HOSTING_WINDOW_CLASS ahk_exe WindowsTerminal.exe", , 4)) {
+        loop 4 {
+            try {
+                if (WinGetMinMax(hwnd) == -1)
+                    WinRestore(hwnd)
+                WinActivate(hwnd)
+            }
+            if WinWaitActive(hwnd, , 0.15)
+                break
+            Sleep(60)
+        }
+    }
+}
 #HotIf
 
 ; Reads the active tab's exact path on Windows 11 File Explorer (or Desktop)

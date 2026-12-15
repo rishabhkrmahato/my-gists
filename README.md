@@ -125,7 +125,7 @@ TrueColor PowerShell 5.1+ CLI and Explorer `SendTo` symlink, junction, and hardl
 <br>
 
 ▸ [**Flash Thoughts & Windows PATH Toolkit**](./guides/windows-path-toolkit.md) &nbsp;![Windows · PowerShell & AHK](https://img.shields.io/badge/Windows_%C2%B7_PS_%26_AHK-7C3AED?style=flat-square)  
-`flash` instant thought capture (`Ctrl+Alt+F` multi-line popup, timestamped CLI notes, `-ai` merge bundler) paired with Windows 11 Explorer hotkeys (`Ctrl+Alt+T/N`, `Ctrl+Alt+R`) and `slug`/`rnd` clipboard micro-CLIs.  
+`flash` instant thought capture (`Ctrl+Alt+F` multi-line popup, timestamped CLI notes, `-ai` merge bundler) paired with Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N`, `Win+~` Quake cold-start, `Ctrl+Alt+R`) and `slug`/`rnd` clipboard micro-CLIs.  
 <sub>↳ Direct scripts: [`flash.ps1`](./scripts/flash.ps1), [`flash-key.ahk`](./scripts/flash-key.ahk), [`terminal-and-newfile.ahk`](./scripts/terminal-and-newfile.ahk), [`slug.ps1`](./scripts/slug.ps1), [`rnd.ps1`](./scripts/rnd.ps1), & [`rnd-key.ahk`](./scripts/rnd-key.ahk) (synced byte-identical with `_bin\`).</sub>
 
 <br>

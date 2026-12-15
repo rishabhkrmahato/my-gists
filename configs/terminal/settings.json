@@ -2,6 +2,7 @@
     "$help": "https://aka.ms/terminal-documentation",
     "$schema": "https://aka.ms/terminal-profiles-schema",
     "actions": [],
+    "centerOnLaunch": true,
     "copyFormatting": "none",
     "copyOnSelect": true,
     "defaultProfile": "{574e775e-4f2a-5b96-ac1e-a2962a402336}",
@@ -28,6 +29,7 @@
             "keys": "ctrl+shift+space"
         }
     ],
+    "launchMode": "default",
     "newTabMenu":
     [
         {
@@ -128,6 +130,7 @@
             "tab":
             {
                 "background": "terminalBackground",
+                "iconStyle": "default",
                 "showCloseButton": "hover",
                 "unfocusedBackground": "#00000000"
             },
@@ -139,8 +142,10 @@
             "window":
             {
                 "applicationTheme": "dark",
-                "frame": "#1C1C20",
-                "unfocusedFrame": "#121216"
+                "experimental.rainbowFrame": false,
+                "frame": "#1C1C20FF",
+                "unfocusedFrame": "#121216FF",
+                "useMica": false
             }
         }
     ],
