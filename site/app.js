@@ -31,6 +31,7 @@
 
   const els = {
     topbar: document.querySelector('.topbar'),
+    readProgress: document.getElementById('readProgress'),
     layout: document.querySelector('.layout'),
     navToggle: document.getElementById('navToggle'),
     brandHome: document.getElementById('brandHome'),
@@ -85,6 +86,7 @@
     modalBlobUrl: null,
     modalText: '',
     renderId: 0,
+    enterEndHandler: null,
     slugCounts: new Map(),
     markedConfigured: false
   };
@@ -1462,6 +1464,37 @@
     return text;
   }
 
+  function updateReadProgress() {
+    if (!els.readProgress || els.readProgress.hidden) return;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    els.readProgress.style.setProperty('--read-progress', pct.toFixed(4));
+  }
+
+  function clearContentEnter() {
+    if (state.enterEndHandler) {
+      els.content.removeEventListener('animationend', state.enterEndHandler);
+      state.enterEndHandler = null;
+    }
+    els.content.classList.remove('is-entering');
+  }
+
+  function triggerContentEnter() {
+    clearContentEnter();
+    void els.content.offsetWidth;
+    const onAnimationEnd = (e) => {
+      if (e.target !== els.content) return;
+      els.content.classList.remove('is-entering');
+      els.content.removeEventListener('animationend', onAnimationEnd);
+      if (state.enterEndHandler === onAnimationEnd) {
+        state.enterEndHandler = null;
+      }
+    };
+    state.enterEndHandler = onAnimationEnd;
+    els.content.addEventListener('animationend', onAnimationEnd);
+    els.content.classList.add('is-entering');
+  }
+
   async function loadDoc(relPath, hash = '') {
     const token = ++state.renderId;
     state.currentPath = relPath;
@@ -1469,6 +1502,11 @@
 
     const isHome = relPath === 'README.md';
     els.docBar.hidden = isHome;
+    if (els.readProgress) {
+      els.readProgress.hidden = true;
+      els.readProgress.style.setProperty('--read-progress', '0');
+    }
+    clearContentEnter();
     if (!isHome) {
       els.docPath.textContent = relPath;
     }
@@ -1522,12 +1560,23 @@
       } else {
         window.scrollTo(0, 0);
       }
+      if (els.readProgress) {
+        els.readProgress.hidden = isHome;
+        els.readProgress.style.setProperty('--read-progress', '0');
+        updateReadProgress();
+      }
       if (state.tocUpdateFn) state.tocUpdateFn();
+      triggerContentEnter();
     } catch (err) {
       if (token !== state.renderId) return;
       clearTocScrollSpy();
       state.tocHasHeadings = false;
       syncTocVisibility();
+      if (els.readProgress) {
+        els.readProgress.hidden = true;
+        els.readProgress.style.setProperty('--read-progress', '0');
+      }
+      clearContentEnter();
       els.pager.hidden = true;
       els.content.textContent = '';
 
@@ -1688,6 +1737,7 @@
       // Ignore storage restriction
     }
     syncTocVisibility();
+    updateReadProgress();
     if (state.tocVisible && state.tocUpdateFn) {
       state.tocUpdateFn();
     }
@@ -1741,6 +1791,18 @@
     if (els.tocToggle) {
       els.tocToggle.addEventListener('click', toggleToc);
     }
+
+    let progressTicking = false;
+    const scheduleReadProgress = () => {
+      if (progressTicking) return;
+      progressTicking = true;
+      window.requestAnimationFrame(() => {
+        progressTicking = false;
+        updateReadProgress();
+      });
+    };
+    window.addEventListener('scroll', scheduleReadProgress, { passive: true });
+    window.addEventListener('resize', scheduleReadProgress, { passive: true });
 
     const goHome = (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
