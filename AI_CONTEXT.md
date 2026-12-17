@@ -8,7 +8,7 @@
 
 - `.nojekyll`, `index.html`, `site/style.css`, `site/app.js`, `site/vendor/marked.min.js`, `site/fonts/rishabhkrm.woff2` — Zero-build GitHub Pages tactile online-book reader (Midnight Dark / Archival Light paper leaf, editorial serif headings, self-hosted handwriting signature, parsed `README.md` sidebar + `/` search, live `<!-- inputs: ... -->` / `<!-- copy: lines -->` code blocks, One-Offs launcher, in-page file modal, auto-expiring 21-day NEW star; `*.min.js` auto-skipped by `ctx.ps1`).
 
-- `README.md` — Book-style chapter index (`I. Field Guides`, `II. Scripts & Workflows`, `III. Machine Setups`, `IV. One-Offs`, `V. Appendix (Archived)`, `Colophon`) with `Entries-22` badge and `assets/banner.svg` cover.
+- `README.md` — Book-style chapter index (`I. Field Guides`, `II. Scripts & Workflows`, `III. Machine Setups`, `IV. One-Offs`, `V. Appendix (Archived)`, `Colophon`) with `Entries-23` badge and `assets/banner.svg` cover.
 - `assets/banner.svg` — Minimalist AMOLED book-cover SVG (`960x220`) using system font fallbacks.
 - `guides/yt-dlp-windows.md` & `guides/yt-dlp-termux.md` — Native Windows (`winget`) & Android Termux `yt-dlp` + `FFmpeg` + `Deno` highest-bitrate non-DRC setups.
 - `guides/whatsapp-media-date-fix.md` — Android Termux + `ExifTool` + `Perl` in-place media timestamp recovery.
@@ -20,13 +20,13 @@
 - `guides/windows-symlink-maker.md` & `scripts/sym.ps1` — PowerShell 5.1+ TrueColor CLI & Explorer `SendTo` symlink, junction, and hardlink workbench (`CreateSymbolicLinkW` `0x2` Dev Mode, swap-guard, `-Inspect`, `-Scan`, safe `-Unlink`).
 - `guides/windows-folder-snapshotter.md` & `scripts/tre.ps1` — 100% read-only PowerShell 5.1+ & Explorer `SendTo` folder snapshotter (AI Markdown, single-file AMOLED/Light HTML explorer, classic Unicode tree, JSON; Universal/Dev/All ignore presets, `-Fold`, 1 MB clipboard guard).
 - `guides/windows-path-toolkit.md` & `scripts/{flash,slug,rnd}.ps1`, `scripts/{flash-key,rnd-key,terminal-and-newfile}.ahk` — Flash Thoughts capture (`Ctrl+Alt+F`, `-ai` merge), Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N/R`, `Win+~` Quake cold-start), and `slug`/`rnd` clipboard micro-CLIs.
-- `guides/browser-utilities.md`, `scripts/netflix-simkl-exporter.js` & `scripts/reddit-media-grabber.js` — `CONFIG`-centralized Netflix Viewing Activity -> UTF-8 BOM CSV exporter, GitHub Raw URL copier bookmarklet, and Reddit shadow-piercing image/GIF/gallery grabber generating PS 5.1/Bash `curl` commands.
+- `guides/browser-utilities.md`, `scripts/netflix-simkl-exporter.js` & `scripts/reddit-media-grabber.js` — `CONFIG`-centralized Netflix Viewing Activity -> UTF-8 BOM CSV exporter, GitHub Raw URL copier bookmarklet, and Reddit shadow-piercing image/GIF/gallery grabber (desktop DevTools + Android Chrome `!rdl` bookmarklet) generating PS 5.1/Bash/Termux `curl` commands.
 - `one-offs/bookmark-merger/` (`bookmark-merger.html`, `README.md`) — Zero-dependency v4.0 1-or-2 Netscape HTML bookmark merger with drag-and-drop, independent toolbar sorting, domain-scoped tracking cleanup, and HTTPS upgrade.
 - `one-offs/youtube-playlist-helper/` (`youtube-playlist-helper.html`, `README.md`) — Single-file CSV → standalone mobile-first YouTube sequential player generator with BOM/headerless CSV support, per-playlist FNV-1a `localStorage` namespacing, and one-shot return placard.
 - `archive/valorant-permablock/` (`README.md`, `valorant-permablock.ps1`, `reverse-valorant-permablock.ps1`) — `[Archived / Unmaintained]` PS 5.1 blocker with `# BEGIN RIOTBLOCK` markers, scoped firewall rules, and non-destructive reversal.
 - `archive/espanso/` (`README.md`, `config/` 2 files, `match/` 18 files) — `[Archived / Unmaintained]` cleaned Espanso v2 Windows snippet & Edge clipboard pack.
 - `archive/simkl-to-trakt-import-helper/` (`README.md`, `simkl-to-trakt-import-helper.ps1`) — `[Archived / Unmaintained]` hardened PS 5.1 read-only Simkl AUTH V2 → incremental Trakt JSON exporter.
-- `configs/terminal/` & `configs/vscode/` — AMOLED Minimal Windows Terminal, Starship, PS 7/Git Bash profiles (`slug` removed from `Microsoft.PowerShell_profile.ps1`; lives solely in `scripts/slug.ps1`), and zero-AI VS Code configs.
+- `configs/terminal/`, `configs/vscode/` & `configs/termux/` — AMOLED Minimal Windows Terminal, Starship, PS 7/Git Bash profiles (`slug` removed from `Microsoft.PowerShell_profile.ps1`; lives solely in `scripts/slug.ps1`), zero-AI VS Code configs, and F-Droid Android Termux baseline (`termux.properties` 1-tap `PASTE` + quiet UI).
 - `.gitattributes` & `.gitignore` — Enforces `LF` on text/shell files, `CRLF` on `*.bat`/`*.cmd`; gitignores `/upcoming!/` for local WIP drafts.
 
 ## Env / Secrets (Names Only)
@@ -37,7 +37,7 @@
 
 ## Current State & Quirks
 
-- **Badge Sync Quirk:** `README.md` contains explicit comment reminders to manually update the `Entries-X` shields.io badge whenever indexed entries are added or removed (`Entries-22`).
+- **Badge Sync Quirk:** `README.md` contains explicit comment reminders to manually update the `Entries-X` shields.io badge whenever indexed entries are added or removed (`Entries-23`).
 - **Live `_bin\` Sync:** `scripts/{ctx,xdf,sym,tre,flash,slug,rnd}.ps1` and `scripts/{flash-key,rnd-key,terminal-and-newfile}.ahk` (`ctx.ps1`, `xdf.ps1`, `sym.ps1`, `tre.ps1`, `flash.ps1`, `flash-key.ahk`, `slug.ps1`, `rnd.ps1`, `rnd-key.ahk`, `terminal-and-newfile.ahk`) are tracked snapshots kept byte-identical with `_bin\` via `_bin\_sync.ps1`.
 - **Script Constraints:** Python scripts avoid third-party `pip` packages; PowerShell scripts maintain strict Windows PowerShell 5.1 compatibility, UTF-8 no-BOM, and LF line endings.
 - **Doc Standard (Progressive Disclosure):** Top file/prereq links → numbered steps → beginner traps in `<details>`; all CLI bootstrappers target `%USERPROFILE%\Documents\GitHub\_bin\` (PS 5.1 UTF-8 no-BOM).

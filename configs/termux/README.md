@@ -1,0 +1,84 @@
+[← Back to `my-gists` Index](../../README.md)
+
+# Termux — Android Fresh-Phone Setup
+
+Clean, zero-bloat **Termux** baseline on Android: single-source F-Droid APK install, fast mirror setup, storage linking, a 1-tap `PASTE` extra-keys bar with quiet UI via [`termux.properties`](./termux.properties), and optional instant Gallery indexing with `Termux:API`.
+
+---
+
+## 1. Install From One Consistent Source (F-Droid Recommended)
+
+Install **Termux** from **[F-Droid](https://f-droid.org/en/packages/com.termux/)** — **not** Google Play Store, and **never** mix F-Droid APKs with GitHub Releases APKs (different signing keys trigger `INSTALL_FAILED_SHARED_USER_INCOMPATIBLE` when adding plugins).
+
+Verify your installed source inside Termux:
+
+```bash
+echo "$TERMUX_APK_RELEASE"
+```
+
+Expect `F_DROID`. *(Play Protect sideload warnings and an older APK release date are normal—CLI tools update independently through `pkg upgrade`, not APK updates.)*
+
+---
+
+## 2. Switch to a Fast Mirror
+
+1. Run `termux-change-repo` → choose **Single mirror**.
+2. Pick a fast nearby mirror (e.g., `mirrors.ravidwivedi.in` or `mirror.nag.albony.in` in India, or `grimler.se`).
+3. Upgrade base packages and install `curl`:
+
+```bash
+pkg upgrade -y && pkg install -y curl
+```
+
+---
+
+## 3. Link Android Storage
+
+Grant shared storage access once and verify `~/storage/downloads` resolves as a symlink (`l` prefix pointing to `/storage/emulated/0/Download`):
+
+```bash
+termux-setup-storage
+ls -ld ~/storage/downloads
+```
+
+---
+
+## 4. Apply `termux.properties` (1-Tap `PASTE` + Quiet UI)
+
+Save [`termux.properties`](./termux.properties) to `~/.termux/termux.properties` and reload Termux settings:
+
+```bash
+mkdir -p ~/.termux
+cat > ~/.termux/termux.properties << 'EOF'
+# Termux extra keys & quiet UI
+# Copy to ~/.termux/termux.properties, then run: termux-reload-settings
+extra-keys = [['ESC','/','-','HOME','UP','END','PASTE'],['TAB','CTRL','ALT','LEFT','DOWN','RIGHT','PGDN']]
+disable-terminal-session-change-toast = true
+bell-character = ignore
+EOF
+termux-reload-settings
+```
+
+`PASTE` renders as a top-right clipboard icon on the extra-keys bar, bypassing Gboard clipboard truncation and long-press touch selection handles.
+
+---
+
+## 5. Optional — Instant Gallery Refresh (`Termux:API`)
+
+1. Install **[Termux:API](https://f-droid.org/en/packages/com.termux.api/)** from the **exact same source** (F-Droid) as Termux.
+2. Install the CLI companion and verify a quick scan finishes in ~1–2 seconds:
+
+```bash
+pkg install -y termux-api
+termux-media-scan -v /sdcard/Download
+```
+
+<details>
+<summary>Gotchas: Keep base lean, Termux:API hangs, keyboard shortcuts, and paste highlight</summary>
+
+- **Keep base Termux vanilla:** Install heavier media/PDF tools (`yt-dlp`, `ffmpeg`, `qpdf`, `exiftool`) only when needed—see [`yt-dlp-termux.md`](../../guides/yt-dlp-termux.md), [`remove-pdf-password-android.md`](../../guides/remove-pdf-password-android.md), and [`whatsapp-media-date-fix.md`](../../guides/whatsapp-media-date-fix.md).
+- **`Termux:API` hang trap:** Never install the `termux-api` package without installing the matching **Termux:API** APK from the same signing source—otherwise `termux-media-scan` hangs indefinitely until `Ctrl + C`.
+- **Hardware shortcut vs touch `PASTE`:** `Ctrl + Alt + V` only works on a physical hardware keyboard; on touch screens, tap the top-right `PASTE` clipboard icon added by [`termux.properties`](./termux.properties).
+- **White highlight on paste:** Seeing pasted text highlighted in white before pressing **Enter** is normal **Bash Bracketed Paste Mode**—it prevents multi-line clipboard contents from executing prematurely.
+
+</details>

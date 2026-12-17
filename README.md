@@ -10,7 +10,7 @@
 #####################################################################
 -->
 
-![Entries](https://img.shields.io/badge/Entries-22-0F172A?style=for-the-badge)
+![Entries](https://img.shields.io/badge/Entries-23-0F172A?style=for-the-badge)
 ![Focus](https://img.shields.io/badge/Focus-Windows_%7C_Android_%7C_Web-2563EB?style=for-the-badge)
 ![Stack](https://img.shields.io/badge/Stack-FOSS_%26_Native-10B981?style=for-the-badge)
 
@@ -141,14 +141,14 @@ TrueColor PowerShell 5.1+ CLI and Explorer `SendTo` symlink, junction, and hardl
 <br>
 
 ▸ [**Browser Utilities**](./guides/browser-utilities.md) &nbsp;![Browser · JavaScript](https://img.shields.io/badge/Browser_%C2%B7_JavaScript-D97706?style=flat-square)  
-Zero-extension browser helpers: a resilient Netflix Viewing Activity → Simkl CSV exporter (`CONFIG`-driven selector + stall exit), a single-line GitHub Raw URL copier bookmarklet, and a Reddit image/GIF/gallery grabber copying PowerShell/Bash `curl` commands.  
+Zero-extension browser helpers: a resilient Netflix Viewing Activity → Simkl CSV exporter (`CONFIG`-driven selector + stall exit), a single-line GitHub Raw URL copier bookmarklet, and a Reddit image/GIF/gallery grabber (desktop DevTools + Android Chrome `!rdl` bookmarklet) generating PowerShell/Termux `curl` commands.  
 <sub>↳ Direct scripts: [`scripts/netflix-simkl-exporter.js`](./scripts/netflix-simkl-exporter.js) & [`scripts/reddit-media-grabber.js`](./scripts/reddit-media-grabber.js).</sub>
 
 ---
 
 ## III. Machine Setups
 
-*Opinionated, low-noise environments ready to drop onto a fresh Windows install.*
+*Opinionated, low-noise environments ready to drop onto a fresh Windows or Android setup.*
 
 <br>
 
@@ -161,6 +161,12 @@ AMOLED Minimal Windows Terminal appearance paired with a crisp Starship prompt, 
 ▸ [**VS Code AMOLED Zero-AI Setup**](./configs/vscode/README.md) &nbsp;![Windows · VS Code](https://img.shields.io/badge/Windows_%C2%B7_VS_Code-0891B2?style=flat-square)  
 Pure-black (`#000000`) GitHub Dark Default theme with AI/chat/telemetry disabled, Markdown preview defaults (keeping Git diffs as text), and a clean extension manifest.  
 <sub>↳ Includes [`settings.json`](./configs/vscode/settings.json) and [`extensions.txt`](./configs/vscode/extensions.txt).</sub>
+
+<br>
+
+▸ [**Termux (Android Fresh-Phone Setup)**](./configs/termux/README.md) &nbsp;![Android · Termux](https://img.shields.io/badge/Android_%C2%B7_Termux-10B981?style=flat-square) <!-- added: 2026-12-17 -->  
+Clean F-Droid Termux baseline with a fast India mirror, storage symlink, 1-tap extra-keys `PASTE` + quiet UI (`termux.properties`), and optional `Termux:API` Gallery auto-scan.  
+<sub>↳ Includes [`termux.properties`](./configs/termux/termux.properties).</sub>
 
 ---
 
