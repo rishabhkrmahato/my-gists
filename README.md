@@ -141,8 +141,8 @@ TrueColor PowerShell 5.1+ CLI and Explorer `SendTo` symlink, junction, and hardl
 <br>
 
 ▸ [**Browser Utilities**](./guides/browser-utilities.md) &nbsp;![Browser · JavaScript](https://img.shields.io/badge/Browser_%C2%B7_JavaScript-D97706?style=flat-square)  
-A resilient Netflix Viewing Activity → Simkl CSV exporter (`CONFIG`-driven selector + stall exit) alongside a single-line GitHub Raw URL copier bookmarklet with toast feedback.  
-<sub>↳ Direct script: [`scripts/netflix-simkl-exporter.js`](./scripts/netflix-simkl-exporter.js) (UTF-8 BOM CSV export).</sub>
+Zero-extension browser helpers: a resilient Netflix Viewing Activity → Simkl CSV exporter (`CONFIG`-driven selector + stall exit), a single-line GitHub Raw URL copier bookmarklet, and a Reddit image/GIF/gallery grabber copying PowerShell/Bash `curl` commands.  
+<sub>↳ Direct scripts: [`scripts/netflix-simkl-exporter.js`](./scripts/netflix-simkl-exporter.js) & [`scripts/reddit-media-grabber.js`](./scripts/reddit-media-grabber.js).</sub>
 
 ---
 
