@@ -6,7 +6,7 @@
 
 ## Key Files
 
-- `.nojekyll`, `index.html`, `site/theme.css`, `site/style.css`, `site/app.js`, `site/vendor/marked.min.js`, `site/fonts/rishabhkrm.woff2`, `assets/favicon.svg` — Zero-build GitHub Pages tactile book reader (`Candlelit Folio` dark / `Archival Paper` light tokens in `site/theme.css`, `rAF` TOC ScrollSpy, lazy `sessionStorage`-cached full-book search with `↑`/`↓`/`Enter`, `NEW`/`UPD` badges, slim quiet scrollbars, same-page hash `popstate` guard, `properties|conf|ini|cfg` code modal, `<!-- inputs: ... -->` / `<!-- copy: lines -->` blocks; `*.min.js` auto-skipped by `ctx.ps1`).
+- `.nojekyll`, `index.html`, `site/theme.css`, `site/style.css`, `site/app.js`, `site/vendor/marked.min.js`, `site/fonts/rishabhkrm.woff2`, `assets/favicon.svg` — Zero-build GitHub Pages tactile book reader (`Candlelit Folio` dark / `Archival Paper` light tokens in `site/theme.css`, collapsed slide-over chapters drawer (`[`/`/`), dead-centered paper leaf, whisper-quiet toggleable `rAF` TOC (`]`, `localStorage`), lazy `sessionStorage`-cached full-book search with `↑`/`↓`/`Enter`, `NEW`/`UPD` badges, slim quiet scrollbars, same-page hash `popstate` guard, `properties|conf|ini|cfg` code modal, `<!-- inputs: ... -->` / `<!-- copy: lines -->` blocks; `*.min.js` auto-skipped by `ctx.ps1`).
 
 - `README.md` — Book-style chapter index (`I. Field Guides` .. `V. Appendix (Archived)`, `Colophon`) with `Entries-23` + `Read Online` (`drrkm.pages.dev/gists`) bookbinding-palette badges and `assets/banner.svg` cover.
 - `assets/banner.svg` — Warm espresso leather bookplate SVG (`960x220`) with stitched spine, brass rules, and zero-drift pure-CSS typing animation (`textLength` + `clipPath`, Camo-safe).
