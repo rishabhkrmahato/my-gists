@@ -33,7 +33,7 @@ A single-file, zero-dependency generator (`youtube-playlist-helper.html`) that c
 
 ## How to Use
 
-1. Open the **downloaded** `youtube-playlist-helper.html` file locally in any desktop or mobile browser *(clicking [`youtube-playlist-helper.html`](./youtube-playlist-helper.html) on GitHub previews HTML source code instead of running the page; once GitHub Pages is live, the relative link also works live)*.
+1. Open the **downloaded** `youtube-playlist-helper.html` file locally in any desktop or mobile browser *(clicking [`youtube-playlist-helper.html`](./youtube-playlist-helper.html) on GitHub previews HTML source code, while the live online book provides a **Launch Live Tool** button above)*.
 2. Drop a `.csv` file onto the drop zone (or tap to browse).
 3. Adjust the **Playlist name**, **Title column**, and **YouTube URL column** if needed, then click **Generate HTML**.
 4. Click **Open page** to test immediately or **Download HTML** to save `<slug>-playlist-helper.html` for your phone or desktop.

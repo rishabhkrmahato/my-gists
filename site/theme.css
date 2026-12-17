@@ -1,0 +1,108 @@
+@font-face {
+  font-family: 'rishabhkrm';
+  src: url('fonts/rishabhkrm.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-mono: 'Cascadia Code', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --topbar-h: 54px;
+  --radius: 10px;
+}
+
+/* Candlelit Folio (Dark) */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --chrome-bg: #12100E;
+  --bg: #12100E;
+  --rail: #161311;
+  --paper: #1C1815;
+  --code-bg: #14110F;
+  --surface: #221D19;
+  --surface-2: #2A241F;
+  --surface-3: #332C26;
+  --border: #2E2722;
+  --border-strong: #423830;
+  --text: #E8E0D2;
+  --text-strong: #F5EFE4;
+  --muted: #9F9485;
+  --accent: #D4A359;
+  --accent-soft: rgba(212, 163, 89, 0.11);
+  --accent-border: rgba(212, 163, 89, 0.36);
+  --sage: #6FA384;
+  --sage-soft: rgba(111, 163, 132, 0.11);
+  --sage-border: rgba(111, 163, 132, 0.36);
+  --terracotta: #D97757;
+  --plum: #B89AD9;
+  --plum-soft: rgba(184, 154, 217, 0.11);
+  --plum-border: rgba(184, 154, 217, 0.36);
+  --ochre: #E0A94F;
+  --ochre-soft: rgba(224, 169, 79, 0.11);
+  --ochre-border: rgba(224, 169, 79, 0.38);
+  --rust: #DC6B63;
+  --rust-soft: rgba(220, 107, 99, 0.11);
+  --rust-border: rgba(220, 107, 99, 0.38);
+  --btn-primary-text: #14110F;
+  --scroll-thumb: rgba(180, 162, 138, 0.28);
+  --scroll-thumb-hover: rgba(212, 163, 89, 0.52);
+  --topbar-bg: rgba(18, 16, 14, 0.88);
+  --backdrop-bg: rgba(10, 8, 7, 0.64);
+  --modal-backdrop-bg: rgba(10, 8, 7, 0.74);
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.72);
+  --leaf-shadow: inset 3px 0 0 rgba(212, 163, 89, 0.22), 0 14px 42px rgba(0, 0, 0, 0.56);
+  --mark-bg: rgba(212, 163, 89, 0.24);
+  --grain-opacity: 0.028;
+  --sign-color: #D4A359;
+  --sign-shadow: none;
+}
+
+/* Archival Paper (Light) */
+[data-theme="light"] {
+  color-scheme: light;
+  --chrome-bg: #EAE3D5;
+  --bg: #EAE3D5;
+  --rail: #E3DAC9;
+  --paper: #FAF6EE;
+  --code-bg: #F2ECE0;
+  --surface: #FCF9F2;
+  --surface-2: #ECE4D6;
+  --surface-3: #E0D6C4;
+  --border: #DDD3C2;
+  --border-strong: #C6B9A4;
+  --text: #241F1A;
+  --text-strong: #14110E;
+  --muted: #655A4D;
+  --accent: #9A3412;
+  --accent-soft: rgba(154, 52, 18, 0.08);
+  --accent-border: rgba(154, 52, 18, 0.30);
+  --sage: #2D6A4F;
+  --sage-soft: rgba(45, 106, 79, 0.09);
+  --sage-border: rgba(45, 106, 79, 0.32);
+  --terracotta: #B45309;
+  --plum: #6B3FA0;
+  --plum-soft: rgba(107, 63, 160, 0.09);
+  --plum-border: rgba(107, 63, 160, 0.30);
+  --ochre: #A16207;
+  --ochre-soft: rgba(161, 98, 7, 0.09);
+  --ochre-border: rgba(161, 98, 7, 0.32);
+  --rust: #B91C1C;
+  --rust-soft: rgba(185, 28, 28, 0.08);
+  --rust-border: rgba(185, 28, 28, 0.32);
+  --btn-primary-text: #FAF6EE;
+  --scroll-thumb: rgba(101, 90, 77, 0.26);
+  --scroll-thumb-hover: rgba(154, 52, 18, 0.48);
+  --topbar-bg: rgba(234, 227, 213, 0.90);
+  --backdrop-bg: rgba(20, 17, 15, 0.46);
+  --modal-backdrop-bg: rgba(20, 17, 15, 0.56);
+  --shadow: 0 18px 44px rgba(36, 31, 26, 0.16);
+  --leaf-shadow: inset 3px 0 0 rgba(154, 52, 18, 0.16), 0 10px 28px rgba(45, 36, 22, 0.09);
+  --mark-bg: rgba(212, 163, 89, 0.28);
+  --grain-opacity: 0.036;
+  --sign-color: #241F1A;
+  --sign-shadow: none;
+}

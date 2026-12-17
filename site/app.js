@@ -3,6 +3,8 @@
 
   const REPO_WEB = 'https://github.com/rishabhkrmahato/my-gists';
   const NEW_WINDOW_DAYS = 21;
+  const UPD_WINDOW_DAYS = 14;
+  const SEARCH_CONCURRENCY = 6;
   const LOCAL_ORIGIN = 'https://local.invalid';
   const FILE_CACHE = new Map();
 
@@ -14,9 +16,10 @@
     '.gitignore'
   ]);
 
-  const VIEWER_EXT_RE = /\.(ps1|py|ahk|js|json|toml|yml|yaml|txt|cmd|bat|sh|css|gitattributes|gitignore)$/i;
+  const VIEWER_EXT_RE = /\.(ps1|py|ahk|js|json|toml|yml|yaml|txt|cmd|bat|sh|css|properties|conf|ini|cfg|gitattributes|gitignore)$/i;
   const CALLOUT_RE = /^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(?:\r?\n|$)/i;
   const COMMENT_ADDED_RE = /^\s*added:\s*(\d{4}-\d{2}-\d{2})\s*$/;
+  const COMMENT_UPDATED_RE = /^\s*updated:\s*(\d{4}-\d{2}-\d{2})\s*$/;
 
   const CALLOUT_META = {
     note: { label: 'Note', icon: '<svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>' },
@@ -27,6 +30,7 @@
   };
 
   const els = {
+    topbar: document.querySelector('.topbar'),
     navToggle: document.getElementById('navToggle'),
     brandHome: document.getElementById('brandHome'),
     searchTrigger: document.getElementById('searchTrigger'),
@@ -40,6 +44,7 @@
     homeLink: document.getElementById('homeLink'),
     entryCount: document.getElementById('entryCount'),
     navTree: document.getElementById('navTree'),
+    searchStatus: document.getElementById('searchStatus'),
     fileBanner: document.getElementById('fileBanner'),
     docBar: document.getElementById('docBar'),
     backIndexLink: document.getElementById('backIndexLink'),
@@ -66,8 +71,13 @@
   const state = {
     chapters: [],
     entries: [],
+    readmeLen: 0,
     currentPath: 'README.md',
-    tocObserver: null,
+    tocScrollHandler: null,
+    tocUpdateFn: null,
+    searchIndex: null,
+    searchIndexPromise: null,
+    kbdSearchIdx: -1,
     modalBlobUrl: null,
     modalText: '',
     renderId: 0,
@@ -173,60 +183,76 @@
     return EXACT_VIEWER_NAMES.has(name) || VIEWER_EXT_RE.test(name);
   }
 
-  function isWithinNewWindow(dateStr) {
-    if (!dateStr) return false;
+  function parseIsoDateUtc(dateStr) {
+    if (!dateStr) return null;
     const m = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (!m) return false;
-    const addedUtc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-    if (Number.isNaN(addedUtc)) return false;
-    const now = new Date();
-    const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    const ageDays = (todayUtc - addedUtc) / 86400000;
-    return ageDays >= -1 && ageDays <= NEW_WINDOW_DAYS;
+    if (!m) return null;
+    const year = Number(m[1]);
+    const month = Number(m[2]);
+    const day = Number(m[3]);
+    const d = new Date(Date.UTC(year, month - 1, day));
+    if (
+      Number.isNaN(d.getTime()) ||
+      d.getUTCFullYear() !== year ||
+      d.getUTCMonth() !== month - 1 ||
+      d.getUTCDate() !== day
+    ) {
+      return null;
+    }
+    return d.getTime();
   }
 
-  function createNewBadgeEl() {
+  function isWithinWindow(dateStr, maxDays) {
+    const targetUtc = parseIsoDateUtc(dateStr);
+    if (targetUtc === null) return false;
+    const now = new Date();
+    const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const ageDays = (todayUtc - targetUtc) / 86400000;
+    return ageDays >= -1 && ageDays <= maxDays;
+  }
+
+  function formatDisplayDate(dateStr) {
+    const m = dateStr && dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : dateStr;
+  }
+
+  function createStatusBadgeEl(kind, dateStr) {
     const wrap = document.createElement('span');
-    wrap.className = 'new-badge';
-    wrap.title = 'Recently added';
+    const formatted = formatDisplayDate(dateStr);
 
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 18 18');
-    svg.setAttribute('width', '18');
-    svg.setAttribute('height', '18');
-    svg.setAttribute('class', 'new-star');
-    svg.setAttribute('aria-hidden', 'true');
+    if (kind === 'new') {
+      wrap.className = 'new-badge';
+      wrap.title = formatted ? `Added ${formatted}` : 'Recently added';
 
-    const rects = [
-      [8, 1, 2, 16, '#FBBF24'],
-      [1, 8, 16, 2, '#FBBF24'],
-      [6, 6, 6, 6, '#FBBF24'],
-      [5, 5, 2, 2, '#FBBF24'],
-      [11, 5, 2, 2, '#FBBF24'],
-      [5, 11, 2, 2, '#FBBF24'],
-      [11, 11, 2, 2, '#FBBF24'],
-      [3, 3, 2, 2, '#FBBF24'],
-      [13, 3, 2, 2, '#FBBF24'],
-      [3, 13, 2, 2, '#FBBF24'],
-      [13, 13, 2, 2, '#FBBF24'],
-      [8, 8, 2, 2, '#38BDF8']
-    ];
-    for (const [x, y, w, h, fill] of rects) {
-      const r = document.createElementNS(ns, 'rect');
-      r.setAttribute('x', String(x));
-      r.setAttribute('y', String(y));
-      r.setAttribute('width', String(w));
-      r.setAttribute('height', String(h));
-      r.setAttribute('fill', fill);
-      svg.appendChild(r);
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 16 16');
+      svg.setAttribute('width', '14');
+      svg.setAttribute('height', '14');
+      svg.setAttribute('class', 'new-star');
+      svg.setAttribute('aria-hidden', 'true');
+
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('fill', 'currentColor');
+      path.setAttribute('d', 'M8 0.5 9.9 6.1 15.5 8 9.9 9.9 8 15.5 6.1 9.9 0.5 8 6.1 6.1Z');
+      svg.appendChild(path);
+
+      const pill = document.createElement('span');
+      pill.className = 'new-pill';
+      pill.textContent = 'NEW';
+
+      wrap.appendChild(svg);
+      wrap.appendChild(pill);
+      return wrap;
     }
 
-    const pill = document.createElement('span');
-    pill.className = 'new-pill';
-    pill.textContent = 'NEW';
+    wrap.className = 'upd-badge';
+    wrap.title = formatted ? `Updated ${formatted}` : 'Recently updated';
 
-    wrap.appendChild(svg);
+    const pill = document.createElement('span');
+    pill.className = 'upd-pill';
+    pill.textContent = 'UPD';
+
     wrap.appendChild(pill);
     return wrap;
   }
@@ -266,8 +292,13 @@
       const badgeMatch = tail.match(/!\[([^\]]+)\]\(https:\/\/img\.shields\.io\//);
       const badge = badgeMatch ? badgeMatch[1].trim() : '';
       const addedMatch = tail.match(/<!--\s*added:\s*(\d{4}-\d{2}-\d{2})\s*-->/);
+      const updatedMatch = tail.match(/<!--\s*updated:\s*(\d{4}-\d{2}-\d{2})\s*-->/);
       const addedDate = addedMatch ? addedMatch[1] : '';
-      const isNew = isWithinNewWindow(addedDate);
+      const updatedDate = updatedMatch ? updatedMatch[1] : '';
+      const isNew = isWithinWindow(addedDate, NEW_WINDOW_DAYS);
+      const isUpdated = !isNew && isWithinWindow(updatedDate, UPD_WINDOW_DAYS);
+      const badgeKind = isNew ? 'new' : (isUpdated ? 'updated' : '');
+      const badgeDate = isNew ? addedDate : (isUpdated ? updatedDate : '');
 
       let desc = '';
       for (let j = i + 1; j < Math.min(i + 4, lines.length); j += 1) {
@@ -289,7 +320,11 @@
         path,
         badge,
         addedDate,
+        updatedDate,
         isNew,
+        isUpdated,
+        badgeKind,
+        badgeDate,
         description: desc,
         chapterTitle: currentChapter.title
       };
@@ -300,61 +335,388 @@
     return { chapters, entries };
   }
 
+  function extractSearchDoc(rawMd) {
+    const { markdown } = preprocessMarkdown(rawMd);
+    const headings = [];
+
+    if (window.marked && typeof window.marked.lexer === 'function') {
+      const counts = new Map();
+      const tokens = window.marked.lexer(markdown);
+      for (const tok of tokens) {
+        if (tok.type === 'heading') {
+          const text = decodeHtmlEntities(extractTokenText(tok.tokens)).trim();
+          const id = slugifyGithub(text, counts);
+          if (text && id) headings.push({ text, id });
+        }
+      }
+    }
+
+    const bodyText = markdown
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/^\s*\[←[^\]]*\]\([^)]+\)\s*$/gm, ' ')
+      .replace(/!\[([^\]]*)\]\([^)]+\)/g, ' $1 ')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/^[\t ]*(`{3,}|~{3,})[^\n]*$/gm, ' ')
+      .replace(/`([^`]*)`/g, '$1')
+      .replace(/^[\t ]{0,3}#{1,6}\s+/gm, '')
+      .replace(/^[\t ]{0,3}>\s?(?:\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*)?/gim, '')
+      .replace(/^[\t ]*([-*+]|\d+\.)\s+/gm, '')
+      .replace(/<\/?(?:details|summary|sub|sup|br|hr|div|span|a|kbd|code|strong|em|b|i)\b[^>]*>/gi, ' ')
+      .replace(/[*_~|]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    return { headings, bodyText };
+  }
+
+  function getSearchCacheKey() {
+    return `mg-search-v1:${state.readmeLen}:${state.entries.length}`;
+  }
+
+  function setSearchStatus(msg) {
+    if (!els.searchStatus) return;
+    if (msg) {
+      els.searchStatus.textContent = msg;
+      els.searchStatus.hidden = false;
+    } else {
+      els.searchStatus.textContent = '';
+      els.searchStatus.hidden = true;
+    }
+  }
+
+  async function ensureSearchIndex() {
+    if (location.protocol === 'file:' || !state.entries.length) return null;
+    if (state.searchIndex) return state.searchIndex;
+    if (state.searchIndexPromise) return state.searchIndexPromise;
+
+    const cacheKey = getSearchCacheKey();
+    try {
+      const rawCached = sessionStorage.getItem(cacheKey);
+      if (rawCached) {
+        const parsed = JSON.parse(rawCached);
+        if (parsed && typeof parsed === 'object') {
+          const map = new Map();
+          for (const entry of state.entries) {
+            if (parsed[entry.path]) map.set(entry.path, parsed[entry.path]);
+          }
+          if (map.size === state.entries.length) {
+            state.searchIndex = map;
+            return map;
+          }
+        }
+      }
+    } catch {
+      // Ignore storage access or parse error
+    }
+
+    state.searchIndexPromise = (async () => {
+      setSearchStatus('Indexing full manual…');
+      const indexMap = new Map();
+      const pending = state.entries.slice();
+      let cursor = 0;
+
+      async function worker() {
+        while (cursor < pending.length) {
+          const item = pending[cursor++];
+          try {
+            const md = await fetchRepoText(item.path);
+            indexMap.set(item.path, extractSearchDoc(md));
+          } catch {
+            indexMap.set(item.path, { headings: [], bodyText: '' });
+          }
+        }
+      }
+
+      const count = Math.min(SEARCH_CONCURRENCY, pending.length);
+      await Promise.all(Array.from({ length: count }, () => worker()));
+
+      state.searchIndex = indexMap;
+      try {
+        const serializable = Object.create(null);
+        for (const [k, v] of indexMap.entries()) {
+          serializable[k] = v;
+        }
+        sessionStorage.setItem(cacheKey, JSON.stringify(serializable));
+      } catch {
+        // Ignore storage quota or restriction
+      }
+
+      setSearchStatus('');
+      if (els.searchInput.value.trim().length > 0) {
+        renderNavTree(els.searchInput.value);
+      }
+      return indexMap;
+    })().finally(() => {
+      state.searchIndexPromise = null;
+    });
+
+    return state.searchIndexPromise;
+  }
+
+  function buildBodySnippet(bodyText, hitIdx) {
+    if (!bodyText || hitIdx < 0) return '';
+    const windowSize = 76;
+    let start = Math.max(0, hitIdx - 28);
+    let end = Math.min(bodyText.length, start + windowSize);
+    if (end === bodyText.length) {
+      start = Math.max(0, end - windowSize);
+    }
+    if (start > 0 && bodyText[start - 1] !== ' ') {
+      const nextSpace = bodyText.indexOf(' ', start);
+      if (nextSpace !== -1 && nextSpace < hitIdx) start = nextSpace + 1;
+    }
+    if (end < bodyText.length && bodyText[end] !== ' ') {
+      const prevSpace = bodyText.lastIndexOf(' ', end);
+      if (prevSpace > hitIdx) end = prevSpace;
+    }
+    const prefix = start > 0 ? '…' : '';
+    const suffix = end < bodyText.length ? '…' : '';
+    return `${prefix}${bodyText.slice(start, end).trim()}${suffix}`;
+  }
+
+  function appendHighlightedText(parentEl, text, tokens) {
+    if (!tokens || !tokens.length) {
+      parentEl.appendChild(document.createTextNode(text));
+      return;
+    }
+    const escaped = tokens
+      .filter(Boolean)
+      .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (!escaped.length) {
+      parentEl.appendChild(document.createTextNode(text));
+      return;
+    }
+    escaped.sort((a, b) => b.length - a.length);
+    const re = new RegExp(`(${escaped.join('|')})`, 'gi');
+    let lastIdx = 0;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > lastIdx) {
+        parentEl.appendChild(document.createTextNode(text.slice(lastIdx, m.index)));
+      }
+      const mark = document.createElement('mark');
+      mark.textContent = m[0];
+      parentEl.appendChild(mark);
+      lastIdx = re.lastIndex;
+      if (m[0].length === 0) break;
+    }
+    if (lastIdx < text.length) {
+      parentEl.appendChild(document.createTextNode(text.slice(lastIdx)));
+    }
+  }
+
+  function scoreSearchEntry(entry, tokens) {
+    const titleL = entry.title.toLowerCase();
+    const descL = entry.description.toLowerCase();
+    const chapL = entry.chapterTitle.toLowerCase();
+    const pathL = entry.path.toLowerCase();
+    const badgeL = entry.badge.toLowerCase();
+
+    const doc = state.searchIndex ? state.searchIndex.get(entry.path) : null;
+    const headings = doc ? doc.headings : [];
+    const bodyText = doc ? doc.bodyText : '';
+    const bodyL = bodyText.toLowerCase();
+
+    let totalScore = 0;
+    let titleHits = 0;
+    const nonTitleTokens = [];
+    let firstBodyIdx = -1;
+    let firstNonTitleBodyIdx = -1;
+
+    for (const tok of tokens) {
+      let tokenScore = 0;
+      const inTitle = titleL.includes(tok);
+      if (inTitle) {
+        tokenScore = Math.max(tokenScore, 100);
+        titleHits += 1;
+      } else {
+        nonTitleTokens.push(tok);
+      }
+
+      for (const h of headings) {
+        if (h.text.toLowerCase().includes(tok)) {
+          tokenScore = Math.max(tokenScore, 60);
+          break;
+        }
+      }
+
+      if (
+        descL.includes(tok) ||
+        badgeL.includes(tok) ||
+        pathL.includes(tok) ||
+        chapL.includes(tok)
+      ) {
+        tokenScore = Math.max(tokenScore, 40);
+      }
+
+      const bIdx = bodyL.indexOf(tok);
+      if (bIdx !== -1) {
+        tokenScore = Math.max(tokenScore, 15);
+        if (firstBodyIdx === -1) firstBodyIdx = bIdx;
+        if (!inTitle && firstNonTitleBodyIdx === -1) firstNonTitleBodyIdx = bIdx;
+      }
+
+      if (tokenScore === 0) return null;
+      totalScore += tokenScore;
+    }
+
+    const titleCoversAll = titleHits === tokens.length;
+    let bestHeading = null;
+    let bestHeadingScore = 0;
+    let bestHeadingNonTitleHits = 0;
+
+    if (!titleCoversAll && headings.length > 0) {
+      for (const h of headings) {
+        const hL = h.text.toLowerCase();
+        let totalHeadingHits = 0;
+        let nonTitleHits = 0;
+        for (const tok of tokens) {
+          if (hL.includes(tok)) totalHeadingHits += 1;
+        }
+        if (totalHeadingHits === 0) continue;
+        for (const tok of nonTitleTokens) {
+          if (hL.includes(tok)) nonTitleHits += 1;
+        }
+        const hScore = nonTitleHits * 10 + totalHeadingHits;
+        if (hScore > bestHeadingScore) {
+          bestHeadingScore = hScore;
+          bestHeading = h;
+          bestHeadingNonTitleHits = nonTitleHits;
+        }
+      }
+    }
+
+    const bodySnippetIdx = firstNonTitleBodyIdx !== -1 ? firstNonTitleBodyIdx : firstBodyIdx;
+    let snippetText = '';
+    let headingId = '';
+
+    if (!titleCoversAll) {
+      if (bestHeading && (bestHeadingNonTitleHits > 0 || firstNonTitleBodyIdx === -1)) {
+        snippetText = `§ ${bestHeading.text}`;
+        headingId = bestHeading.id;
+      } else if (bodySnippetIdx !== -1) {
+        snippetText = buildBodySnippet(bodyText, bodySnippetIdx);
+      }
+    }
+
+    return { entry, score: totalScore, snippetText, headingId };
+  }
+
+  function syncKbdSelection() {
+    const items = Array.from(els.navTree.querySelectorAll('.nav-item-link'));
+    items.forEach((el, idx) => {
+      const selected = idx === state.kbdSearchIdx;
+      el.classList.toggle('is-kbd-selected', selected);
+      if (selected) {
+        el.scrollIntoView({ block: 'nearest' });
+      }
+    });
+    return items;
+  }
+
   function renderNavTree(query = '') {
-    const q = query.trim().toLowerCase();
+    const rawQuery = query.trim();
+    const tokens = rawQuery ? rawQuery.toLowerCase().split(/\s+/).filter(Boolean) : [];
+    state.kbdSearchIdx = -1;
     els.navTree.textContent = '';
 
+    const groups = [];
+    for (let cIdx = 0; cIdx < state.chapters.length; cIdx += 1) {
+      const chapter = state.chapters[cIdx];
+      if (!tokens.length) {
+        if (chapter.entries.length) {
+          groups.push({
+            title: chapter.title,
+            order: cIdx,
+            maxScore: 0,
+            items: chapter.entries.map((entry) => ({
+              entry,
+              score: 0,
+              snippetText: '',
+              headingId: ''
+            }))
+          });
+        }
+        continue;
+      }
+
+      const hits = [];
+      for (let eIdx = 0; eIdx < chapter.entries.length; eIdx += 1) {
+        const res = scoreSearchEntry(chapter.entries[eIdx], tokens);
+        if (res) {
+          res.order = eIdx;
+          hits.push(res);
+        }
+      }
+      if (hits.length) {
+        hits.sort((a, b) => (b.score - a.score) || (a.order - b.order));
+        groups.push({
+          title: chapter.title,
+          order: cIdx,
+          maxScore: hits[0].score,
+          items: hits
+        });
+      }
+    }
+
+    if (tokens.length) {
+      groups.sort((a, b) => (b.maxScore - a.maxScore) || (a.order - b.order));
+    }
+
     let matched = 0;
-    for (const chapter of state.chapters) {
-      const filtered = q
-        ? chapter.entries.filter((entry) =>
-            entry.title.toLowerCase().includes(q) ||
-            entry.description.toLowerCase().includes(q) ||
-            entry.chapterTitle.toLowerCase().includes(q) ||
-            entry.path.toLowerCase().includes(q) ||
-            entry.badge.toLowerCase().includes(q)
-          )
-        : chapter.entries;
-
-      if (!filtered.length) continue;
-
+    for (const group of groups) {
       const section = document.createElement('div');
       section.className = 'nav-chapter';
 
       const heading = document.createElement('div');
       heading.className = 'nav-chapter-title';
-      heading.textContent = chapter.title;
+      heading.textContent = group.title;
       section.appendChild(heading);
 
       const ul = document.createElement('ul');
       ul.className = 'nav-list';
 
-      for (const entry of filtered) {
+      for (const hit of group.items) {
+        const { entry, snippetText, headingId } = hit;
         matched += 1;
         const li = document.createElement('li');
         const link = document.createElement('a');
         link.className = 'nav-item-link';
-        link.href = `?p=${encodeURIComponent(entry.path)}`;
+        const cleanHash = headingId ? `#${encodeURIComponent(headingId)}` : '';
+        link.href = `?p=${encodeURIComponent(entry.path)}${cleanHash}`;
         link.dataset.path = entry.path;
+        if (headingId) link.dataset.hash = headingId;
 
         if (entry.path === state.currentPath) {
           link.classList.add('is-active');
         }
 
+        const mainCol = document.createElement('span');
+        mainCol.className = 'nav-item-main';
+
         const titleSpan = document.createElement('span');
         titleSpan.className = 'nav-item-title';
         titleSpan.textContent = entry.title;
-        link.appendChild(titleSpan);
+        mainCol.appendChild(titleSpan);
 
-        if (entry.isNew) {
-          link.appendChild(createNewBadgeEl());
+        if (snippetText) {
+          const snippetSpan = document.createElement('span');
+          snippetSpan.className = 'nav-match-snippet';
+          appendHighlightedText(snippetSpan, snippetText, tokens);
+          mainCol.appendChild(snippetSpan);
+        }
+
+        link.appendChild(mainCol);
+
+        if (entry.badgeKind) {
+          link.appendChild(createStatusBadgeEl(entry.badgeKind, entry.badgeDate));
         }
 
         link.addEventListener('click', (e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
           e.preventDefault();
           closeMobileDrawer();
-          navigateTo(entry.path, '');
+          navigateTo(entry.path, headingId || '');
         });
 
         li.appendChild(link);
@@ -368,7 +730,7 @@
     if (matched === 0) {
       const empty = document.createElement('div');
       empty.className = 'nav-empty';
-      empty.textContent = q ? `No guides match "${query.trim()}".` : 'No entries found.';
+      empty.textContent = rawQuery ? `No guides match "${rawQuery}".` : 'No entries found.';
       els.navTree.appendChild(empty);
     }
   }
@@ -773,16 +1135,32 @@
 
   function injectHomeNewBadges(root) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT);
-    const matches = [];
+    const addedMatches = [];
+    const updatedMatches = [];
+    const parentsWithActiveAdded = new Set();
     let node;
+
     while ((node = walker.nextNode())) {
-      const m = node.nodeValue.match(COMMENT_ADDED_RE);
-      if (m && isWithinNewWindow(m[1])) {
-        matches.push(node);
+      const addedM = node.nodeValue.match(COMMENT_ADDED_RE);
+      if (addedM && isWithinWindow(addedM[1], NEW_WINDOW_DAYS)) {
+        addedMatches.push({ node, dateStr: addedM[1] });
+        if (node.parentNode) parentsWithActiveAdded.add(node.parentNode);
+        continue;
+      }
+      const updatedM = node.nodeValue.match(COMMENT_UPDATED_RE);
+      if (updatedM && isWithinWindow(updatedM[1], UPD_WINDOW_DAYS)) {
+        updatedMatches.push({ node, dateStr: updatedM[1] });
       }
     }
-    for (const commentNode of matches) {
-      commentNode.replaceWith(createNewBadgeEl());
+
+    for (const { node: commentNode, dateStr } of addedMatches) {
+      commentNode.replaceWith(createStatusBadgeEl('new', dateStr));
+    }
+    for (const { node: commentNode, dateStr } of updatedMatches) {
+      if (commentNode.parentNode && parentsWithActiveAdded.has(commentNode.parentNode)) {
+        continue;
+      }
+      commentNode.replaceWith(createStatusBadgeEl('updated', dateStr));
     }
   }
 
@@ -832,7 +1210,10 @@
             const base = currentPath === 'README.md'
               ? location.pathname
               : `${location.pathname}?p=${encodeURIComponent(currentPath)}`;
-            history.replaceState(null, '', `${base}#${encodeURIComponent(targetId)}`);
+            const nextHashStr = `#${encodeURIComponent(targetId)}`;
+            if (location.hash !== nextHashStr) {
+              history.pushState({ path: currentPath }, '', `${base}${nextHashStr}`);
+            }
           }
         });
         continue;
@@ -922,11 +1303,16 @@
     els.oneOffBar.hidden = false;
   }
 
-  function buildToc(root, currentPath) {
-    if (state.tocObserver) {
-      state.tocObserver.disconnect();
-      state.tocObserver = null;
+  function clearTocScrollSpy() {
+    if (state.tocScrollHandler) {
+      window.removeEventListener('scroll', state.tocScrollHandler);
+      state.tocScrollHandler = null;
     }
+    state.tocUpdateFn = null;
+  }
+
+  function buildToc(root, currentPath) {
+    clearTocScrollSpy();
     els.tocList.textContent = '';
 
     const headings = Array.from(root.querySelectorAll('h2[id], h3[id]'));
@@ -947,7 +1333,10 @@
         const base = currentPath === 'README.md'
           ? location.pathname
           : `${location.pathname}?p=${encodeURIComponent(currentPath)}`;
-        history.replaceState(null, '', `${base}#${encodeURIComponent(h.id)}`);
+        const nextHashStr = `#${encodeURIComponent(h.id)}`;
+        if (location.hash !== nextHashStr) {
+          history.pushState({ path: currentPath }, '', `${base}${nextHashStr}`);
+        }
       });
       els.tocList.appendChild(link);
       linkMap.set(h.id, link);
@@ -955,22 +1344,40 @@
 
     els.tocPane.hidden = false;
 
-    if ('IntersectionObserver' in window) {
-      state.tocObserver = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) {
-              for (const l of linkMap.values()) l.classList.remove('is-active');
-              const active = linkMap.get(entry.target.id);
-              if (active) active.classList.add('is-active');
-              break;
-            }
+    let ticking = false;
+    const updateActiveToc = () => {
+      ticking = false;
+      const topbarH = els.topbar ? els.topbar.getBoundingClientRect().height : 54;
+      const cutoff = topbarH + 28;
+      let active = headings[0];
+
+      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4) {
+        active = headings[headings.length - 1];
+      } else {
+        for (const h of headings) {
+          if (h.getBoundingClientRect().top <= cutoff) {
+            active = h;
+          } else {
+            break;
           }
-        },
-        { rootMargin: '-72px 0px -70% 0px', threshold: 0 }
-      );
-      for (const h of headings) state.tocObserver.observe(h);
-    }
+        }
+      }
+
+      for (const [id, link] of linkMap.entries()) {
+        link.classList.toggle('is-active', id === active.id);
+      }
+    };
+
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(updateActiveToc);
+    };
+
+    state.tocScrollHandler = onScroll;
+    state.tocUpdateFn = updateActiveToc;
+    window.addEventListener('scroll', onScroll, { passive: true });
+    updateActiveToc();
   }
 
   function buildPager(currentPath) {
@@ -1109,8 +1516,10 @@
       } else {
         window.scrollTo(0, 0);
       }
+      if (state.tocUpdateFn) state.tocUpdateFn();
     } catch (err) {
       if (token !== state.renderId) return;
+      clearTocScrollSpy();
       els.tocPane.hidden = true;
       els.pager.hidden = true;
       els.content.textContent = '';
@@ -1133,12 +1542,28 @@
     }
   }
 
+  function scrollToPageHash(hash = '') {
+    if (hash) {
+      const target = document.getElementById(safeDecode(hash));
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    state.tocUpdateFn?.();
+  }
+
   function navigateTo(relPath, hash = '') {
     const cleanHash = hash ? `#${encodeURIComponent(safeDecode(hash))}` : '';
     const nextUrl = relPath === 'README.md'
       ? `${location.pathname}${cleanHash}`
       : `${location.pathname}?p=${encodeURIComponent(relPath)}${cleanHash}`;
-    history.pushState({ path: relPath }, '', nextUrl);
+    if (nextUrl !== location.pathname + location.search + location.hash) {
+      history.pushState({ path: relPath }, '', nextUrl);
+    }
+    if (relPath === state.currentPath && !els.content.querySelector('.error-state')) {
+      scrollToPageHash(hash);
+      return;
+    }
     loadDoc(relPath, hash);
   }
 
@@ -1187,8 +1612,9 @@
       'aria-label',
       current === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
     );
-    if (els.themeColorMeta) {
-      els.themeColorMeta.setAttribute('content', current === 'light' ? '#EAE4D9' : '#000000');
+    const chromeBg = getComputedStyle(document.documentElement).getPropertyValue('--chrome-bg').trim();
+    if (els.themeColorMeta && chromeBg) {
+      els.themeColorMeta.setAttribute('content', chromeBg);
     }
   }
 
@@ -1222,16 +1648,19 @@
     });
   }
 
+  function setMobileDrawer(isOpen) {
+    els.sidebar.classList.toggle('is-open', isOpen);
+    els.backdrop.hidden = !isOpen;
+    els.navToggle.setAttribute('aria-expanded', String(isOpen));
+    document.body.classList.toggle('drawer-open', isOpen);
+  }
+
   function openMobileDrawer() {
-    els.sidebar.classList.add('is-open');
-    els.backdrop.hidden = false;
-    els.navToggle.setAttribute('aria-expanded', 'true');
+    setMobileDrawer(true);
   }
 
   function closeMobileDrawer() {
-    els.sidebar.classList.remove('is-open');
-    els.backdrop.hidden = true;
-    els.navToggle.setAttribute('aria-expanded', 'false');
+    setMobileDrawer(false);
   }
 
   function initChromeControls() {
@@ -1247,6 +1676,11 @@
 
     els.backdrop.addEventListener('click', closeMobileDrawer);
 
+    const desktopMq = window.matchMedia('(min-width: 960px)');
+    desktopMq.addEventListener('change', (e) => {
+      if (e.matches) closeMobileDrawer();
+    });
+
     const goHome = (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       e.preventDefault();
@@ -1257,10 +1691,50 @@
     els.homeLink.addEventListener('click', goHome);
     els.backIndexLink.addEventListener('click', goHome);
 
+    els.searchInput.addEventListener('focus', () => {
+      ensureSearchIndex();
+    });
+
     els.searchInput.addEventListener('input', () => {
       const val = els.searchInput.value;
       els.searchClear.hidden = val.length === 0;
+      if (val.trim().length >= 2) ensureSearchIndex();
       renderNavTree(val);
+    });
+
+    els.searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const items = els.navTree.querySelectorAll('.nav-item-link');
+        if (!items.length) return;
+        e.preventDefault();
+        if (e.key === 'ArrowDown') {
+          state.kbdSearchIdx = state.kbdSearchIdx < items.length - 1 ? state.kbdSearchIdx + 1 : 0;
+        } else {
+          state.kbdSearchIdx = state.kbdSearchIdx > 0 ? state.kbdSearchIdx - 1 : items.length - 1;
+        }
+        syncKbdSelection();
+      } else if (e.key === 'Enter') {
+        const items = els.navTree.querySelectorAll('.nav-item-link');
+        if (!items.length) return;
+        e.preventDefault();
+        const target = (state.kbdSearchIdx >= 0 && state.kbdSearchIdx < items.length)
+          ? items[state.kbdSearchIdx]
+          : items[0];
+        if (target) target.click();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (els.searchInput.value) {
+          els.searchInput.value = '';
+          els.searchClear.hidden = true;
+          renderNavTree('');
+        } else {
+          els.searchInput.blur();
+          if (els.sidebar.classList.contains('is-open')) {
+            closeMobileDrawer();
+          }
+        }
+      }
     });
 
     els.searchClear.addEventListener('click', () => {
@@ -1274,6 +1748,7 @@
       if (window.innerWidth <= 959) openMobileDrawer();
       els.searchInput.focus();
       els.searchInput.select();
+      ensureSearchIndex();
     });
 
     els.fileModalCopy.addEventListener('click', () => {
@@ -1295,6 +1770,7 @@
         if (window.innerWidth <= 959) openMobileDrawer();
         els.searchInput.focus();
         els.searchInput.select();
+        ensureSearchIndex();
       } else if (e.key === 'Escape') {
         if (els.sidebar.classList.contains('is-open')) {
           closeMobileDrawer();
@@ -1323,6 +1799,7 @@
 
     try {
       const readmeMd = await fetchRepoText('README.md');
+      state.readmeLen = readmeMd.length;
       const parsed = parseIndex(readmeMd);
       state.chapters = parsed.chapters;
       state.entries = parsed.entries;
@@ -1341,6 +1818,10 @@
       const nextParams = new URLSearchParams(location.search);
       const nextPath = validateQueryDocPath(nextParams.get('p'));
       const nextHash = location.hash ? location.hash.slice(1) : '';
+      if (nextPath === state.currentPath && !els.content.querySelector('.error-state')) {
+        scrollToPageHash(nextHash);
+        return;
+      }
       loadDoc(nextPath, nextHash);
     });
   }

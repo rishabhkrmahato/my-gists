@@ -6,10 +6,10 @@
 
 ## Key Files
 
-- `.nojekyll`, `index.html`, `site/style.css`, `site/app.js`, `site/vendor/marked.min.js`, `site/fonts/rishabhkrm.woff2` — Zero-build GitHub Pages tactile online-book reader (Midnight Dark / Archival Light paper leaf, editorial serif headings, self-hosted handwriting signature, parsed `README.md` sidebar + `/` search, live `<!-- inputs: ... -->` / `<!-- copy: lines -->` code blocks, One-Offs launcher, in-page file modal, auto-expiring 21-day NEW star; `*.min.js` auto-skipped by `ctx.ps1`).
+- `.nojekyll`, `index.html`, `site/theme.css`, `site/style.css`, `site/app.js`, `site/vendor/marked.min.js`, `site/fonts/rishabhkrm.woff2`, `assets/favicon.svg` — Zero-build GitHub Pages tactile book reader (`Candlelit Folio` dark / `Archival Paper` light tokens in `site/theme.css`, `rAF` TOC ScrollSpy, lazy `sessionStorage`-cached full-book search with `↑`/`↓`/`Enter`, `NEW`/`UPD` badges, slim quiet scrollbars, same-page hash `popstate` guard, `properties|conf|ini|cfg` code modal, `<!-- inputs: ... -->` / `<!-- copy: lines -->` blocks; `*.min.js` auto-skipped by `ctx.ps1`).
 
-- `README.md` — Book-style chapter index (`I. Field Guides`, `II. Scripts & Workflows`, `III. Machine Setups`, `IV. One-Offs`, `V. Appendix (Archived)`, `Colophon`) with `Entries-23` badge and `assets/banner.svg` cover.
-- `assets/banner.svg` — Minimalist AMOLED book-cover SVG (`960x220`) using system font fallbacks.
+- `README.md` — Book-style chapter index (`I. Field Guides` .. `V. Appendix (Archived)`, `Colophon`) with `Entries-23` + `Read Online` (`drrkm.pages.dev/gists`) bookbinding-palette badges and `assets/banner.svg` cover.
+- `assets/banner.svg` — Warm espresso leather bookplate SVG (`960x220`) with stitched spine, brass rules, and zero-drift pure-CSS typing animation (`textLength` + `clipPath`, Camo-safe).
 - `guides/yt-dlp-windows.md` & `guides/yt-dlp-termux.md` — Native Windows (`winget`) & Android Termux `yt-dlp` + `FFmpeg` + `Deno` highest-bitrate non-DRC setups.
 - `guides/whatsapp-media-date-fix.md` — Android Termux + `ExifTool` + `Perl` in-place media timestamp recovery.
 - `guides/soundcloud-yt-dlp.md`, `guides/remove-pdf-password-android.md`, `guides/ffmpeg-recipes.md`, `guides/windows-cli-oneliners.md` — Cross-platform SoundCloud `--ignore-config` grabs, offline Termux/Windows `qpdf` PDF unlocking, `ffmpeg` call compression/splitting/contact sheets, and native Windows `curl.exe`/`7z`/install-date CLI recipes.
@@ -37,6 +37,10 @@
 
 ## Current State & Quirks
 
+- **Context Packing Warning (NO `-Full`):** Do NOT run `ctx my-gists -Full` (compendium exceeds 18k+ LOC across `archive/`, `one-offs/`, `scripts/`). Pack by subsystem:
+  - Reader/Theme/Banner: `ctx my-gists README.md index.html assets/ site/`
+  - Guide + Script: `ctx my-gists guides/<name>.md scripts/<name>.*`
+  - One-Off Tool: `ctx my-gists one-offs/<tool>/`
 - **Badge Sync Quirk:** `README.md` contains explicit comment reminders to manually update the `Entries-X` shields.io badge whenever indexed entries are added or removed (`Entries-23`).
 - **Live `_bin\` Sync:** `scripts/{ctx,xdf,sym,tre,flash,slug,rnd}.ps1` and `scripts/{flash-key,rnd-key,terminal-and-newfile}.ahk` (`ctx.ps1`, `xdf.ps1`, `sym.ps1`, `tre.ps1`, `flash.ps1`, `flash-key.ahk`, `slug.ps1`, `rnd.ps1`, `rnd-key.ahk`, `terminal-and-newfile.ahk`) are tracked snapshots kept byte-identical with `_bin\` via `_bin\_sync.ps1`.
 - **Script Constraints:** Python scripts avoid third-party `pip` packages; PowerShell scripts maintain strict Windows PowerShell 5.1 compatibility, UTF-8 no-BOM, and LF line endings.
@@ -44,10 +48,10 @@
 - **Maintenance Playbook (Zero-Drift Rule):**
   - Edit/add only `.md` files (never duplicate content into `index.html` or `site/`).
   - Site-only visual/UX tweaks edit `index.html` / `site/` without touching any `.md` files.
-  - Add new entries to `README.md` (`▸ [**Title**](path)` + optional `<!-- added: YYYY-MM-DD -->` for auto-expiring 21-day NEW star) and bump `Entries-X`.
+  - Add new entries to `README.md` (`▸ [**Title**](path)` + optional `<!-- added: YYYY-MM-DD -->` for 21-day `NEW`, or `<!-- updated: YYYY-MM-DD -->` for 14-day `UPD`) and bump `Entries-X`.
   - Use `<!-- inputs: KEY="Label|default" -->` and `<!-- copy: lines -->` above fenced code blocks where useful.
   - Commit & push — both GitHub Markdown and the live GitHub Pages reader update together.
 
 ## Next Up (Queue)
 
-- Enable GitHub Pages (`main` / root), verify live site at `rishabhkrmahato.github.io/my-gists/`, then update `/gists` redirect in `my-links`.
+- None queued.

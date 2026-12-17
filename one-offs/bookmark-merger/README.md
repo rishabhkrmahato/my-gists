@@ -44,7 +44,7 @@ A lightweight, single-file, zero-dependency browser utility (`bookmark-merger.ht
    * **Chrome:** `chrome://bookmarks` (or `Ctrl + Shift + O`) → **`⋮`** → **Export bookmarks**.
    * **Firefox / Brave / Other:** Open Bookmark Manager → **Export Bookmarks to HTML**.
 2. **Run the Merger:**
-   * Open the **downloaded** `bookmark-merger.html` file locally in any modern browser *(clicking [`bookmark-merger.html`](./bookmark-merger.html) on GitHub previews HTML source code instead of running the page; once GitHub Pages is live, the relative link also works live)*.
+   * Open the **downloaded** `bookmark-merger.html` file locally in any modern browser *(clicking [`bookmark-merger.html`](./bookmark-merger.html) on GitHub previews HTML source code, while the live online book provides a **Launch Live Tool** button above)*.
    * Drop 1 or 2 exported `.html` files into the slots.
    * Choose your sort order, duplicate rule, and normalization toggles, then click **Merge & Deduplicate Bookmarks**.
 3. **Download & Import:**
