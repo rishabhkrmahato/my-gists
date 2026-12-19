@@ -10,7 +10,7 @@
 #####################################################################
 -->
 
-![Entries](https://img.shields.io/badge/Entries-23-2C241E?style=for-the-badge)
+![Entries](https://img.shields.io/badge/Entries-24-2C241E?style=for-the-badge)
 ![Focus](https://img.shields.io/badge/Focus-Windows_%7C_Android_%7C_Web-9A3412?style=for-the-badge)
 ![Stack](https://img.shields.io/badge/Stack-FOSS_%26_Native-2D6A4F?style=for-the-badge)
 [![Read Online](https://img.shields.io/badge/Read_Online-Live_Book-A16207?style=for-the-badge)](https://drrkm.pages.dev/gists)
@@ -111,7 +111,7 @@ Quiet Windows clipboard monitor using native `ctypes` Win32 calls that swaps cop
 
 <br>
 
-▸ [**Dual-Agent AI Workflow**](./guides/ai-workflow.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-6B3FA0?style=flat-square)  
+▸ [**Dual-Agent AI Workflow**](./guides/ai-workflow.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-6B3FA0?style=flat-square) <!-- updated: 2026-12-19 -->  
 A portable Web Architect + Local Builder loop with helper CLIs for packing repo context and auditing diffs—complete with four collapsible copy-paste templates for fresh setups.  
 <sub>↳ Direct scripts: [`scripts/ctx.ps1`](./scripts/ctx.ps1) & [`scripts/xdf.ps1`](./scripts/xdf.ps1) (PowerShell 5.1+, secret-file guard, dynamic fences, and `-U12` AI diffs).</sub>
 
@@ -132,6 +132,12 @@ TrueColor PowerShell 5.1+ CLI and Explorer `SendTo` symlink, junction, and hardl
 ▸ [**Windows Folder Snapshotter**](./guides/windows-folder-snapshotter.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-6B3FA0?style=flat-square) <!-- added: 2026-12-15 -->  
 100% read-only PowerShell 5.1+ folder snapshotter and Explorer `SendTo` tool exporting AI-optimized Markdown, single-file AMOLED/Light HTML explorers, Unicode trees, and JSON with loop-safe reparse handling.  
 <sub>↳ Direct script: [`scripts/tre.ps1`](./scripts/tre.ps1) (synced byte-identical with `_bin\`; zero external dependencies).</sub>
+
+<br>
+
+▸ [**Website Live Preview (`prv`) — PC & Phone**](./guides/website-live-preview.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-6B3FA0?style=flat-square) <!-- added: 2026-12-19 -->  
+Zero-firewall `127.0.0.1` + phone HTTPS/QR live preview auto-detecting static sites (hardened Python 3) vs. Cloudflare Pages (`wrangler pages dev` + smart KV auto-binding), with offline TrueColor QR and atomic Job Object teardown.  
+<sub>↳ Direct script: [`scripts/prv.ps1`](./scripts/prv.ps1) (synced byte-identical with `_bin\`; uses Python 3, `cloudflared`, and optional `wrangler`).</sub>
 
 <br>
 

@@ -82,7 +82,7 @@ try {
 } catch {}
 $script:Esc = [char]27
 $script:NoiseRegex = '(^|/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|Cargo\.lock|poetry\.lock|Pipfile\.lock|composer\.lock)$|\.(min\.js|min\.css|map)$'
-$script:SecretFileRegex = '(?i)(^|/)(\.env(?!\.(example|sample|template)$)(\..+)?$|\.dev\.vars(\..+)?$|[^/]+\.env$|\.(npmrc|pypirc)$|id_(rsa|ed25519)[^/]*$|secrets?\.(json|ya?ml|toml)$|(credentials|service[-_]account.*)\.json$|[^/]*\.(pem|key|p12|pfx|jks|keystore|kdbx|ppk)$)'
+$script:SecretFileRegex = '(?i)^(?!.*\.(example|sample|template)$)(?:.*[/\\])?(\.env(\..+)?$|\.dev\.vars(\..+)?$|[^/\\]+\.env$|\.(npmrc|pypirc)$|id_(rsa|ed25519)[^/\\]*$|secrets?\.(json|ya?ml|toml)$|(credentials|service[-_]account.*)\.json$|[^/\\]*\.(pem|key|p12|pfx|jks|keystore|kdbx|ppk)$)'
 $script:OutDirBound = $PSBoundParameters.ContainsKey('OutDir')
 $script:LangMap = @{
     ps1 = 'powershell'; psm1 = 'powershell'; js = 'javascript'; mjs = 'javascript'

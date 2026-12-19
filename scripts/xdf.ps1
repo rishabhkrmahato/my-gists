@@ -108,7 +108,7 @@ try {
 $script:Esc = [char]27
 $script:EmptyTree = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 $script:NoiseRegex = '(^|/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|Cargo\.lock|poetry\.lock|Pipfile\.lock|composer\.lock)$|\.(min\.js|min\.css|map)$'
-$script:SecretFileRegex = '(?i)(^|/)(\.env(?!\.(example|sample|template)$)(\..+)?$|\.dev\.vars(\..+)?$|[^/]+\.env$|\.(npmrc|pypirc)$|id_(rsa|ed25519)[^/]*$|secrets?\.(json|ya?ml|toml)$|(credentials|service[-_]account.*)\.json$|[^/]*\.(pem|key|p12|pfx|jks|keystore|kdbx|ppk)$)'
+$script:SecretFileRegex = '(?i)^(?!.*\.(example|sample|template)$)(?:.*[/\\])?(\.env(\..+)?$|\.dev\.vars(\..+)?$|[^/\\]+\.env$|\.(npmrc|pypirc)$|id_(rsa|ed25519)[^/\\]*$|secrets?\.(json|ya?ml|toml)$|(credentials|service[-_]account.*)\.json$|[^/\\]*\.(pem|key|p12|pfx|jks|keystore|kdbx|ppk)$)'
 $script:ContextBound = $PSBoundParameters.ContainsKey('Context')
 
 $script:Sym = @{
