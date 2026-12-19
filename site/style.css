@@ -838,6 +838,11 @@ input {
   border-radius: 16px;
 }
 
+/* Hide redundant "Read Online" badge when already inside the live book */
+.md-body a[href*="drrkm.pages.dev/gists"]:has(img) {
+  display: none;
+}
+
 .md-body :where(:not(pre):not(.cmd-row)) > code {
   font-family: var(--font-mono);
   font-size: 0.87em;
