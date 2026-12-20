@@ -8,7 +8,7 @@
 
 - `.nojekyll`, `index.html`, `site/theme.css`, `site/style.css`, `site/highlight.js`, `site/app.js`, `site/vendor/marked.min.js`, `site/fonts/rishabhkrm.woff2`, `assets/favicon.svg` — Zero-build GitHub Pages tactile book reader (OS-aware `Mix · AG + Brass` dark / `AG Light + Brass` light tokens in `site/theme.css`, `480ms` L→R Feathered Page Sweep transition with `.theme-fading` fallback, zero-dep copy-safe syntax highlighting in `site/highlight.js`, collapsed slide-over chapters drawer (`[`/`/`), dead-centered paper leaf, whisper-quiet toggleable `rAF` TOC (`]`, `localStorage`), lazy `sessionStorage`-cached full-book search with `↑`/`↓`/`Enter`, `NEW`/`UPD` badges, slim quiet scrollbars, same-page hash `popstate` guard, `properties|conf|ini|cfg` code modal, `<!-- inputs: ... -->` / `<!-- copy: lines -->` blocks; `*.min.js` auto-skipped by `ctx.ps1`).
 
-- `README.md` — Book-style chapter index (`I. Field Guides` .. `V. Appendix (Archived)`, `Colophon`) with `Entries-25` + `Read Online` (`drrkm.pages.dev/gists`) slate/steel/emerald/brass shields.io badges and `assets/banner.svg` cover.
+- `README.md` — Book-style chapter index (`I. Field Guides` .. `V. Appendix (Archived)`, `Colophon`) with `Entries-26` + `Read Online` (`drrkm.pages.dev/gists`) slate/steel/emerald/brass shields.io badges and `assets/banner.svg` cover.
 - `assets/banner.svg` & `assets/banner-light.svg` — Dark (charcoal+brass) & light (AG Light+brass) bookplate SVGs (`960x220`) with stitched spine, brass rules, and zero-drift pure-CSS typing animation (`textLength` + `clipPath`, Camo-safe), wired via dual-theme `<picture>` in `README.md` and live theme sync in `site/app.js`.
 - `guides/yt-dlp-windows.md` & `guides/yt-dlp-termux.md` — Native Windows (`winget`) & Android Termux `yt-dlp` + `FFmpeg` + `Deno` highest-bitrate non-DRC setups.
 - `guides/whatsapp-media-date-fix.md` — Android Termux + `ExifTool` + `Perl` in-place media timestamp recovery.
@@ -21,6 +21,7 @@
 - `guides/windows-folder-snapshotter.md` & `scripts/tre.ps1` — 100% read-only PowerShell 5.1+ & Explorer `SendTo` folder snapshotter (AI Markdown, single-file AMOLED/Light HTML explorer, classic Unicode tree, JSON; Universal/Dev/All ignore presets, `-Fold`, 1 MB clipboard guard).
 - `guides/website-live-preview.md` & `scripts/prv.ps1` — Zero-firewall `127.0.0.1` + `cloudflared` HTTPS/QR live preview (hardened Python 3 static mode, local `wrangler pages dev` CF Pages mode with smart KV auto-binding, offline C# TrueColor QR, Win32 Job Object teardown).
 - `guides/home-cloud-copyparty.md` & `scripts/party.ps1` — Locked two-tier Copyparty home-cloud playbook (LAN + Tailscale, router/firewall/DHCP binding, lid-closed AC mode, Chrome/Bitwarden HTTP flag, VLC streaming) paired with TrueColor PS 5.1 `party` launcher (`-Check`/`-c`, `-Edit`, `-Update` w/ PE `MZ` check, 3-try masked `-Pass`).
+- `guides/github-auto-backup.md` & `scripts/ghbak.ps1` — 1-to-1 Ultra LZMA2 7-Zip backup (`BAK_Github.7z`), CRC verify, atomic swap, single-instance mutex, SHA-256 tree fingerprint skip, and zero-Admin headless `GHBak_Daily` Smart Daily scheduler.
 - `guides/windows-path-toolkit.md` & `scripts/{flash,slug,rnd}.ps1`, `scripts/{flash-key,rnd-key,terminal-and-newfile}.ahk` — Flash Thoughts capture (`Ctrl+Alt+F`, `-ai` merge), Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N/R`, `Win+~` Quake cold-start), and `slug`/`rnd` clipboard micro-CLIs.
 - `guides/browser-utilities.md`, `scripts/netflix-simkl-exporter.js` & `scripts/reddit-media-grabber.js` — `CONFIG`-centralized Netflix Viewing Activity -> UTF-8 BOM CSV exporter, GitHub Raw URL copier bookmarklet, and Reddit shadow-piercing image/GIF/gallery grabber (desktop DevTools + Android Chrome `!rdl` bookmarklet) generating PS 5.1/Bash/Termux `curl` commands.
 - `one-offs/bookmark-merger/` (`bookmark-merger.html`, `README.md`) — Zero-dependency v4.0 1-or-2 Netscape HTML bookmark merger with drag-and-drop, independent toolbar sorting, domain-scoped tracking cleanup, and HTTPS upgrade.
@@ -33,10 +34,11 @@
 
 ## Env / Secrets (Names Only)
 
-- `CTX_ROOT_DIR` *(optional override for `ctx.ps1`, `xdf.ps1`, & `prv.ps1` repo scan root; defaults to `Documents\GitHub`)*
+- `CTX_ROOT_DIR` *(optional override for `ctx.ps1`, `xdf.ps1`, `prv.ps1`, & `ghbak.ps1` repo scan/source root; defaults to `Documents\GitHub`)*
 - `FLASH_DIR` *(optional storage directory override for `flash.ps1` & `flash-key.ahk`; defaults to `Documents\FlashThoughts`)*
 - `TRE_OUT_DIR` *(optional save directory override for `tre.ps1`; defaults to `%USERPROFILE%\Downloads`)*
 - `PARTY_DIR` *(optional Copyparty install directory override for `party.ps1`; defaults to `C:\Tools\copyparty`)*
+- `GHBAK_OUT_DIR` *(optional archive output directory override for `ghbak.ps1`; defaults to `%USERPROFILE%\Documents`)*
 
 ## Current State & Quirks
 
@@ -44,8 +46,8 @@
   - Reader/Theme/Banner: `ctx my-gists README.md index.html assets/ site/`
   - Guide + Script: `ctx my-gists guides/<name>.md scripts/<name>.*`
   - One-Off Tool: `ctx my-gists one-offs/<tool>/`
-- **Badge Sync Quirk:** `README.md` contains explicit comment reminders to manually update the `Entries-X` shields.io badge whenever indexed entries are added or removed (`Entries-25`).
-- **Live `_bin\` Sync:** `scripts/{ctx,xdf,sym,tre,prv,party,flash,slug,rnd}.ps1` and `scripts/{flash-key,rnd-key,terminal-and-newfile}.ahk` (`ctx.ps1`, `xdf.ps1`, `sym.ps1`, `tre.ps1`, `prv.ps1`, `party.ps1`, `flash.ps1`, `flash-key.ahk`, `slug.ps1`, `rnd.ps1`, `rnd-key.ahk`, `terminal-and-newfile.ahk`) are tracked snapshots kept byte-identical with `_bin\` via `_bin\_sync.ps1`.
+- **Badge Sync Quirk:** `README.md` contains explicit comment reminders to manually update the `Entries-X` shields.io badge whenever indexed entries are added or removed (`Entries-26`).
+- **Live `_bin\` Sync:** `scripts/{ctx,xdf,sym,tre,prv,party,ghbak,flash,slug,rnd}.ps1` and `scripts/{flash-key,rnd-key,terminal-and-newfile}.ahk` (`ctx.ps1`, `xdf.ps1`, `sym.ps1`, `tre.ps1`, `prv.ps1`, `party.ps1`, `ghbak.ps1`, `flash.ps1`, `flash-key.ahk`, `slug.ps1`, `rnd.ps1`, `rnd-key.ahk`, `terminal-and-newfile.ahk`) are tracked snapshots kept byte-identical with `_bin\` via `_bin\_sync.ps1`.
 - **Script Constraints:** Python scripts avoid third-party `pip` packages; PowerShell scripts maintain strict Windows PowerShell 5.1 compatibility, UTF-8 no-BOM, and LF line endings.
 - **Doc Standard (Progressive Disclosure):** Self-contained field manual for future-self on a fresh PC and curious visitors (no unexplained personal hardware/router/app leaks, no spoon-feeding basics, no extra boilerplate): top file/prereq links → numbered steps → traps in `<details>`; all CLI bootstrappers target `%USERPROFILE%\Documents\GitHub\_bin\` (PS 5.1 UTF-8 no-BOM). Link every external tool/project on first mention with a brief descriptor and cross-link internal tools/configs (`CTX_ROOT_DIR`, sibling scripts, terminal configs). Use `<!-- inputs: ... -->` only for repeated placeholders; merge commands that run together into one block and split or use `<!-- copy: lines -->` only between separate paste-and-run pauses; apply principles to each entry's natural shape (don't force one template across toolkits, recipes, configs, and one-offs).
 - **Maintenance Playbook (Zero-Drift Rule):**

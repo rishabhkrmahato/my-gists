@@ -14,7 +14,7 @@
 #####################################################################
 -->
 
-![Entries](https://img.shields.io/badge/Entries-25-22262E?style=for-the-badge)
+![Entries](https://img.shields.io/badge/Entries-26-22262E?style=for-the-badge)
 ![Focus](https://img.shields.io/badge/Focus-Windows_%7C_Android_%7C_Web-2B5B84?style=for-the-badge)
 ![Stack](https://img.shields.io/badge/Stack-FOSS_%26_Native-1F6E50?style=for-the-badge)
 [![Read Online](https://img.shields.io/badge/Read_Online-Live_Book-8F6A2E?style=for-the-badge)](https://drrkm.pages.dev/gists)
@@ -42,7 +42,7 @@
 
 1. [**Terminal, Nerd Font, Starship & Shell Profiles**](./configs/terminal/README.md) — Install Windows Terminal, PowerShell 7, Git, `CaskaydiaCove NF`, and Starship, then drop in the 5 config/profile files.
 2. [**VS Code AMOLED Zero-AI Setup**](./configs/vscode/README.md) — Install VS Code + extensions first, then apply the pure-black `#000000` `settings.json`.
-3. **`_bin\` PATH Toolkit & Hotkeys** — Bootstrap [`ai-workflow.md`](./guides/ai-workflow.md) (`ctx`/`xdf`), [`windows-symlink-maker.md`](./guides/windows-symlink-maker.md) (`sym`), [`windows-folder-snapshotter.md`](./guides/windows-folder-snapshotter.md) (`tre`), and [`windows-path-toolkit.md`](./guides/windows-path-toolkit.md) (`flash`/`slug`/`rnd` + AHK v2 `shell:startup`).
+3. **`_bin\` PATH Toolkit & Hotkeys** — Bootstrap [`ai-workflow.md`](./guides/ai-workflow.md) (`ctx`/`xdf`), [`windows-symlink-maker.md`](./guides/windows-symlink-maker.md) (`sym`), [`windows-folder-snapshotter.md`](./guides/windows-folder-snapshotter.md) (`tre`), [`github-auto-backup.md`](./guides/github-auto-backup.md) (`ghbak`), and [`windows-path-toolkit.md`](./guides/windows-path-toolkit.md) (`flash`/`slug`/`rnd` + AHK v2 `shell:startup`).
 4. **Native Media & CLI Utilities** — Set up [`yt-dlp-windows.md`](./guides/yt-dlp-windows.md), [`ffmpeg-recipes.md`](./guides/ffmpeg-recipes.md), and [`windows-cli-oneliners.md`](./guides/windows-cli-oneliners.md).
 
 </details>
@@ -148,6 +148,12 @@ Zero-firewall `127.0.0.1` + phone HTTPS/QR live preview auto-detecting static si
 ▸ [**Home Cloud with Copyparty (`party`) — LAN & Tailscale**](./guides/home-cloud-copyparty.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- added: 2026-12-19 -->  
 Two-tier Windows home cloud (`view` read-only + hidden `admin` volume) with router/firewall hardening, lid-closed AC mode, Android Chrome/Bitwarden autofill fix, VLC streaming, and minimal Tailscale 5G access—launched safely via `party`.  
 <sub>↳ Direct script: [`scripts/party.ps1`](./scripts/party.ps1) (synced byte-identical with `_bin\`; TrueColor UI, read-only `-Check`, refuses bare `copyparty.exe`).</sub>
+
+<br>
+
+▸ [**GitHub Folder Auto-Backup (`ghbak`)**](./guides/github-auto-backup.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- added: 2026-12-20 -->  
+1-to-1 Ultra LZMA2 7-Zip snapshotter (`BAK_Github.7z`) with CRC verify, atomic swap, single-instance mutex, SHA-256 skip fingerprinting, and a zero-Admin headless `GHBak_Daily` Smart Daily scheduler.  
+<sub>↳ Direct script: [`scripts/ghbak.ps1`](./scripts/ghbak.ps1) (synced byte-identical with `_bin\`; requires 7-Zip).</sub>
 
 <br>
 
