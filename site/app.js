@@ -380,6 +380,11 @@
     return `mg-search-v1:${state.readmeLen}:${state.entries.length}`;
   }
 
+  function isPreviewHost() {
+    const h = (location.hostname || '').toLowerCase();
+    return h === '127.0.0.1' || h === 'localhost' || h === '::1' || h === '[::1]' || h.endsWith('.trycloudflare.com');
+  }
+
   function setSearchStatus(msg) {
     if (!els.searchStatus) return;
     if (msg) {
@@ -396,24 +401,27 @@
     if (state.searchIndex) return state.searchIndex;
     if (state.searchIndexPromise) return state.searchIndexPromise;
 
+    const previewHost = isPreviewHost();
     const cacheKey = getSearchCacheKey();
-    try {
-      const rawCached = sessionStorage.getItem(cacheKey);
-      if (rawCached) {
-        const parsed = JSON.parse(rawCached);
-        if (parsed && typeof parsed === 'object') {
-          const map = new Map();
-          for (const entry of state.entries) {
-            if (parsed[entry.path]) map.set(entry.path, parsed[entry.path]);
-          }
-          if (map.size === state.entries.length) {
-            state.searchIndex = map;
-            return map;
+    if (!previewHost) {
+      try {
+        const rawCached = sessionStorage.getItem(cacheKey);
+        if (rawCached) {
+          const parsed = JSON.parse(rawCached);
+          if (parsed && typeof parsed === 'object') {
+            const map = new Map();
+            for (const entry of state.entries) {
+              if (parsed[entry.path]) map.set(entry.path, parsed[entry.path]);
+            }
+            if (map.size === state.entries.length) {
+              state.searchIndex = map;
+              return map;
+            }
           }
         }
+      } catch {
+        // Ignore storage access or parse error
       }
-    } catch {
-      // Ignore storage access or parse error
     }
 
     state.searchIndexPromise = (async () => {
@@ -438,14 +446,16 @@
       await Promise.all(Array.from({ length: count }, () => worker()));
 
       state.searchIndex = indexMap;
-      try {
-        const serializable = Object.create(null);
-        for (const [k, v] of indexMap.entries()) {
-          serializable[k] = v;
+      if (!previewHost) {
+        try {
+          const serializable = Object.create(null);
+          for (const [k, v] of indexMap.entries()) {
+            serializable[k] = v;
+          }
+          sessionStorage.setItem(cacheKey, JSON.stringify(serializable));
+        } catch {
+          // Ignore storage quota or restriction
         }
-        sessionStorage.setItem(cacheKey, JSON.stringify(serializable));
-      } catch {
-        // Ignore storage quota or restriction
       }
 
       setSearchStatus('');

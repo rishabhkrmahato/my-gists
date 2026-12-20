@@ -9,7 +9,7 @@
 .PARAMETER Target
     Directory path, '.', exact folder name, or unambiguous substring under RootDir (default: '.').
 .PARAMETER Port
-    Local TCP port on 127.0.0.1 (default: 0 = auto-pick first free port in 8080..8099; alias: -p).
+    Local TCP port on 127.0.0.1 (default: 0 = deterministic per-project 20000..29999; alias: -p).
 .PARAMETER CF
     Force Cloudflare Pages mode (wrangler pages dev).
 .PARAMETER Static
@@ -746,7 +746,7 @@ function Show-HelpCheatSheet {
     Write-Host ('    {0}   {1}' -f (C $script:Pal.Amber '-LocalOnly  (-L)        '), 'Skip cloudflared tunnel (127.0.0.1 only)')
     Write-Host ''
     Write-Host ('  ' + (C $script:Pal.Bold 'SERVER & OUTPUT'))
-    Write-Host ('    {0}   {1}' -f (C $script:Pal.Green '-Port <N>   (-p)        '), 'Local port on 127.0.0.1 (0 = auto-pick 8080..8099)')
+    Write-Host ('    {0}   {1}' -f (C $script:Pal.Green '-Port <N>   (-p)        '), 'Local port on 127.0.0.1 (0 = per-project 20000..29999)')
     Write-Host ('    {0}   {1}' -f (C $script:Pal.Green '-Path <route>           '), 'Initial route appended to URLs & QR (default: /)')
     Write-Host ('    {0}   {1}' -f (C $script:Pal.Green '-Timeout <mins>         '), 'Auto-stop idle public tunnel after N min (default: 30; 0 = off)')
     Write-Host ('    {0}   {1}' -f (C $script:Pal.Green '-Open       (-o)        '), 'Auto-open local URL in default browser when ready')
@@ -991,22 +991,32 @@ function Test-PortFree {
 }
 
 function Select-LocalPort {
-    param([int]$Requested)
+    param([int]$Requested, [string]$SeedPath = '')
     if ($Requested -lt 0 -or $Requested -gt 65535) {
-        return [pscustomobject]@{ Ok = $false; Port = 0; Error = "Invalid port '$Requested'. Use 0 (auto) or 1..65535." }
+        return [pscustomobject]@{ Ok = $false; Port = 0; Preferred = 0; Error = "Invalid port '$Requested'. Use 0 (auto) or 1..65535." }
     }
     if ($Requested -gt 0) {
         if (Test-PortFree -PortNum $Requested) {
-            return [pscustomobject]@{ Ok = $true; Port = $Requested; Error = '' }
+            return [pscustomobject]@{ Ok = $true; Port = $Requested; Preferred = $Requested; Error = '' }
         }
-        return [pscustomobject]@{ Ok = $false; Port = 0; Error = "Port $Requested is already in use on 127.0.0.1." }
+        return [pscustomobject]@{ Ok = $false; Port = 0; Preferred = $Requested; Error = "Port $Requested is already in use on 127.0.0.1." }
     }
-    foreach ($cand in 8080..8099) {
+    $normSeed = if ([string]::IsNullOrWhiteSpace($SeedPath)) { '' } else { [System.IO.Path]::GetFullPath($SeedPath).TrimEnd('\', '/').ToLowerInvariant() }
+    $seedBytes = $utf8NoBom.GetBytes($normSeed)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $hash = $sha.ComputeHash($seedBytes)
+    } finally {
+        $sha.Dispose()
+    }
+    $preferred = 20000 + [int]([BitConverter]::ToUInt32($hash, 0) % 10000)
+    for ($offset = 0; $offset -lt 256; $offset++) {
+        $cand = 20000 + (($preferred - 20000 + $offset) % 10000)
         if (Test-PortFree -PortNum $cand) {
-            return [pscustomobject]@{ Ok = $true; Port = $cand; Error = '' }
+            return [pscustomobject]@{ Ok = $true; Port = $cand; Preferred = $preferred; Error = '' }
         }
     }
-    return [pscustomobject]@{ Ok = $false; Port = 0; Error = 'No free local port found in range 8080..8099. Pass -Port <N>.' }
+    return [pscustomobject]@{ Ok = $false; Port = 0; Preferred = $preferred; Error = "No free local port found near $preferred (20000..29999, 256 attempts). Pass -Port <N>." }
 }
 
 function Find-Python3 {
@@ -1419,15 +1429,15 @@ try {
         break
     }
 
-    $portRes = Select-LocalPort -Requested $Port
+    $portRes = Select-LocalPort -Requested $Port -SeedPath $servedDir
     if (-not $portRes.Ok) {
         Write-ErrorLine -Message $portRes.Error
         $script:ExitCode = 1
         break
     }
     $activePort = $portRes.Port
-    if ($Port -eq 0 -and $activePort -gt 8080) {
-        Write-Host (C $script:Pal.Amber "  Note: port 8080 in use $($script:Sym.Arrow) using $activePort (check for an open tab)")
+    if ($Port -eq 0 -and $activePort -ne $portRes.Preferred) {
+        Write-Host (C $script:Pal.Amber "  Note: project port $($portRes.Preferred) in use $($script:Sym.Arrow) using $activePort (check for an open tab)")
     }
     $localUrl = "http://127.0.0.1:$activePort$normPath"
 
@@ -1507,7 +1517,7 @@ try {
         $modeBadge = "CF Pages $($script:Sym.Mid) $($wrInfo.Label)"
         $modeColor = $script:Pal.Violet
     } else {
-        $pyScript = @"
+        $pyScript = @'
 import datetime, functools, http.server, os, re, sys, urllib.parse
 PORT = int(sys.argv[1])
 SECRET_EXT_RX = re.compile(r'\.(pem|key|p12|pfx|jks|keystore|kdbx|ppk)$', re.IGNORECASE)
@@ -1516,13 +1526,26 @@ SAFE_TPL_RX = re.compile(r'\.(example|sample|template)$', re.IGNORECASE)
 class Handler(http.server.SimpleHTTPRequestHandler):
     extensions_map = dict(http.server.SimpleHTTPRequestHandler.extensions_map)
     extensions_map.update({
+        '.html': 'text/html; charset=utf-8',
+        '.htm': 'text/html; charset=utf-8',
+        '.md': 'text/markdown; charset=utf-8',
+        '.txt': 'text/plain; charset=utf-8',
+        '.xml': 'application/xml; charset=utf-8',
         '.js': 'text/javascript; charset=utf-8',
         '.mjs': 'text/javascript; charset=utf-8',
         '.css': 'text/css; charset=utf-8',
+        '.json': 'application/json; charset=utf-8',
+        '.webmanifest': 'application/manifest+json',
+        '.wasm': 'application/wasm',
         '.svg': 'image/svg+xml',
         '.woff2': 'font/woff2',
-        '.webmanifest': 'application/manifest+json',
-        '.json': 'application/json; charset=utf-8',
+        '.ico': 'image/x-icon',
+        '.png': 'image/png',
+        '.jpg': 'image/jpeg',
+        '.jpeg': 'image/jpeg',
+        '.gif': 'image/gif',
+        '.webp': 'image/webp',
+        '.avif': 'image/avif',
     })
     def _is_blocked_path(self, raw_path):
         clean = raw_path.split('?', 1)[0].split('#', 1)[0]
@@ -1555,9 +1578,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self._is_blocked_path(self.path):
             self.send_error(404, 'Not Found')
             return None
+        for h in ('If-Modified-Since', 'If-None-Match', 'If-Unmodified-Since', 'If-Match'):
+            if h in self.headers:
+                del self.headers[h]
         return super().send_head()
     def end_headers(self):
-        self.send_header('Cache-Control', 'no-store, must-revalidate')
+        self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+        self.send_header('CDN-Cache-Control', 'no-store')
+        self.send_header('Pragma', 'no-cache')
+        self.send_header('Expires', '0')
         super().end_headers()
     def log_message(self, fmt, *args):
         ts = datetime.datetime.now().strftime('%H:%M:%S')
@@ -1589,7 +1618,7 @@ handler = functools.partial(Handler, directory=os.getcwd())
 with Server(('127.0.0.1', PORT), handler) as httpd:
     print(f'READY 127.0.0.1:{PORT}', flush=True)
     httpd.serve_forever()
-"@
+'@
         $pyB64 = [Convert]::ToBase64String($utf8NoBom.GetBytes($pyScript))
         $toolArgs = New-Object System.Collections.Generic.List[string]
         foreach ($p in $pyInfo.Prefix) { $toolArgs.Add($p) }

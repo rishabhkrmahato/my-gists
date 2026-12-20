@@ -76,7 +76,7 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0prv.ps1" %
 ### Static Mode *(default)*
 
 Runs a hardened inline Python 3 `ThreadingHTTPServer` bound strictly to `127.0.0.1`:
-* Sets `Cache-Control: no-store, must-revalidate` and clean UTF-8 MIME types (`.js`, `.mjs`, `.css`, `.svg`, `.woff2`, `.webmanifest`, `.json`).
+* Strips conditional request headers (`If-Modified-Since`, `If-None-Match`, `If-Unmodified-Since`, `If-Match`) to prevent `304` responses, sends strict browser + Cloudflare Quick Tunnel no-cache headers (`Cache-Control: no-store, no-cache, must-revalidate, max-age=0`, `CDN-Cache-Control: no-store`, `Pragma: no-cache`, `Expires: 0`), and pins explicit MIME types (UTF-8 charset on `.html`, `.htm`, `.md`, `.txt`, `.xml`, `.js`, `.mjs`, `.css`, `.json`, plus `.webmanifest`, `.wasm`, `.svg`, `.woff2`, `.ico`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.avif`).
 * Serves custom `404.html` when present.
 * Blocks directory listings, dotfiles (except `.well-known`), secret files (`.pem`, `.key`, `.p12`, `.pfx`, `.jks`, `.keystore`, `.kdbx`, `.ppk`, `secret(s).{json,yaml,yml,toml}`, `credentials.json`, `service-account*.json`; non-dotfile templates ending in `.example`/`.sample`/`.template` stay allowed), and symlink/path-traversal escapes (`os.path.realpath` + `os.path.commonpath`).
 
@@ -92,7 +92,7 @@ Runs local `wrangler pages dev . --ip 127.0.0.1 --port <N>` (falls back to `npx 
 | Flag | Alias | Purpose |
 | :--- | :--- | :--- |
 | `[Target]` | — | Folder path, `.` (default), exact folder name, or unambiguous substring under `RootDir`. |
-| `-Port <N>` | `-p` | Local port on `127.0.0.1` (`0` = auto-pick first free port in `8080..8099`; explicit `1..65535`). |
+| `-Port <N>` | `-p` | Local port on `127.0.0.1` (`0` = deterministic per-project port in `20000..29999`, `256`-slot probe to isolate Service Workers/storage across repos; explicit `1..65535`). |
 | `-CF` / `-Static` | — | Force Cloudflare Pages or Python 3 static mode (mutually exclusive). |
 | `-KV <NAME[,NAME2]>` | — | Explicit Cloudflare KV binding name(s), comma-separated or repeated (`^[A-Za-z_][A-Za-z0-9_]*$`). |
 | `-LocalOnly` | `-L` | Skip `cloudflared` Quick Tunnel (`127.0.0.1` only). |
@@ -140,7 +140,7 @@ prv my-site -p 3000 -Timeout 0
 * **Live hotkeys:** `[o]` Default browser · `[e]` Microsoft Edge · `[f]` Firefox · `[c]` Copy active URL (tunnel if active, else local) · `[l]` Toggle live server logs (`ON`/`OFF`) · `[q]` or `Ctrl+C` Clean shutdown.
 * **`RootDir` auto-menu guard:** Running bare `prv` inside `RootDir` automatically opens `-Menu` instead of serving all projects; explicitly targeting `RootDir` is refused.
 * **Blocked sensitive roots:** Refuses drive roots (`C:\`, etc.), `%USERPROFILE%`, `Desktop`, `Documents`, `Downloads` (including redirected Windows special folders), `SystemRoot`/`WINDIR`, `ProgramFiles`, and `ProgramFiles(x86)`.
-* **Busy-port `8080` heads-up:** When auto-picking (`-Port 0`), prints a notice if `8080` is already occupied and moves to the next free port in `8081..8099` (check for an open tab).
+* **Per-project port isolation & busy-port heads-up:** When auto-picking (`-Port 0`), hashes the normalized project path (SHA-256) into a deterministic `127.0.0.1` port in `20000..29999` so separate repos never share Service Workers or browser storage; if that port is occupied, probes up to `256` consecutive ports and prints a notice (check for an open tab).
 * **Idle tunnel auto-shutdown:** Automatically stops public tunnels after `30` minutes with no server requests or hotkey presses (`-Timeout 0` disables it).
 * **Atomic teardown:** Assigns server and `cloudflared` child processes to a Win32 Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`), terminating the entire process tree (including `wrangler`/`workerd`/`node` children) on `[q]`, `Ctrl+C`, timeout, or terminal close—with `taskkill.exe /PID <id> /T /F` as fallback.
 
@@ -153,5 +153,6 @@ prv my-site -p 3000 -Timeout 0
 * **`--allow-scripts=esbuild,workerd` & `cf` 1.0 notice:** Modern npm blocks post-install lifecycle scripts by default, which breaks `wrangler`'s native Windows binaries unless `--allow-scripts=esbuild,workerd` is passed. If Wrangler prints a `cf` 1.0 CLI notice, keep using `wrangler pages dev` for existing Pages projects.
 * **`.dev.vars` & `.wrangler` hygiene:** Keep local throwaway bindings/secrets in a gitignored `.dev.vars` file and include `.wrangler` in `.gitignore`. `prv`'s static HTTP server blocks all dotfiles except `.well-known` (while [`ctx.ps1`/`xdf.ps1`](./ai-workflow.md) block real `.dev.vars` and exempt `.dev.vars.example`).
 * **Quake Mode QR sizing:** Windows Terminal's drop-down **Quake Mode** (`Win+~`) opens at 50% screen height by default—see [`configs/terminal/README.md`](../configs/terminal/README.md), where `font.size: 14` + `cellHeight: "1.2"` is tuned so `prv`'s 18–20 row QR + hotkeys fit without manual `Ctrl+-` zooming.
+* **Stale Service Worker on a shared `-Port`:** Explicit `-Port <N>` reuses the same browser origin across repos, so a previously registered `sw.js` can serve cached files from another project. Open DevTools → **Application → Service Workers** → **Unregister** (and **Storage → Clear site data**) to reset that origin, or omit `-Port` to use isolated per-project ports (`20000..29999`).
 
 </details>
