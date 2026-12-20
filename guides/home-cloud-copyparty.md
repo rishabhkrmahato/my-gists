@@ -2,9 +2,9 @@
 
 # Home Cloud with Copyparty (`party`) — LAN & Tailscale
 
-Turn a Windows laptop/PC into a zero-subscription, two-tier home file cloud accessible over Wi-Fi LAN (0 MB ISP quota) and outside-home 5G via Tailscale—paired with the hardened PowerShell 5.1+ [`party`](../scripts/party.ps1) launcher so you never accidentally expose a wide-open server.
+Turn a Windows laptop/PC into a zero-subscription, two-tier home file cloud using [Copyparty](https://github.com/9001/copyparty) (single-binary, zero-dependency file server)—accessible over Wi-Fi LAN (0 MB ISP quota) and outside-home 5G via [Tailscale](https://tailscale.com/), paired with the hardened PowerShell 5.1+ [`party`](../scripts/party.ps1) launcher so you never accidentally expose a wide-open server.
 
-Direct script: [`scripts/party.ps1`](../scripts/party.ps1) · Prerequisites: Windows 10/11 (built-in `curl.exe`), optional Notepad++ (`-Edit` falls back to `notepad.exe`), optional [Tailscale](https://tailscale.com/) (only for outside-home 5G).
+Direct script: [`scripts/party.ps1`](../scripts/party.ps1) · Prerequisites: Windows 10/11 (built-in `curl.exe`), optional [Notepad++](https://notepad-plus-plus.org/) (`-Edit` falls back to `notepad.exe`), optional [Tailscale](https://tailscale.com/) (only for outside-home 5G).
 
 > [!CAUTION]
 > **Never double-click `copyparty.exe` or run it without `-c party.conf`.** Bare `copyparty.exe` starts an **anonymous, wide-open** file server sharing the current directory. Always launch through `party` (which refuses to start if `party.conf` is missing).
@@ -30,6 +30,7 @@ curl.exe -fL '-#' -o 'C:\Tools\copyparty\copyparty.exe' $url
 
 Create `C:\Tools\copyparty\party.conf` (UTF-8 no-BOM) with placeholder passwords first—you will replace them cleanly via `party -Pass` without leaving them in shell history.
 
+<!-- inputs: YOU="Windows username" -->
 ```conf
 [global]
   p: 3923
@@ -84,6 +85,8 @@ Create `C:\Tools\copyparty\party.conf` (UTF-8 no-BOM) with placeholder passwords
 ```
 
 * **Two-tier isolation:** `view` gets strictly Read-Only (`r:`) access to the 6 user folders. `admin` gets full control (`A:`) plus the hidden admin-only `[/d-drive]` volume (not listed for `view`).
+* **Optional `[/d-drive]` volume:** Remove or swap `D:\` to match your own drives (single-drive PCs can drop the whole `[/d-drive]` block).
+* **Avoid `.conf.txt`:** Create `party.conf` in Notepad++, VS Code, or PowerShell—classic Windows Notepad can silently save it as `party.conf.txt`. (`party -Edit` opens an existing `party.conf` and errors out if the file does not exist yet.)
 * **Clean cache:** `hist: C:\Tools\copyparty\cache` keeps all `.hist` databases and thumbnails out of your personal folders.
 * **QR + privacy:** `qr` prints a scannable terminal QR on startup; `no-robots` injects `X-Robots-Tag` / `noindex` headers.
 
@@ -116,31 +119,35 @@ Or manually place [`party.ps1`](../scripts/party.ps1) in `%USERPROFILE%\Document
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0party.ps1" %*
 ```
 
-Now rotate both placeholder passwords using **Bitwarden passphrases** (lowercase words separated by `-`, no spaces or `#`):
+Now rotate both placeholder passwords using a passphrase from any password manager (e.g., [Bitwarden](https://bitwarden.com/)—lowercase words separated by `-`, no spaces or `#`):
+
+### First Run
 
 <!-- copy: lines -->
 ```powershell
-# Rotate view: and admin: passwords safely (masked, 3 tries, UTF-8 no-BOM)
+# 1. Rotate view: and admin: passwords safely (masked, 3 tries, UTF-8 no-BOM)
 party -Pass
 
-# Run read-only health check (files, config, Wi-Fi, firewall, lid, URLs, PID)
+# 2. Run read-only health check (files, config, Wi-Fi, firewall, lid, URLs, PID)
 party -Check
 
-# Launch server (prints LAN + Tailscale URLs, guards duplicates, Ctrl+C stops)
+# 3. Launch server (prints LAN + Tailscale URLs, guards duplicates, Ctrl+C stops)
 party
-
-# Edit party.conf in Notepad++ (falls back to notepad.exe)
-party -Edit
-
-# Safely update copyparty.exe (aborts if running, > 1 MB + PE MZ header check)
-party -Update
-
-# Show boxed command reference and active PARTY_DIR
-party -Help
 ```
 
+### Flags & Aliases
+
+| Flag | Alias | Purpose |
+| :--- | :--- | :--- |
+| *(none)* | — | Launch server with `-c party.conf`, print LAN + Tailscale URLs, and guard against duplicates (`Ctrl+C` stops). |
+| `-Check` | `-c` | Read-only health check: files, config, Wi-Fi profile, firewall, lid action, endpoints, and running PID. |
+| `-Edit` | `-e` | Open existing `party.conf` in Notepad++ (falls back to `notepad.exe`). |
+| `-Update` | `-u` | Safely update `copyparty.exe` (aborts if running; checks `> 1 MB` + PE `MZ` header). |
+| `-Pass` | `-p` | Rotate `view:` and `admin:` passwords with masked input (3 tries each, UTF-8 no-BOM). |
+| `-Help` | `-h` | Show the TrueColor command reference and active `PARTY_DIR` (also `--help`, `-help`, `/?`, `-?`, `/h`). |
+
 > [!TIP]
-> Short aliases `-c`, `-e`, `-u`, `-p`, and `-h` map to `-Check`, `-Edit`, `-Update`, `-Pass`, and `-Help`. Passwords containing `#` or whitespace are rejected because `#` begins inline comments inside `party.conf`.
+> Only one management mode flag (`-Check`, `-Edit`, `-Update`, or `-Pass`) can be used per run. Passwords containing `#` or whitespace are rejected because `#` begins inline comments inside `party.conf`.
 
 ---
 
@@ -160,27 +167,33 @@ party -Help
    New-NetFirewallRule -DisplayName 'Copyparty LAN' -Direction Inbound -Protocol TCP -LocalPort 3923 -Profile Private -Action Allow
    ```
 
-3. **Disable router SSID Isolation:** Log into your ISP/ZTE router admin UI → **Local Network / WLAN → WLAN Advanced** (naming varies by firmware) and turn **SSID Isolation** (or **AP / Client Isolation**) **OFF**. When enabled, your phone and laptop cannot reach each other even on the same Wi-Fi.
-   * If Chrome blocks the router's self-signed HTTPS admin page with no Proceed link, click the page background and type `thisisunsafe` to bypass it on your own router.
+3. **Disable router SSID Isolation:** Log into your Wi-Fi router's admin UI (typically `192.168.1.1` or `192.168.0.1`) → **Local Network / WLAN → WLAN Advanced** (naming varies by firmware) and turn **SSID Isolation** (or **AP / Client Isolation**) **OFF**. When enabled, your phone and laptop cannot reach each other even on the same Wi-Fi.
+   * If a Chromium browser (Chrome/Edge) blocks your local router's self-signed HTTPS admin page with no Proceed link, click the page background and type `thisisunsafe` to bypass it—use this strictly on your own local router IP.
 
-4. **Upgrade Wi-Fi encryption to `WPA2-PSK-AES`:** Avoid legacy `TKIP` or `WPA/WPA2-TKIP` mixed modes—switch to pure **WPA2-PSK-AES** (or WPA2/WPA3-SAE if all devices support it) for better speed, stability, and security.
+4. *(Optional router hygiene)* **Upgrade Wi-Fi encryption to `WPA2-PSK-AES`:** Avoid legacy `TKIP` or `WPA/WPA2-TKIP` mixed modes—switch to pure **WPA2-PSK-AES** (or WPA2/WPA3-SAE if all devices support it) for better speed, stability, and security.
 
-5. **Set free DHCP Binding in the router:** Bind your PC's Wi-Fi MAC address to a fixed LAN IP (e.g., `192.168.1.50`) under **DHCP Binding / Address Reservation**.
+5. **Set free DHCP Binding in the router:** Bind your PC's Wi-Fi MAC address to a fixed LAN IP (e.g., `192.168.1.50`) under **DHCP Binding / Address Reservation**. Find your MAC address in PowerShell:
+   ```powershell
+   Get-NetAdapter | Select-Object Name, MacAddress
+   ```
    * **Never** hardcode a static IP inside Windows Wi-Fi adapter settings—doing so causes IP conflicts and breaks internet access on other networks.
 
 ---
 
 ## Step 4 — Lid-Closed Server Mode (AC Only)
 
-Let the laptop stay awake with the lid shut **only while plugged in**; on battery it still sleeps normally.
+*(Laptops only—desktops skip.)* Let the laptop stay awake with the lid shut **only while plugged in**; on battery it still sleeps normally.
 
-<!-- copy: lines -->
+**Enable (Do Nothing on AC):**
+
 ```powershell
-# AC plugged in: Do Nothing (0) when lid closes
 powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0
 powercfg /setactive SCHEME_CURRENT
+```
 
-# Optional revert back to Sleep (1)
+**Optional Revert (Sleep on AC):**
+
+```powershell
 powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 1
 powercfg /setactive SCHEME_CURRENT
 ```
@@ -190,18 +203,19 @@ powercfg /setactive SCHEME_CURRENT
 
 ---
 
-## Step 5 — Android / Pixel Daily Workflow
+## Step 5 — Android / Phone Daily Workflow
 
 1. **Add to Home screen:** Open `http://192.168.1.50:3923/` in Android Chrome → **⋮ menu → Add to Home screen**.
 
-2. **Fix Bitwarden autofill on plain `http://`:** Chrome suppresses password autofill on insecure HTTP origins by default.
+2. **Fix password manager autofill (e.g., Bitwarden / Chrome) on plain `http://`:** Chrome suppresses password autofill on insecure HTTP origins by default.
    * Open `chrome://flags` → search **`Insecure origins treated as secure`**.
    * Enable it and paste both origins **comma-separated, with no trailing slashes** (substitute your real DHCP LAN IP and Tailscale IP):
+     <!-- inputs: LAN_IP="PC LAN IP|192.168.1.50", TAILSCALE_IP="Tailscale IP|100.x.y.z" -->
      ```text
-     http://192.168.1.50:3923,http://100.x.y.z:3923
+     http://<LAN_IP>:3923,http://<TAILSCALE_IP>:3923
      ```
    * Tap **Relaunch**.
-   * In Bitwarden, store **both** URIs inside the same login entry so autofill works automatically at home and on 5G.
+   * In your password manager (e.g., Bitwarden or Chrome Password Manager), store **both** URIs inside the same login entry so autofill works automatically at home and on 5G.
 
 3. **Admin UI cheat sheet:**
    * **`change account:`** (top bar) — Switch between `view` and `admin` sessions.
@@ -209,7 +223,7 @@ powercfg /setactive SCHEME_CURRENT
    * **`reload cfg`** — Applies edits to `party.conf` (including `party -Pass` password rotations) without killing the process.
    * **Ignore `switch to https`** — Unnecessary on a trusted home LAN or encrypted Tailscale WireGuard tunnel; clicking it only triggers self-signed certificate warnings.
 
-4. **Stream large `.mkv` files in VLC:** Copy or share the file link from Copyparty → open in **VLC** (Stream / Open MRL or Android Share sheet). When VLC prompts for credentials, leave **Username blank** and enter your **View password** (Copyparty resolves password-only HTTP Basic Auth directly).
+4. **Stream large `.mkv` files in [VLC](https://www.videolan.org/vlc/):** Copy or share the file link from Copyparty → open in **VLC** (Desktop: **Media → Open Network Stream**; Android: **More → New stream** or Share sheet). When VLC prompts for credentials, leave **Username blank** and enter your **View password** (Copyparty resolves password-only HTTP Basic Auth directly).
 
 ---
 
@@ -223,9 +237,9 @@ powercfg /setactive SCHEME_CURRENT
 
 2. **Keep it minimal:** Sign in with the same account on both devices and leave **Exit Nodes**, **Subnet Routers**, and **Tailscale DNS** untouched.
 
-3. **Pixel Quick Settings tile:** Add the Tailscale tile to Quick Settings and toggle it **ON only when accessing files outside home**. Verify `party` prints your `Tailscale: http://100.x.y.z:3923/` URL whenever connected.
+3. **Android Quick Settings tile:** Add the Tailscale tile to Quick Settings and toggle it **ON only when accessing files outside home**. Verify `party` prints your `Tailscale: http://100.x.y.z:3923/` URL whenever connected.
 
-4. **Admin console one-time tweaks:**
+4. **[Tailscale Admin Console](https://login.tailscale.com/admin/machines) one-time tweaks:**
    * **Disable key expiry** on the host PC (`Machines → ⋯ → Disable key expiry`) so Tailscale does not force re-login every 180 days.
    * *(Optional)* **Rename** machines if dots or long auto-generated names truncate awkwardly in the mobile UI.
 
@@ -236,12 +250,12 @@ powercfg /setactive SCHEME_CURRENT
 ---
 
 <details>
-<summary>Traps & Troubleshooting (ERR_ADDRESS_UNREACHABLE, .local, WinError 5, Bitwarden & stale tailnet)</summary>
+<summary>Traps & Troubleshooting (ERR_ADDRESS_UNREACHABLE, .local, WinError 5, autofill & stale tailnet)</summary>
 
 * **`ERR_ADDRESS_UNREACHABLE` on phone (same Wi-Fi):** Your router almost certainly has **SSID / AP Isolation** turned ON, or Windows flipped the Wi-Fi network profile back to `Public`. Disable isolation in the router, toggle phone Wi-Fi off/on, and re-check `Get-NetConnectionProfile`.
 * **`ERR_NAME_NOT_RESOLVED` on `.local` hostnames:** Android and Private DNS (DNS-over-TLS) bypass local mDNS `.local` resolution. Skip `.local` names and bookmark your router-bound LAN IP (`http://192.168.1.50:3923/`) and Tailscale IP (`http://100.x.y.z:3923/`).
 * **`WinError 5` (Access Denied) on dual-boot `D:\Users\<OTHER_USER>`:** Windows NTFS ACLs block browsing another OS install's user profile. Open that folder **once** in Windows Explorer, accept the UAC shield prompt so Windows grants your current account access, and refresh Copyparty.
-* **Bitwarden stays silent on `http://`:** Confirm both exact `http://IP:3923` origins (no trailing `/`, comma-separated, no spaces) are added in `chrome://flags` → `Insecure origins treated as secure` and Chrome was relaunched, and that both URIs exist in the Bitwarden item.
+* **Password manager (e.g., Bitwarden / Chrome) stays silent on `http://`:** Confirm both exact `http://IP:3923` origins (no trailing `/`, comma-separated, no spaces) are added in `chrome://flags` → `Insecure origins treated as secure` and Chrome was relaunched, and that both URIs exist in the saved login item.
 * **Stale old Tailscale tailnet or ghost devices:** In the Tailscale Admin Console go to **Settings → General → Delete tailnet** to wipe legacy state cleanly, then run `tailscale logout` on Windows and sign in fresh on both devices.
 
 </details>
