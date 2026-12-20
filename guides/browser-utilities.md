@@ -8,18 +8,19 @@ Lightweight, zero-extension browser helpers: a DevTools console exporter for Net
 
 ## 1. Netflix → Simkl Viewing Activity Exporter
 
-Exports your watched Netflix titles into a deduplicated, UTF-8 BOM CSV (`netflix-ratings-seen.csv`) ready for Simkl's CSV importer.
+Exports your watched Netflix titles into a deduplicated, UTF-8 BOM CSV (`netflix-ratings-seen.csv`) ready for the [Simkl](https://simkl.com/) (media tracker) CSV importer.
+
+> **Direct script file:** [`scripts/netflix-simkl-exporter.js`](../scripts/netflix-simkl-exporter.js)
 
 ### Steps
 
-1. Open your **Netflix Viewing Activity** page in your browser (`netflix.com/viewingactivity` — select the profile you want to export).
+1. Open your **Netflix Viewing Activity** page in your browser ([netflix.com/viewingactivity](https://www.netflix.com/viewingactivity) — select the profile you want to export).
 2. Press `F12` (or `Ctrl + Shift + J`) to open the **DevTools Console**. *(Modern Chrome/Edge blocks first-time console pastes—if warned, type `allow pasting` and press **Enter** first.)*
 3. Open [`scripts/netflix-simkl-exporter.js`](../scripts/netflix-simkl-exporter.js), click **Copy raw file** (top-right on GitHub), paste it into the Console, and press **Enter**.
 4. Wait while the script scrolls and clicks **Show More** until all entries load—`netflix-ratings-seen.csv` downloads automatically.
-5. Import the downloaded CSV on Simkl: [https://simkl.com/apps/import/csv/](https://simkl.com/apps/import/csv/).
+5. Import the downloaded CSV on [Simkl's CSV importer](https://simkl.com/apps/import/csv/).
 
-> [!TIP]
-> **If Netflix changes its page markup:** Right-click any title row on Viewing Activity → **Inspect**, copy its updated CSS selector, and update `CONFIG.titleSelector` at the top of `netflix-simkl-exporter.js`.
+> **Tip:** If Netflix changes its page markup, right-click any title row on Viewing Activity → **Inspect**, copy its updated CSS selector, and update `CONFIG.titleSelector` at the top of `netflix-simkl-exporter.js`.
 
 ---
 
@@ -48,26 +49,28 @@ javascript:(()=>{const toast=m=>{const d=document.createElement('div');d.textCon
 
 ## 3. Reddit Media Grabber
 
-Extracts full-resolution image and GIF URLs from the active Reddit post (piercing Shadow DOM galleries and preferring `i.redd.it` originals with `preview.redd.it` fallbacks), generates a single-line PowerShell 5.1 (or Bash/Termux) `curl.exe` / `curl` download command, and copies it to your clipboard.
+Extracts full-resolution image and GIF URLs from the active Reddit post (piercing Shadow DOM galleries and preferring `i.redd.it` originals with `preview.redd.it` fallbacks), generates a single-line PowerShell 5.1 (or Bash/[Termux](https://termux.dev/), Android terminal emulator) `curl.exe` / `curl` download command, and copies it to your clipboard.
 
-### Option A — 1-Time Edge DevTools Snippet (Recommended)
+> **Direct script file:** [`scripts/reddit-media-grabber.js`](../scripts/reddit-media-grabber.js)
+
+### Option A — 1-Time Chromium DevTools Snippet (Recommended)
 
 Save [`scripts/reddit-media-grabber.js`](../scripts/reddit-media-grabber.js) once as a Snippet so you can run it on any post in four keystrokes:
 
-1. Press `F12` in Edge (or Chrome) → open **Sources** → **Snippets** *(click `>>` in the left navigator if Snippets is hidden)*.
+1. Press `F12` in Chrome, Edge, or Brave → open **Sources** → **Snippets** *(click `>>` in the left navigator if Snippets is hidden)*.
 2. Click **+ New snippet**, name it `reddit-dl`, paste [`scripts/reddit-media-grabber.js`](../scripts/reddit-media-grabber.js), and press `Ctrl + S` to save.
 3. Open any Reddit image, GIF, or gallery post (`www.reddit.com/r/.../comments/...`).
 4. Run `F12` → `Ctrl + P` → type `!reddit-dl` → press `Enter`, then paste (`Ctrl + V` → `Enter`) into Windows Terminal / PowerShell 5.1. Files save into `%USERPROFILE%\Downloads\Reddit\<slug>_<postId>` and open automatically in Explorer.
 
 ### Option B — One-Off Console Paste
 
-1. Open any Reddit post and press `F12` (or `Ctrl + Shift + J`) to open the **DevTools Console**. *(Modern Edge/Chrome blocks first-time console pastes—if warned, type `allow pasting` and press **Enter** first.)*
+1. Open any Reddit post and press `F12` (or `Ctrl + Shift + J`) to open the **DevTools Console**. *(Modern Chrome/Edge blocks first-time console pastes—if warned, type `allow pasting` and press **Enter** first.)*
 2. Open [`scripts/reddit-media-grabber.js`](../scripts/reddit-media-grabber.js), click **Copy raw file**, paste it into the Console, and press **Enter**.
-3. Paste the copied command into PowerShell 5.1 (or Git Bash/Termux if configured).
+3. Paste the copied command into PowerShell 5.1 (or [Git Bash](https://git-scm.com/downloads/win)/Termux if configured).
 
 ### Option C — Android Chrome Bookmarklet (`!rdl`) + Termux
 
-**Prerequisite (one-time):** Set up Termux using [`configs/termux/README.md`](../configs/termux/README.md) (for `curl`, storage access, 1-tap `PASTE`, and optional `Termux:API` Gallery auto-scan).
+**Prerequisite (one-time):** Set up Termux using [`configs/termux/README.md`](../configs/termux/README.md) (for `curl`, storage access, 1-tap `PASTE`, and optional [Termux:API](https://github.com/termux/termux-api) — Android system bridge — for Gallery auto-scan).
 
 **1-Time Bookmark Setup:**
 1. Bookmark any page in Chrome Android → tap **Edit**.

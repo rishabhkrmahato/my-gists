@@ -2,7 +2,7 @@
 
 # IMDb ID Clipboard Watcher (Windows)
 
-A **zero-dependency** Python utility for bulk IMDb work. Leave it running in a terminal—whenever you copy any IMDb title or person URL (`imdb.com`, `www.imdb.com`, or `m.imdb.com`), it immediately swaps your clipboard to the clean ID (`tt...` or `nm...`) so you can hit `Ctrl+V` right away.
+A **zero-dependency** Python utility for bulk [IMDb](https://www.imdb.com/) work. Leave it running in a terminal—whenever you copy any IMDb title or person URL (`imdb.com`, `www.imdb.com`, or `m.imdb.com`), it immediately swaps your clipboard to the clean ID (`tt...` or `nm...`) so you can hit `Ctrl+V` right away.
 
 > **Direct script file:** [`scripts/imdb-id-clipboard.py`](../scripts/imdb-id-clipboard.py)
 
@@ -10,13 +10,13 @@ A **zero-dependency** Python utility for bulk IMDb work. Leave it running in a t
 
 ## 1. Prerequisites
 
-Requires **Python 3** on Windows (no `pip install` needed—uses Windows' native clipboard API). Check in PowerShell:
+Requires **[Python 3](https://www.python.org/downloads/windows/)** on Windows (no `pip install` needed—uses Windows' native clipboard API). Check in PowerShell:
 
 ```powershell
 py --version
 ```
 
-If Python is not installed yet, run `python` to open the Microsoft Store installer, use `winget search --id Python.Python.3`, or download from [python.org](https://www.python.org/downloads/windows/) (then close and reopen your terminal). See [Python troubleshooting](./bookmarks-to-txt-csv.md#5-troubleshooting) if `py` isn't recognized.
+If Python is not installed yet, run `python` to open the Microsoft Store installer, use [winget](https://learn.microsoft.com/en-us/windows/package-manager/winget/) (Windows Package Manager: `winget search --id Python.Python.3`), or download the official installer (then close and reopen your terminal). See [Python troubleshooting](./bookmarks-to-txt-csv.md) if `py` isn't recognized.
 
 ---
 
