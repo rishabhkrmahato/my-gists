@@ -2,28 +2,26 @@
 
 # Best Quality `yt-dlp` on Termux (Highest Bitrate + Non-DRC Audio)
 
-A zero-script, native `yt-dlp` setup for Android using Termux. Once configured, running `yt-dlp "<URL>"` automatically grabs the **original-language, highest-bitrate (`tbr`) video + highest-bitrate non-DRC audio** (skipping YouTube's "Stable Volume" `-drc` compressed tracks and AI auto-dubs), merges them into `.mp4`, and saves straight to your phone's `Downloads` folder.
+A zero-script, native [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) (media downloader CLI) setup for Android using [Termux](https://f-droid.org/packages/com.termux/) (Android terminal emulator; Windows sibling: [`yt-dlp` on Windows](./yt-dlp-windows.md)). Once configured, running `yt-dlp "<URL>"` automatically grabs the **original-language, highest-bitrate (`tbr`) video + highest-bitrate non-DRC audio** (skipping YouTube's "Stable Volume" `-drc` compressed tracks and AI auto-dubs), merges them into `.mp4`, and saves straight to your phone's `Downloads` folder.
 
 ---
 
 ## 1. Prerequisites & Install
 
 > [!IMPORTANT]
-> Install **Termux** from [**F-Droid**](https://f-droid.org/packages/com.termux/) or official [GitHub Releases](https://github.com/termux/termux-app/releases). Do not use the Google Play Store build—it is outdated and breaks `pkg` updates.
+> Install **Termux** from [**F-Droid**](https://f-droid.org/packages/com.termux/) or official [GitHub Releases](https://github.com/termux/termux-app/releases). Do not use the Google Play Store build—it is outdated and breaks `pkg` updates. *(Optional baseline config: [Termux setup](../configs/termux/README.md).)*
 
 1. Grant storage access so Termux can write to `~/storage/downloads`:
    ```bash
    termux-setup-storage
    ```
-2. Update packages *(press **Enter** if prompted about keeping default config files)* and install Python, FFmpeg, Deno, and `yt-dlp[default]`:
+2. Update packages *(press **Enter** if prompted about keeping default config files)* and install [Python](https://www.python.org/) (runtime), [FFmpeg](https://ffmpeg.org/) (multimedia muxer), [Deno](https://deno.com/) (JS runtime), and `yt-dlp[default]`:
    ```bash
-   pkg update && pkg upgrade -y
-   pkg install python ffmpeg deno -y
-   pip install -U "yt-dlp[default]"
+   pkg update && pkg upgrade -y && pkg install python ffmpeg deno -y && pip install -U "yt-dlp[default]"
    ```
 
 > [!NOTE]
-> `yt-dlp[default]` bundles `yt-dlp-ejs`, and `deno` solves YouTube's JS challenges so full-quality 1080p/4K/HDR and high-bitrate streams aren't withheld. On older 32-bit `arm`/`armv8l` devices where `deno` is unavailable, install `nodejs-lts` (`pkg install nodejs-lts -y`) instead and add `--js-runtimes node` to your config file below.
+> `yt-dlp[default]` bundles [`yt-dlp-ejs`](https://github.com/yt-dlp/ejs) (YouTube JS challenge solver), and `deno` solves YouTube's JS challenges so full-quality 1080p/4K/HDR and high-bitrate streams aren't withheld. On older 32-bit `arm`/`armv8l` devices where `deno` is unavailable, install [Node.js](https://nodejs.org/) (fallback JS runtime for 32-bit ARM) via `pkg install nodejs-lts -y` instead and add `--js-runtimes node` to your config file below.
 
 ---
 
@@ -48,7 +46,7 @@ EOF
 | `-P "~/storage/downloads"` | Saves finished files directly into Android's `Downloads` folder. |
 
 > [!TIP]
-> **Playback tip:** Highest `tbr` on YouTube often picks VP9/AV1 + Opus. Players like VLC, mpv, and Next Player handle Opus-in-MP4 cleanly; if a stock gallery app or editor mutes audio, change `mp4` to `mkv` in `~/.config/yt-dlp/config`.
+> **Playback tip:** Highest `tbr` on YouTube often picks VP9/AV1 + Opus. Players like [VLC](https://www.videolan.org/vlc/) and [mpv](https://mpv.io/) handle Opus-in-MP4 cleanly; if a stock gallery app or editor mutes audio, change `mp4` to `mkv` in `~/.config/yt-dlp/config`.
 
 ---
 
@@ -61,7 +59,6 @@ EOF
    Look at the top lines for `[debug] User config ".../.config/yt-dlp/config"` and `[debug] JS runtimes: deno-...` *(ignore the expected `ERROR: You must provide at least one URL.` at the end)*.
 
 2. **Test format selection without downloading:**
-   <!-- inputs: URL="Video or Playlist URL" -->
    ```bash
    yt-dlp --simulate --no-playlist "<URL>"
    ```
@@ -82,6 +79,9 @@ yt-dlp --no-playlist "<URL>"
 # Bypass your config temporarily
 yt-dlp --ignore-config "<URL>"
 ```
+
+*(Using `--ignore-config` for audio-only grabs? See [SoundCloud Audio Downloads](./soundcloud-yt-dlp.md).)*
+
 * **Update `yt-dlp` and Termux packages:**
   ```bash
   pip install -U "yt-dlp[default]" && pkg update && pkg upgrade -y
@@ -89,8 +89,11 @@ yt-dlp --ignore-config "<URL>"
 
 ---
 
-## 5. Troubleshooting
+<details>
+<summary>Troubleshooting (mirror errors, storage permission & missing audio)</summary>
 
 * **`pkg update` fails with 404 / mirror errors:** Run `termux-change-repo`, pick a different mirror (e.g., Cloudflare or a regional mirror), and rerun `pkg update`.
 * **`Permission denied` writing to `~/storage/downloads`:** Re-run `termux-setup-storage` and confirm **Settings → Apps → Termux → Permissions** (and **All files access** if needed) is allowed.
 * **Audio missing in Android stock video player:** Switch `--merge-output-format mp4` to `--merge-output-format mkv` or play with VLC / mpv.
+
+</details>

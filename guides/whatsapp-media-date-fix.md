@@ -4,7 +4,7 @@
 
 Restore original **EXIF / MP4 metadata dates** and filesystem **`Date Modified`** timestamps across thousands of WhatsApp media files directly on Android—**in place, with zero root, zero Developer Options, no USB copy, and no 50-file app paywalls**.
 
-Works for **Standard (Personal) WhatsApp**, **WhatsApp Business**, and legacy `/sdcard/WhatsApp` folders (including `Sent/`, `Private/`, and weekly Voice Notes subfolders). Every command in this guide is formatted as a **single line** so it is easy to copy-paste into Termux on a phone.
+Works for **Standard (Personal) WhatsApp**, **WhatsApp Business**, and legacy `/sdcard/WhatsApp` folders (including `Sent/`, `Private/`, and weekly Voice Notes subfolders). Every command in this guide is formatted as a **single line** so it is easy to copy-paste into [Termux](https://f-droid.org/packages/com.termux/) (Android terminal emulator) on a phone.
 
 ---
 
@@ -26,10 +26,10 @@ Fortunately, WhatsApp embeds the original send/receive date straight into standa
 
 | WhatsApp Folder | Filename Pattern | Fix Method | What Gets Restored |
 | :--- | :--- | :--- | :--- |
-| **Images** (`Sent/`, `Private/`) | `IMG-YYYYMMDD-WAxxxx.jpg` | `ExifTool` | Internal EXIF dates (`AllDates`) + `Date Modified` |
+| **Images** (`Sent/`, `Private/`) | `IMG-YYYYMMDD-WAxxxx.jpg` | [ExifTool](https://exiftool.org/) (metadata read/write CLI) | Internal EXIF dates (`AllDates`) + `Date Modified` |
 | **Videos** (`Sent/`, `Private/`) | `VID-YYYYMMDD-WAxxxx.mp4` | `ExifTool` | Internal MP4/QuickTime dates + `Date Modified` |
 | **Animated GIFs** & **Video Notes** | `VID-YYYYMMDD-WAxxxx.mp4` | `ExifTool` | Internal MP4/QuickTime dates + `Date Modified` |
-| **Audio** (`Sent/`, `Private/`) | `AUD-YYYYMMDD-WAxxxx.opus` / `.mp3` / `.m4a` | `Perl` (`utime`) | Filesystem `Date Modified` (safe for `.opus`/`.mp3`) |
+| **Audio** (`Sent/`, `Private/`) | `AUD-YYYYMMDD-WAxxxx.opus` / `.mp3` / `.m4a` | [Perl](https://www.perl.org/) (`utime`; scripting language bundled with ExifTool) | Filesystem `Date Modified` (safe for `.opus`/`.mp3`) |
 | **Voice Notes** (`YYYYWW/` subfolders) | `PTT-YYYYMMDD-WAxxxx.opus` / `.m4a` | `Perl` (`utime`) | Filesystem `Date Modified` (safe for `.opus`) |
 | **Stickers** | `STK-YYYYMMDD-WAxxxx.webp` | `Perl` (`utime`) | Filesystem `Date Modified` (won't break animated WebP) |
 | **Documents** *(WhatsApp-named)* | `DOC-YYYYMMDD-WAxxxx.<ext>` | `Perl` (`utime`) | Filesystem `Date Modified` |
@@ -37,18 +37,21 @@ Fortunately, WhatsApp embeds the original send/receive date straight into standa
 | **Documents** *(original-name PDFs/Office)* | `Notes.pdf`, `Report.docx`, etc. | No WA date | No date in filename *(optional PDF `CreateDate` fallback below)* |
 | **Statuses / Profile Photos / WallPaper** | Random hashes / contact IDs | Skipped | No date in filename (statuses auto-expire) |
 
-> [!NOTE]
-> **Why this exact stack (`Termux` + `ExifTool` + `Perl`)?**
-> * **Why not PC over USB (MTP)?** `exiftool.exe` cannot write directly to a Windows `This PC\...\Internal shared storage` MTP path, and copying files back over USB resets `Date Modified` to today again.
-> * **Why strip `WA...` and append `12:00:00`?** Passing `"-AllDates<Filename"` directly on `IMG-20240815-WA0089.jpg` makes ExifTool misread `0089` as `00:89` and fail on any counter ending in `60`–`99`. Hardcoding `12:00:00` (noon) parses cleanly and avoids off-by-one-day timezone shifts (`UTC-11` to `UTC+11`).
-> * **Why `Perl` instead of `ExifTool` or a Bash `touch` loop for Audio / Stickers / Docs?** ExifTool cannot write internal metadata to `.opus`, `.mp3`, or Office files, and rewriting animated `.webp` stickers can break them. Meanwhile, a Bash `while`/`touch` loop spawns subprocesses per file and can appear frozen over Android storage. `Perl` is already installed alongside `ExifTool`, filters out images/videos up front via `find`, and updates `Date Modified` in ~1 second without modifying file contents.
+<details>
+<summary>Why this exact stack (Termux + ExifTool + Perl)?</summary>
+
+* **Why not PC over USB (MTP)?** `exiftool.exe` cannot write directly to a Windows `This PC\...\Internal shared storage` MTP path, and copying files back over USB resets `Date Modified` to today again.
+* **Why strip `WA...` and append `12:00:00`?** Passing `"-AllDates<Filename"` directly on `IMG-20240815-WA0089.jpg` makes ExifTool misread `0089` as `00:89` and fail on any counter ending in `60`–`99`. Hardcoding `12:00:00` (noon) parses cleanly and avoids off-by-one-day timezone shifts (`UTC-11` to `UTC+11`).
+* **Why `Perl` instead of `ExifTool` or a Bash `touch` loop for Audio / Stickers / Docs?** ExifTool cannot write internal metadata to `.opus`, `.mp3`, or Office files, and rewriting animated `.webp` stickers can break them. Meanwhile, a Bash `while`/`touch` loop spawns subprocesses per file and can appear frozen over Android storage. `Perl` is already installed alongside `ExifTool`, filters out images/videos up front via `find`, and updates `Date Modified` in ~1 second without modifying file contents.
+
+</details>
 
 ---
 
 ## 1. Install Termux & ExifTool
 
 > [!IMPORTANT]
-> Install **Termux** from [**F-Droid**](https://f-droid.org/packages/com.termux/) or the official [GitHub Releases](https://github.com/termux/termux-app/releases) (or via [Obtainium](https://github.com/ImranR98/Obtainium)). **Do not use the Google Play Store version**—it is outdated and breaks package updates.
+> Install **Termux** from [**F-Droid**](https://f-droid.org/packages/com.termux/) or the official [GitHub Releases](https://github.com/termux/termux-app/releases) (or via [Obtainium](https://github.com/ImranR98/Obtainium), Android FOSS release updater). **Do not use the Google Play Store version**—it is outdated and breaks package updates. See [Termux setup](../configs/termux/README.md) for a 1-tap `PASTE` toolbar for long single-line commands.
 
 1. Grant **All files access** to Termux on Android:  
    **Settings → Apps → Special app access → All files access → Termux → Allow**
@@ -112,12 +115,11 @@ ls "$BASE"/WhatsApp*Images | head -n 5
 
 Pick one filename from that output (e.g., `IMG-20240512-WA0003.jpg`), set `<SUBFOLDER>` (`WhatsApp Images` vs `WhatsApp Business Images`) and `<TEST_FILE>`, and run:
 
-<!-- inputs: SUBFOLDER="Images folder|WhatsApp Images", TEST_FILE="Photo filename|IMG-20240512-WA0003.jpg" -->
 ```bash
 exiftool -overwrite_original_in_place '-AllDates<${filename;s/WA.*//} 12:00:00' '-FileModifyDate<${filename;s/WA.*//} 12:00:00' "$BASE/<SUBFOLDER>/<TEST_FILE>"
 ```
 
-Check that single file in your file manager (e.g., Solid Explorer)—its date should flip immediately from today back to the date in its filename.
+Check that single file in your file manager—its date should flip immediately from today back to the date in its filename.
 
 ---
 
@@ -206,7 +208,8 @@ exiftool -r -ext pdf '-FileModifyDate<CreateDate' "$BASE/WhatsApp Documents"
 
 ---
 
-## 8. Troubleshooting
+<details>
+<summary>Troubleshooting (stale Photo Picker, permissions, frozen command & 0 files updated)</summary>
 
 * **Photo Picker still shows old files at today's date after rebooting:**  
   Android's `MediaStore` occasionally caches stale timestamps. Force-stop WhatsApp / WhatsApp Business in **App Info**, use a file manager to rename `WhatsApp Images` to `WhatsApp Images_temp`, wait 5 seconds, rename it straight back to `WhatsApp Images`, and reboot once.
@@ -216,6 +219,8 @@ exiftool -r -ext pdf '-FileModifyDate<CreateDate' "$BASE/WhatsApp Documents"
   Press `Ctrl + C` to cancel. Always use the `find ... | perl ...` one-liner in Step 5 instead of a Bash `while`/`touch` loop so Termux skips already-fixed images/videos and completes in seconds.
 * **`0 image files updated` in ExifTool:**  
   Re-run `ls "$BASE"`—some fresh WhatsApp Business installs name subfolders `WhatsApp Business Images` instead of `WhatsApp Images`. Running Option A in Step 4 directly against `"$BASE"` avoids folder-name mismatches.
+
+</details>
 
 ---
 

@@ -2,7 +2,7 @@
 
 # Best Quality `yt-dlp` on Windows (Highest Bitrate + Non-DRC Audio)
 
-A zero-script, native `yt-dlp` setup for Windows. Once configured, simply run `yt-dlp "<URL>"` and it automatically grabs the **original-language, highest-bitrate (`tbr`) video + highest-bitrate non-DRC audio** (skipping YouTube's "Stable Volume" `-drc` compressed tracks and AI auto-dubs) and merges them into `.mp4`.
+A zero-script, native `yt-dlp` (media downloader CLI) setup for Windows (Android sibling: [`yt-dlp` on Termux](./yt-dlp-termux.md)). Once configured, simply run `yt-dlp "<URL>"` and it automatically grabs the **original-language, highest-bitrate (`tbr`) video + highest-bitrate non-DRC audio** (skipping YouTube's "Stable Volume" `-drc` compressed tracks and AI auto-dubs) and merges them into `.mp4`.
 
 ---
 
@@ -10,8 +10,8 @@ A zero-script, native `yt-dlp` setup for Windows. Once configured, simply run `y
 
 Open **Windows Terminal** (or **PowerShell**) and pick **one** option:
 
-### Option A — Standard Windows via `winget` *(Recommended, no Python required)*
-*(Installs `yt-dlp` with `yt-dlp-ejs`, `Gyan.FFmpeg` properly exposed on `PATH`, and `Deno`.)*
+### Option A — Standard Windows via [WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/) *(Windows package manager; recommended, no Python required)*
+*(Installs `yt-dlp` with [`yt-dlp-ejs`](https://github.com/yt-dlp/ejs) (YouTube JS challenge solver), `Gyan.FFmpeg` properly exposed on `PATH`, and `Deno`.)*
 ```powershell
 winget install --id yt-dlp.yt-dlp -e
 winget install --id Gyan.FFmpeg -e
@@ -19,7 +19,7 @@ winget install --id DenoLand.Deno -e
 ```
 
 ### Option B — Python `pip`
-*(Requires **Python 3** already installed on `PATH`.)*
+*(Requires [**Python 3**](https://www.python.org/) already installed on `PATH`.)*
 ```powershell
 pip install -U "yt-dlp[default]"
 winget install --id Gyan.FFmpeg -e
@@ -66,7 +66,7 @@ To edit this file later: `notepad "$env:APPDATA\yt-dlp\config.txt"`.
 
 > [!TIP]
 > **Two quick tweaks if you need them:**
-> * **Missing audio in Windows Media Player / Photos / video editors?** Highest `tbr` on YouTube often selects **VP9/AV1 + Opus**. VLC, mpv, and browsers play Opus-in-MP4 fine, but stock Windows players often mute Opus inside `.mp4`. Change `mp4` to `mkv` in `config.txt` if you run into this.
+> * **Missing audio in Windows Media Player / Photos / video editors?** Highest `tbr` on YouTube often selects **VP9/AV1 + Opus**. [VLC](https://www.videolan.org/vlc/), [mpv](https://mpv.io/), and browsers play Opus-in-MP4 fine, but stock Windows players often mute Opus inside `.mp4`. Change `mp4` to `mkv` in `config.txt` if you run into this.
 > * **Prefer highest resolution over raw bitrate?** Pure `tbr` can occasionally pick a higher-bitrate 1080p stream over a more efficient 1440p/4K AV1 stream. Change `-S "lang,tbr"` to `-S "lang,res,tbr"` to prioritize resolution first.
 
 ---
@@ -110,6 +110,9 @@ yt-dlp --no-playlist "<URL>"
 # Temporarily bypass config.txt
 yt-dlp --ignore-config "<URL>"
 ```
+
+*(Using `--ignore-config` for audio-only grabs? See [SoundCloud Audio Downloads](./soundcloud-yt-dlp.md).)*
+
 * **Update via `winget`:**
   ```powershell
   winget upgrade --id yt-dlp.yt-dlp -e
@@ -125,15 +128,18 @@ yt-dlp --ignore-config "<URL>"
 
 ---
 
-## 5. Troubleshooting (Cluttered PC / Existing Installs)
+<details>
+<summary>Troubleshooting (cluttered PC, duplicate PATH entries, conflicting configs & missing winget)</summary>
 
 If `yt-dlp --verbose` shows an outdated version, missing `deno`, ignores `config.txt`, or downloads separate video/audio files:
 
 1. **Downloads two separate files (`ffmpeg is not installed` warning)?**
    Run `winget install --id Gyan.FFmpeg -e`, **close and reopen your terminal**, and confirm `where.exe ffmpeg` prints a valid path.
 2. **Duplicate binaries hijacking `PATH`:**
-   Run `where.exe yt-dlp ffmpeg deno`. Windows always executes the **first** path listed for each command. If an old copy (from `pip`, Scoop, Chocolatey, or a manual folder) sits above WinGet's link, uninstall or delete the older copy.
+   Run `where.exe yt-dlp ffmpeg deno`. Windows always executes the **first** path listed for each command. If an old copy (from `pip`, [Scoop](https://scoop.sh/) or [Chocolatey](https://chocolatey.org/) — alternative Windows package managers — or a manual folder) sits above WinGet's link, uninstall or delete the older copy.
 3. **Conflicting config files:**
    Inspect the top of `yt-dlp --verbose` for any unexpected `Portable config`, `Home config`, or older `User config` (such as `yt-dlp.conf` or an extensionless `%APPDATA%\yt-dlp\config`) and remove it.
 4. **`winget` not recognized on Windows 10?**
    Install or update [**App Installer**](https://apps.microsoft.com/detail/9nblggh4nns1) from the Microsoft Store, reopen your terminal, and rerun Step 1.
+
+</details>

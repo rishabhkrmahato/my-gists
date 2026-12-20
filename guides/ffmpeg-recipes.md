@@ -4,7 +4,7 @@
 
 Copy-paste `ffmpeg` recipes for compressing voice/call recordings, splitting long videos without re-encoding, and generating thumbnail contact sheets.
 
-**Prerequisite:** [`ffmpeg`](https://ffmpeg.org/) on `PATH` (`winget install --id Gyan.FFmpeg -e` on Windows—**close and reopen your terminal** afterward—or `pkg install ffmpeg -y` in Termux).
+**Prerequisite:** [`ffmpeg`](https://ffmpeg.org/) (open-source multimedia CLI) on `PATH` (`winget install --id Gyan.FFmpeg -e` via [WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/), Windows package manager, on Windows—**close and reopen your terminal** afterward—or `pkg install ffmpeg -y` in [Termux](https://f-droid.org/packages/com.termux/), Android terminal emulator; see [Termux setup](../configs/termux/README.md)).
 
 > [!TIP]
 > `cd` into your media folder before running these commands (or type `ffmpeg ... -i ` and drag-and-drop a file straight into the terminal window).
@@ -17,9 +17,8 @@ Shrinks multi-megabyte `.m4a`/`.wav`/`.mp3` call recordings and voice memos down
 
 ### Single File
 
-<!-- inputs: IN_FILE="Input audio|in.m4a", OUT_FILE="Output Opus|out.opus" -->
 ```bash
-ffmpeg -hide_banner -loglevel error -i "<IN_FILE>" -ac 1 -c:a libopus -b:a 16k -application voip "<OUT_FILE>"
+ffmpeg -hide_banner -loglevel error -i "in.m4a" -ac 1 -c:a libopus -b:a 16k -application voip "out.opus"
 ```
 
 ### Batch Convert Current Folder → `compressed/`
@@ -43,9 +42,8 @@ mkdir -p ./compressed && shopt -s nullglob nocaseglob && for f in *.m4a *.mp3 *.
 
 Split a long recording into fixed-length chunks (e.g., 20-minute parts) at near-disk-copy speed with zero quality loss:
 
-<!-- inputs: IN_VIDEO="Input video|input.mp4", DURATION="Segment duration (HH:MM:SS)|00:20:00", OUT_PATTERN="Output pattern|part_%03d.mp4" -->
 ```bash
-ffmpeg -hide_banner -i "<IN_VIDEO>" -c copy -map 0 -f segment -segment_time <DURATION> -reset_timestamps 1 -segment_start_number 1 "<OUT_PATTERN>"
+ffmpeg -hide_banner -i "input.mp4" -c copy -map 0 -f segment -segment_time 00:20:00 -reset_timestamps 1 -segment_start_number 1 "part_%03d.mp4"
 ```
 
 * **Keyframe snapping:** Stream copy (`-c copy`) cuts strictly on keyframes, so split points can drift by a few seconds.
@@ -55,11 +53,10 @@ ffmpeg -hide_banner -i "<IN_VIDEO>" -c copy -map 0 -f segment -segment_time <DUR
 
 ## 3. Video Thumbnail Contact Sheet
 
-Generate a quick overview grid (replaces MPC-HC's `/thumbnails` export) — e.g., 1 frame every 30 seconds arranged in a 4×4 sheet:
+Generate a quick overview grid — e.g., 1 frame every 30 seconds arranged in a 4×4 sheet:
 
-<!-- inputs: IN_VIDEO="Input video|input.mp4", INTERVAL_SEC="Seconds per frame|30", GRID="Grid (cols x rows)|4x4", OUT_IMAGE="Output image|contact-sheet.jpg" -->
 ```bash
-ffmpeg -hide_banner -i "<IN_VIDEO>" -vf "fps=1/<INTERVAL_SEC>,scale=320:-1,tile=<GRID>" -frames:v 1 "<OUT_IMAGE>"
+ffmpeg -hide_banner -i "input.mp4" -vf "fps=1/30,scale=320:-1,tile=4x4" -frames:v 1 "contact-sheet.jpg"
 ```
 
 * **Tuning for video length:** For a 2-hour movie (~7200s) in a 5×5 sheet (25 tiles), set `fps=1/288` (`7200 / 25`) and `tile=5x5`.
