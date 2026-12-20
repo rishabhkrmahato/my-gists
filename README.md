@@ -133,8 +133,8 @@ TrueColor PowerShell 5.1+ CLI and Explorer `SendTo` symlink, junction, and hardl
 
 <br>
 
-▸ [**Windows Folder Snapshotter**](./guides/windows-folder-snapshotter.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- added: 2026-12-15 -->  
-100% read-only PowerShell 5.1+ folder snapshotter and Explorer `SendTo` tool exporting AI-optimized Markdown, single-file AMOLED/Light HTML explorers, Unicode trees, and JSON with loop-safe reparse handling.  
+▸ [**Windows Folder Snapshotter**](./guides/windows-folder-snapshotter.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- added: 2026-12-15 --> <!-- updated: 2026-12-21 -->  
+100% read-only PowerShell 5.1+ folder snapshotter and Explorer `SendTo` tool exporting AI-optimized Markdown, lean AG Dark/Light + Brass Apache-style HTML indexes, Unicode trees, and JSON with cloud-safe reparse handling.  
 <sub>↳ Direct script: [`scripts/tre.ps1`](./scripts/tre.ps1) (synced byte-identical with `_bin\`; zero external dependencies).</sub>
 
 <br>

@@ -3,15 +3,16 @@
     tre - Universal, 100% read-only Windows PowerShell 5.1+ folder snapshotter & Explorer SendTo tool.
 .DESCRIPTION
     Scans any folder strictly read-only (never modifies, moves, renames, or reads scanned file contents)
-    and exports AI-optimized Markdown (default), interactive single-file AMOLED HTML, classic Unicode trees,
-    or JSON. Supports universal & dev ignore presets, symlink/junction loop protection, extension stats,
-    directory folding, clipboard size guarding, and Explorer SendTo integration.
+    and exports AI-optimized Markdown (default), lean single-file AG Dark/Light + Brass Apache-style HTML
+    index, classic Unicode trees, or JSON. Supports universal & dev ignore presets, symlink/junction loop
+    protection (cloud placeholder safe), extension stats, directory folding, clipboard size guarding, and
+    Explorer SendTo integration.
 .PARAMETER Path
     Target directory to snapshot (default: current directory '.').
 .PARAMETER Md
     Export AI-optimized Markdown tree (default format).
 .PARAMETER Html
-    Export interactive single-file AMOLED HTML explorer and open in default browser.
+    Export lean single-file AG Dark/Light + Brass Apache-style HTML index and open in default browser.
 .PARAMETER Tree
     Export classic Unicode box-drawing tree.
 .PARAMETER Json
@@ -195,7 +196,8 @@ $script:NoiseFiles = @(
 $script:UniversalIgnoreDirs = @(
     '$RECYCLE.BIN', 'System Volume Information', '.git', 'node_modules',
     '.venv', '__pycache__', '.gradle', '.idea', '.vs', '.next', '.nuxt',
-    '.turbo', '.cache', '.pytest_cache', '.mypy_cache'
+    '.turbo', '.cache', '.pytest_cache', '.mypy_cache', '.wrangler',
+    '.ruff_cache', '.astro'
 )
 
 $script:DevIgnoreDirs = @(
@@ -207,6 +209,85 @@ function C {
     param([string]$Style, [string]$Text)
     if (-not $script:UseColor -or [string]::IsNullOrEmpty($Text)) { return $Text }
     return "$($script:Esc)[${Style}m$Text$($script:Esc)[0m"
+}
+
+function ConvertTo-Win32Arg {
+    param([AllowEmptyString()][string]$Arg)
+    if ($null -eq $Arg -or $Arg -eq '') { return '""' }
+    if ($Arg -notmatch '[\s"]') { return $Arg }
+    return '"' + ($Arg -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"'
+}
+
+function Initialize-TreWin32 {
+    if ('TreWin32' -as [type]) { return }
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+public static class TreWin32 {
+    public const uint TAG_INVALID     = 0xFFFFFFFFu;
+    public const uint TAG_MOUNT_POINT = 0xA0000003u;
+    public const uint TAG_SYMLINK     = 0xA000000Cu;
+    public const uint TAG_LX_SYMLINK  = 0xA000001Du;
+
+    private static readonly IntPtr INVALID_HANDLE_VALUE = new IntPtr(-1);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct WIN32_FIND_DATAW {
+        public uint dwFileAttributes;
+        public System.Runtime.InteropServices.ComTypes.FILETIME ftCreationTime;
+        public System.Runtime.InteropServices.ComTypes.FILETIME ftLastAccessTime;
+        public System.Runtime.InteropServices.ComTypes.FILETIME ftLastWriteTime;
+        public uint nFileSizeHigh;
+        public uint nFileSizeLow;
+        public uint dwReserved0;
+        public uint dwReserved1;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+        public string cFileName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 14)]
+        public string cAlternateFileName;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr FindFirstFileW(string lpFileName, out WIN32_FIND_DATAW lpFindFileData);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool FindClose(IntPtr hFindFile);
+
+    public static uint GetReparseTag(string path) {
+        if (string.IsNullOrEmpty(path)) return TAG_INVALID;
+        string p = path;
+        if (p.Length >= 248 && !p.StartsWith(@"\\?\", StringComparison.Ordinal)) {
+            p = p.StartsWith(@"\\", StringComparison.Ordinal)
+                ? @"\\?\UNC\" + p.Substring(2)
+                : @"\\?\" + p;
+        }
+        WIN32_FIND_DATAW data;
+        IntPtr h = FindFirstFileW(p, out data);
+        if (h == INVALID_HANDLE_VALUE) return TAG_INVALID;
+        try {
+            return data.dwReserved0;
+        } finally {
+            FindClose(h);
+        }
+    }
+}
+'@
+}
+
+function Test-IsLinkReparsePoint {
+    param([string]$FullPath)
+    $p = $FullPath.TrimEnd('\')
+    if ($p -match '^[A-Za-z]:$') { return $false }
+    Initialize-TreWin32
+    $tag = [TreWin32]::GetReparseTag($p)
+    if ($tag -eq [TreWin32]::TAG_INVALID) { return $true }
+    return (
+        $tag -eq [TreWin32]::TAG_SYMLINK -or
+        $tag -eq [TreWin32]::TAG_MOUNT_POINT -or
+        $tag -eq [TreWin32]::TAG_LX_SYMLINK
+    )
 }
 
 function Read-Trimmed {
@@ -237,6 +318,14 @@ function Clean-InputPath {
     }
     $p = $p.Trim()
     if ([string]::IsNullOrWhiteSpace($p)) { return '' }
+    if (-not [string]::IsNullOrWhiteSpace($env:USERPROFILE)) {
+        if ($p -eq '~') {
+            $p = $env:USERPROFILE
+        } elseif ($p.StartsWith('~/') -or $p.StartsWith('~\')) {
+            $rest = $p.Substring(2)
+            $p = if ([string]::IsNullOrWhiteSpace($rest)) { $env:USERPROFILE } else { Join-Path $env:USERPROFILE $rest }
+        }
+    }
     $p = $p -replace '/', '\'
     if ($p -match '^[A-Za-z]:\\*$') {
         return ($p.Substring(0, 2) + '\')
@@ -374,11 +463,32 @@ function Resolve-SaveFilePath {
 
 function Write-Utf8NoBomFile {
     param([string]$FilePath, [string]$Content)
-    $parent = [System.IO.Path]::GetDirectoryName($FilePath)
+    $fullDest = [System.IO.Path]::GetFullPath($FilePath)
+    $parent = [System.IO.Path]::GetDirectoryName($fullDest)
     if (-not [string]::IsNullOrWhiteSpace($parent) -and -not [System.IO.Directory]::Exists($parent)) {
         [void][System.IO.Directory]::CreateDirectory($parent)
     }
-    [System.IO.File]::WriteAllText($FilePath, $Content, $script:Utf8NoBom)
+    $normalized = $Content -replace "`r`n", "`n" -replace "`r", "`n"
+    $leaf = [System.IO.Path]::GetFileName($fullDest)
+    $hex = [Guid]::NewGuid().ToString('N').Substring(0, 8)
+    $tmpPath = Join-Path $parent ".$leaf.$hex.tmp"
+    try {
+        [System.IO.File]::WriteAllText($tmpPath, $normalized, $script:Utf8NoBom)
+        if ([System.IO.File]::Exists($fullDest)) {
+            try {
+                [System.IO.File]::Replace($tmpPath, $fullDest, [NullString]::Value, $true)
+            } catch [System.IO.IOException] {
+                [System.IO.File]::Delete($fullDest)
+                [System.IO.File]::Move($tmpPath, $fullDest)
+            }
+        } else {
+            [System.IO.File]::Move($tmpPath, $fullDest)
+        }
+    } finally {
+        if ([System.IO.File]::Exists($tmpPath)) {
+            try { [System.IO.File]::Delete($tmpPath) } catch {}
+        }
+    }
 }
 
 function Show-HeaderCard {
@@ -419,11 +529,11 @@ function Show-HelpCheatSheet {
     Write-Host ('  ' + (C $script:Pal.Bold 'USAGE'))
     Write-Host ('    {0}   {1}' -f (C $script:Pal.Cyan 'tre [path] [flags]          '), 'Snapshot folder (default: CWD, AI Markdown -> clipboard)')
     Write-Host ('    {0}   {1}' -f (C $script:Pal.Cyan 'tre -Menu  (-M)             '), 'Interactive TUI configurator for target, format & options')
-    Write-Host ('    {0}   {1}' -f (C $script:Pal.Cyan 'tre <path> -Html            '), 'Generate single-file AMOLED HTML explorer and open it')
+    Write-Host ('    {0}   {1}' -f (C $script:Pal.Cyan 'tre <path> -Html            '), 'Generate single-file AG Dark/Light + Brass HTML index and open it')
     Write-Host ''
     Write-Host ('  ' + (C $script:Pal.Bold 'FORMATS'))
     Write-Host ('    {0}   {1}' -f (C $script:Pal.Violet '-Md     (default)  '), 'AI-optimized Markdown with header stats & fenced tree')
-    Write-Host ('    {0}   {1}' -f (C $script:Pal.Violet '-Html              '), 'Interactive AMOLED/Light single-file HTML (lazy DOM)')
+    Write-Host ('    {0}   {1}' -f (C $script:Pal.Violet '-Html              '), 'Lean AG Dark/Light + Brass Apache-style HTML index')
     Write-Host ('    {0}   {1}' -f (C $script:Pal.Violet '-Tree              '), 'Classic Unicode box-drawing directory tree')
     Write-Host ('    {0}   {1}' -f (C $script:Pal.Violet '-Json              '), 'Compact JSON tree + metadata + extension histogram')
     Write-Host ''
@@ -456,21 +566,23 @@ function Show-HelpCheatSheet {
     Write-Host ('    {0}   {1}' -f (C $script:Pal.Muted '-SendTo            '), 'SendTo 4-choice prompt (MD / HTML / Tree / Menu)')
     Write-Host ''
     Write-Host ('  ' + (C $script:Pal.Bold 'EXAMPLES'))
-    Write-Host ('    {0}  {1}' -f (C $script:Pal.Cyan 'tre                                '), (C $script:Pal.Muted '# AI Markdown of CWD -> clipboard'))
-    Write-Host ('    {0}  {1}' -f (C $script:Pal.Cyan 'tre D:\Repo -Dev -Fold -S          '), (C $script:Pal.Muted '# Dev snapshot with folded chains & sizes'))
-    Write-Host ('    {0}  {1}' -f (C $script:Pal.Cyan 'tre . -Html                        '), (C $script:Pal.Muted '# Save & open AMOLED interactive HTML'))
-    Write-Host ('    {0}  {1}' -f (C $script:Pal.Cyan 'tre . -I *.ps1,*.cmd -Tree -Print  '), (C $script:Pal.Muted '# Filtered pure stdout classic tree'))
+    Write-Host ('    {0}  {1}' -f (C $script:Pal.Cyan 'tre                                    '), (C $script:Pal.Muted '# AI Markdown of CWD -> clipboard'))
+    Write-Host ('    {0}  {1}' -f (C $script:Pal.Cyan 'tre D:\Repo -Dev -Fold -S              '), (C $script:Pal.Muted '# Dev snapshot with folded chains & sizes'))
+    Write-Host ('    {0}  {1}' -f (C $script:Pal.Cyan 'tre . -Html                            '), (C $script:Pal.Muted '# Save & open HTML directory index'))
+    Write-Host ('    {0}  {1}' -f (C $script:Pal.Cyan 'tre . -I "*.ps1,*.cmd" -Tree -Print    '), (C $script:Pal.Muted '# Filtered pure stdout classic tree'))
     Write-Host ''
 }
 
 function Convert-PatternList {
     param([string[]]$RawList)
     $list = New-Object System.Collections.Generic.List[object]
-    if ($null -eq $RawList) { return $list }
+    if ($null -eq $RawList) { return $list.ToArray() }
     foreach ($entry in $RawList) {
         if ([string]::IsNullOrWhiteSpace($entry)) { continue }
-        foreach ($part in ($entry -split ',')) {
-            $p = $part.Trim()
+        $e = $entry.Trim().Trim('"', "'").Trim()
+        if ([string]::IsNullOrWhiteSpace($e)) { continue }
+        foreach ($part in ($e -split ',')) {
+            $p = $part.Trim().Trim('"', "'").Trim()
             if ([string]::IsNullOrWhiteSpace($p)) { continue }
             $norm = $p -replace '/', '\'
             $hasSlash = ($norm.IndexOf('\') -ge 0)
@@ -535,18 +647,25 @@ function Get-NodeSnapshot {
     }
 
     $nameComparer = [System.StringComparer]::OrdinalIgnoreCase
+    $needDates = $Config.Dates -or ($Config.Format -in @('Json', 'Html'))
 
     $rootInfo = [System.IO.DirectoryInfo]::new($RootFull)
     $rootMod = ''
-    try { $rootMod = $rootInfo.LastWriteTime.ToString('dd-MM-yyyy HH:mm') } catch {}
+    if ($needDates) {
+        try { $rootMod = $rootInfo.LastWriteTime.ToString('dd-MM-yyyy HH:mm') } catch {}
+    }
 
+    $rootReparse = $false
+    try { $rootReparse = (($rootInfo.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) } catch {}
     $rootTag = ''
-    try {
-        if (($rootInfo.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+    if ($rootReparse) {
+        $isRootLink = $true
+        try { $isRootLink = Test-IsLinkReparsePoint -FullPath $RootFull } catch { $isRootLink = $true }
+        if ($isRootLink) {
             $rootTag = 'link'
             $ctx.LinkCount++
         }
-    } catch {}
+    }
 
     function Walk-Directory {
         param(
@@ -624,12 +743,16 @@ function Get-NodeSnapshot {
             }
 
             $subMod = ''
-            try { $subMod = $sub.LastWriteTime.ToString('dd-MM-yyyy HH:mm') } catch {}
+            if ($needDates) {
+                try { $subMod = $sub.LastWriteTime.ToString('dd-MM-yyyy HH:mm') } catch {}
+            }
 
+            $isReparse = $false
+            try { $isReparse = (($sub.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) } catch {}
             $isLink = $false
-            try {
-                $isLink = (($sub.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)
-            } catch {}
+            if ($isReparse) {
+                try { $isLink = Test-IsLinkReparsePoint -FullPath $sub.FullName } catch { $isLink = $true }
+            }
 
             if ($isLink) {
                 if ($hasInclude) { continue }
@@ -742,14 +865,24 @@ function Get-NodeSnapshot {
             if ($hasInclude -and -not (Test-PatternMatch -CompiledPatterns $includeList -Name $f.Name -RelPath $rel)) {
                 continue
             }
+            if (-not $Config.OnlyDirs -and $ctx.Cap -gt 0 -and $ctx.NodeCount -ge $ctx.Cap) {
+                $ctx.Truncated = $true
+                break
+            }
 
             $fLen = [long]0
             try { $fLen = $f.Length } catch {}
             $fMod = ''
-            try { $fMod = $f.LastWriteTime.ToString('dd-MM-yyyy HH:mm') } catch {}
+            if ($needDates) {
+                try { $fMod = $f.LastWriteTime.ToString('dd-MM-yyyy HH:mm') } catch {}
+            }
 
+            $fReparse = $false
+            try { $fReparse = (($f.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) } catch {}
             $fLink = $false
-            try { $fLink = (($f.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) } catch {}
+            if ($fReparse) {
+                try { $fLink = Test-IsLinkReparsePoint -FullPath $f.FullName } catch { $fLink = $true }
+            }
             if ($fLink) { $ctx.LinkCount++ }
 
             $dirFc++
@@ -764,10 +897,6 @@ function Get-NodeSnapshot {
             $ctx.ExtMap[$ext].Bytes += $fLen
 
             if (-not $Config.OnlyDirs) {
-                if ($ctx.Cap -gt 0 -and $ctx.NodeCount -ge $ctx.Cap) {
-                    $ctx.Truncated = $true
-                    break
-                }
                 $ctx.NodeCount++
                 $children.Add(@{
                     n   = $f.Name
@@ -1037,14 +1166,15 @@ function Render-Json {
     param(
         $Snap,
         [bool]$HtmlSafe = $false,
-        [int]$MaxTopExtensions = 0
+        [int]$MaxTopExtensions = 0,
+        [bool]$IncludeExtensions = $true
     )
     $sb = New-Object System.Text.StringBuilder(4096)
     $m = $Snap.Meta
     $st = $m.stats
 
-    $exts = $m.topExtensions
-    if ($MaxTopExtensions -gt 0 -and $exts.Count -gt $MaxTopExtensions) {
+    $exts = if ($IncludeExtensions) { $m.topExtensions } else { @() }
+    if ($IncludeExtensions -and $MaxTopExtensions -gt 0 -and $exts.Count -gt $MaxTopExtensions) {
         $exts = @($exts[0..($MaxTopExtensions - 1)])
     }
 
@@ -1132,671 +1262,178 @@ function ConvertTo-HtmlText {
 
 function Render-Html {
     param($Snap)
-    $m = $Snap.Meta
-    $jsonPayload = Render-Json -Snap $Snap -HtmlSafe:$true -MaxTopExtensions 12
-    # Also guard any literal script-close or html-comment edge cases
-    $jsonPayload = $jsonPayload.Replace('</', '<\/').Replace('<!--', '\u003c!--')
-    $titleEsc = ConvertTo-HtmlText -Value $m.name
-
-    $htmlTemplate = @'
+    $json = (Render-Json -Snap $Snap -HtmlSafe:$true -IncludeExtensions:$false).Replace('</', '<\/').Replace('<!--', '\u003c!--')
+    $title = ConvertTo-HtmlText -Value $Snap.Meta.name
+    $tpl = @'
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>tre - __TITLE__</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Index of /__TITLE__/</title>
 <style>
-  :root {
-    --bg: #000000;
-    --surface: #0b0b0c;
-    --surface-2: #121215;
-    --surface-hover: #19191e;
-    --border: #222228;
-    --text: #f4f4f5;
-    --muted: #8e8e9a;
-    --dim: #555562;
-    --accent: #38bdf8;
-    --accent-bg: rgba(56, 189, 248, 0.14);
-    --violet: #a78bfa;
-    --green: #4ade80;
-    --amber: #fbbf24;
-    --red: #f87171;
-    --mark-bg: rgba(251, 191, 36, 0.28);
-    --mark-text: #fde68a;
-    --mono: ui-monospace, 'Cascadia Code', 'JetBrains Mono', Consolas, 'Courier New', monospace;
-    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  }
-  [data-theme="light"] {
-    --bg: #f8fafc;
-    --surface: #ffffff;
-    --surface-2: #f1f5f9;
-    --surface-hover: #e2e8f0;
-    --border: #cbd5e1;
-    --text: #0f172a;
-    --muted: #475569;
-    --dim: #94a3b8;
-    --accent: #0284c7;
-    --accent-bg: rgba(2, 132, 199, 0.12);
-    --violet: #7c3aed;
-    --green: #16a34a;
-    --amber: #d97706;
-    --red: #dc2626;
-    --mark-bg: rgba(245, 158, 11, 0.25);
-    --mark-text: #92400e;
-  }
-  * { box-sizing: border-box; }
-  html, body {
-    margin: 0; padding: 0;
-    background: var(--bg); color: var(--text);
-    font-family: var(--sans);
-    -webkit-font-smoothing: antialiased;
-  }
-  .sticky-top {
-    position: sticky; top: 0; z-index: 30;
-    background: color-mix(in srgb, var(--bg) 92%, transparent);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--border);
-  }
-  .wrap { max-width: 1240px; margin: 0 auto; padding: 14px 18px; }
-  .head-row {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-  }
-  .title-block { min-width: 0; flex: 1 1 360px; }
-  .title-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .brand {
-    font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
-    color: var(--accent); background: var(--accent-bg);
-    border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-    padding: 2px 8px; border-radius: 999px;
-  }
-  h1 {
-    margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em;
-    text-wrap: balance; word-break: break-word;
-  }
-  .path-row {
-    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px;
-    font-family: var(--mono); font-size: 12px; color: var(--muted);
-  }
-  .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  button {
-    font-family: var(--sans); font-size: 12px; font-weight: 600;
-    color: var(--text); background: var(--surface-2);
-    border: 1px solid var(--border); border-radius: 8px;
-    padding: 6px 11px; cursor: pointer; transition: background 0.12s, border-color 0.12s;
-  }
-  button:hover { background: var(--surface-hover); border-color: var(--muted); }
-  button.primary {
-    background: var(--accent-bg); color: var(--accent);
-    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  }
-  button.primary:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
-  .stats-row {
-    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center;
-  }
-  .stat-pill {
-    font-family: var(--mono); font-size: 12px; color: var(--muted);
-    background: var(--surface); border: 1px solid var(--border);
-    padding: 3px 9px; border-radius: 6px;
-  }
-  .stat-pill b { color: var(--text); font-weight: 600; }
-  .stat-pill.warn { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, transparent); }
-  .controls-row {
-    display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; align-items: center;
-  }
-  .search-box {
-    position: relative; flex: 1 1 260px; max-width: 440px;
-  }
-  .search-box input {
-    width: 100%; background: var(--surface); color: var(--text);
-    border: 1px solid var(--border); border-radius: 8px;
-    padding: 7px 68px 7px 11px; font-family: var(--mono); font-size: 13px;
-    outline: none;
-  }
-  .search-box input:focus { border-color: var(--accent); }
-  .search-count {
-    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-    font-family: var(--mono); font-size: 11px; color: var(--muted); pointer-events: none;
-  }
-  .depth-ctl {
-    display: inline-flex; align-items: center; gap: 7px;
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 8px; padding: 4px 10px; font-size: 12px; color: var(--muted);
-  }
-  .depth-ctl input[type="range"] { width: 92px; accent-color: var(--accent); cursor: pointer; }
-  .depth-val { font-family: var(--mono); color: var(--text); min-width: 24px; text-align: right; }
-  .chips-row {
-    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center;
-  }
-  .chip {
-    font-family: var(--mono); font-size: 11px; padding: 3px 9px; border-radius: 999px;
-    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
-    cursor: pointer; user-select: none;
-  }
-  .chip:hover { border-color: var(--muted); color: var(--text); }
-  .chip.active {
-    background: var(--accent-bg); color: var(--accent);
-    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-  }
-  .tree-card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-    margin-top: 14px; padding: 10px 8px; overflow-x: auto;
-  }
-  .tree-root { font-family: var(--mono); font-size: 13px; line-height: 1.55; }
-  .node-row {
-    display: flex; align-items: center; gap: 6px;
-    padding: 2px 8px; border-radius: 6px; white-space: nowrap;
-  }
-  .node-row:hover { background: var(--surface-hover); }
-  .twisty {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 16px; height: 16px; flex: 0 0 16px;
-    color: var(--muted); font-size: 10px; cursor: pointer; user-select: none;
-    transition: transform 0.12s ease;
-  }
-  .twisty.open { transform: rotate(90deg); color: var(--accent); }
-  .twisty.leaf { cursor: default; color: var(--dim); }
-  .n-name { color: var(--text); }
-  .n-dir { color: var(--accent); font-weight: 600; cursor: pointer; }
-  .n-meta {
-    margin-left: auto; padding-left: 16px;
-    font-size: 11px; color: var(--muted);
-  }
-  .badge {
-    font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 5px;
-    border: 1px solid var(--border); color: var(--muted); background: var(--surface-2);
-  }
-  .badge.ignored { color: var(--muted); }
-  .badge.link { color: var(--violet); border-color: color-mix(in srgb, var(--violet) 45%, transparent); }
-  .badge.access { color: var(--red); border-color: color-mix(in srgb, var(--red) 45%, transparent); }
-  .badge.depth { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, transparent); }
-  .children {
-    margin-left: 14px; padding-left: 10px;
-    border-left: 1px solid var(--border);
-  }
-  .children.collapsed { display: none; }
-  mark {
-    background: var(--mark-bg); color: var(--mark-text);
-    border-radius: 3px; padding: 0 2px;
-  }
-  .empty-state {
-    padding: 28px 16px; text-align: center; color: var(--muted); font-size: 13px;
-  }
-  .toast {
-    position: fixed; right: 20px; bottom: 20px; z-index: 50;
-    background: var(--surface-2); color: var(--text);
-    border: 1px solid var(--accent); border-radius: 10px;
-    padding: 9px 14px; font-size: 12px; font-weight: 600;
-    opacity: 0; transform: translateY(8px); pointer-events: none;
-    transition: opacity 0.16s ease, transform 0.16s ease;
-  }
-  .toast.show { opacity: 1; transform: translateY(0); }
+  :root,[data-theme="dark"]{color-scheme:dark;--bg:#090A0C;--hover:#1E2228;--border:#22262E;--text:#DFE3EA;--text-strong:#F2F4F8;--muted:#868E9B;--accent:#D6AA64;--plum:#B89AF4;--ochre:#E5B567;--rust:#F07178;--mark-bg:rgba(214,170,100,.24)}
+  [data-theme="light"]{color-scheme:light;--bg:#F0F2F5;--hover:#E7EBF0;--border:#D0D7DE;--text:#1F242C;--text-strong:#111418;--muted:#606875;--accent:#946318;--plum:#6E40C9;--ochre:#9A6700;--rust:#CF222E;--mark-bg:rgba(214,170,100,.28)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  .mono{font-family:'Cascadia Code',ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 20px 36px}
+  h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;color:var(--text-strong);word-break:break-word;text-wrap:balance}
+  .seg{color:var(--accent)}
+  .bc{color:var(--accent);cursor:pointer;background:none;border:0;padding:0;font:inherit;text-decoration:none}
+  .bc:hover{text-decoration:underline}
+  .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 14px}
+  .stats{font-size:12px;color:var(--muted);word-break:break-word;text-wrap:pretty}
+  .warn{color:var(--rust)}
+  .ctls{display:flex;align-items:center;gap:8px;flex:0 1 auto;min-width:0}
+  .search{position:relative;width:230px;max-width:100%}
+  .search input{width:100%;padding:5px 62px 5px 9px;background:var(--bg);color:var(--text-strong);border:1px solid var(--border);border-radius:4px;font:12px/1.3 'Cascadia Code',ui-monospace,Menlo,Consolas,monospace;outline:0}
+  .search input:focus{border-color:var(--accent)}
+  .cnt{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);pointer-events:none;font-variant-numeric:tabular-nums}
+  .tbtn{flex:0 0 auto;padding:5px 10px;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:4px;font:500 12px/1.3 system-ui,-apple-system,'Segoe UI',sans-serif;cursor:pointer}
+  .tbtn:hover{color:var(--text-strong);background:var(--hover)}
+  .tw{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--border)}
+  th:first-child,td:first-child{padding-left:4px}
+  th:last-child,td:last-child{padding-right:4px}
+  thead th{border-bottom:2px solid var(--border);color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+  tbody tr:hover{background:var(--hover)}
+  .sth{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;white-space:nowrap}
+  .sth:hover,.sth.act{color:var(--accent)}
+  td.name{width:100%;word-break:break-word}
+  .nc{display:flex;align-items:baseline;min-width:0}
+  .pfx{flex:0 0 auto;white-space:pre;color:var(--muted)}
+  .c-mod,.c-sz,.c-info{text-align:right;white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+  .dir{color:var(--accent);font-weight:600;background:none;border:0;padding:0;font:inherit;cursor:pointer;text-align:left;word-break:break-word}
+  .dir:hover{text-decoration:underline}
+  .inert{color:var(--muted);word-break:break-word}
+  .file{color:var(--text);word-break:break-word}
+  .plum{color:var(--plum)}.ochre{color:var(--ochre)}.rust{color:var(--rust)}
+  mark{background:var(--mark-bg);color:var(--text-strong);border-radius:2px;padding:0 1px}
+  .note{padding:14px 4px;color:var(--muted);font-size:12px;text-align:center}
+  footer{margin-top:18px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);word-break:break-word}
+  @media(max-width:640px){.c-mod{display:none}}
+  @media(max-width:520px){.c-info{display:none}.wrap{padding:20px 12px 28px}.search{width:170px}}
 </style>
+<script>(function(){var t;try{t=localStorage.getItem('tre_theme')}catch(e){}if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t)})();</script>
 </head>
 <body>
-<div class="sticky-top">
-  <div class="wrap">
-    <div class="head-row">
-      <div class="title-block">
-        <div class="title-line">
-          <span class="brand">TRE</span>
-          <h1 id="hdr-name"></h1>
-        </div>
-        <div class="path-row">
-          <span id="hdr-path"></span>
-          <span>&middot;</span>
-          <span id="hdr-date"></span>
-          <span>&middot;</span>
-          <span id="hdr-preset"></span>
-        </div>
-      </div>
-      <div class="actions">
-        <button id="btn-copy-md" class="primary" type="button">Copy as Markdown</button>
-        <button id="btn-copy-path" type="button">Copy Path</button>
-        <button id="btn-expand" type="button">Expand All</button>
-        <button id="btn-collapse" type="button">Collapse All</button>
-        <button id="btn-theme" type="button">Light</button>
-      </div>
-    </div>
-    <div class="stats-row" id="stats-row"></div>
-    <div class="controls-row">
-      <div class="search-box">
-        <input id="search-input" type="search" placeholder="Search files &amp; folders (e.g. .ps1, src/app)..." autocomplete="off">
-        <span class="search-count" id="search-count"></span>
-      </div>
-      <label class="depth-ctl">
-        <span>Depth</span>
-        <input id="depth-range" type="range" min="1" max="10" value="2">
-        <span class="depth-val" id="depth-val">2</span>
-      </label>
-    </div>
-    <div class="chips-row" id="chips-row"></div>
-  </div>
-</div>
-
 <div class="wrap">
-  <div class="tree-card">
-    <div id="tree-root" class="tree-root"></div>
+  <h1 id="bc" class="mono"></h1>
+  <div class="top">
+    <div id="stats" class="stats mono"></div>
+    <div class="ctls">
+      <div class="search">
+        <input id="q" type="search" placeholder="Filter all files..." autocomplete="off" aria-label="Filter all files">
+        <span id="cnt" class="cnt mono"></span>
+      </div>
+      <button id="theme" class="tbtn" type="button"></button>
+    </div>
   </div>
+  <div class="tw">
+    <table>
+      <thead>
+        <tr>
+          <th><button class="sth mono" data-col="name" type="button">Name</button></th>
+          <th class="c-mod"><button class="sth mono" data-col="mod" type="button">Last modified</button></th>
+          <th class="c-sz"><button class="sth mono" data-col="size" type="button">Size</button></th>
+          <th class="c-info mono">Info</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <footer id="ft" class="mono"></footer>
 </div>
-<div id="toast" class="toast"></div>
-
-<script id="tre-data" type="application/json">__JSON_DATA__</script>
+<script id="tre-data" type="application/json">__JSON__</script>
 <script>
-(function () {
-  var data = JSON.parse(document.getElementById('tre-data').textContent);
-  var meta = data.meta;
-  var root = data.root;
-
-  function fmtBytes(b) {
-    if (b < 1024) return b + ' B';
-    if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
-    if (b < 1073741824) return (b / 1048576).toFixed(2) + ' MB';
-    return (b / 1073741824).toFixed(2) + ' GB';
+(function(){
+  var d=JSON.parse(document.getElementById('tre-data').textContent),m=d.meta,st=m.stats,root=d.root,stack=[root],CAP=500,sort={col:'name',dir:1};
+  var bc=document.getElementById('bc'),rows=document.getElementById('rows'),qEl=document.getElementById('q'),cnt=document.getElementById('cnt'),tBtn=document.getElementById('theme');
+  var ths=document.querySelectorAll('.sth'),thLbl={name:'Name',mod:'Last modified',size:'Size'};
+  function fmt(b){return b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':b<1073741824?(b/1048576).toFixed(2)+' MB':(b/1073741824).toFixed(2)+' GB'}
+  function dKey(s){return s&&s.length>=16?s.slice(6,10)+s.slice(3,5)+s.slice(0,2)+s.slice(11,16):''}
+  function tagCls(t){return t==='link'?'plum':t==='depth limit'?'ochre':t==='ignored'?'':'rust'}
+  function pfxFor(n){if(n.tag==='link')return['[LNK] ','plum'];if(n.t==='d'){if(!n.tag)return['[DIR] ',''];if(n.tag==='ignored')return['[IGN] ',''];if(n.tag==='depth limit')return['[LIM] ','ochre'];return['[ERR] ','rust']}return['[   ] ','']}
+  function setTheme(t,p){document.documentElement.setAttribute('data-theme',t);tBtn.textContent=t==='light'?'Dark':'Light';if(p)try{localStorage.setItem('tre_theme',t)}catch(e){}}
+  setTheme(document.documentElement.getAttribute('data-theme')==='light'?'light':'dark',false);
+  tBtn.onclick=function(){setTheme(document.documentElement.getAttribute('data-theme')==='light'?'dark':'light',true)};
+  var sp=[m.path,m.generated,m.preset,st.folders+' folders',st.files+' files',fmt(st.bytes)];
+  if(st.ignored)sp.push(st.ignored+' ignored');
+  if(st.links)sp.push(st.links+' links');
+  var sEl=document.getElementById('stats');
+  sEl.textContent=sp.join(' \u00B7 ');
+  if(st.errors||m.truncated){var w=document.createElement('span');w.className='warn';w.textContent=(st.errors?' \u00B7 '+st.errors+' errors':'')+(m.truncated?' \u00B7 truncated @ '+m.cap:'');sEl.appendChild(w)}
+  document.getElementById('ft').textContent='tre \u00B7 Read-only snapshot \u00B7 '+m.path;
+  function mkMark(el,txt,q){var lo=txt.toLowerCase(),ql=q.toLowerCase(),p=0,i=lo.indexOf(ql);if(i<0){el.textContent=txt;return}while(i>=0){if(i>p)el.appendChild(document.createTextNode(txt.slice(p,i)));var k=document.createElement('mark');k.textContent=txt.slice(i,i+ql.length);el.appendChild(k);p=i+ql.length;i=lo.indexOf(ql,p)}if(p<txt.length)el.appendChild(document.createTextNode(txt.slice(p)))}
+  function mkNote(txt){var tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.className='note mono';td.textContent=txt;tr.appendChild(td);return tr}
+  function mkRow(pfx,pCls,nameFn,mod,sz,info,iCls){
+    var tr=document.createElement('tr'),td1=document.createElement('td'),td2=document.createElement('td'),td3=document.createElement('td'),td4=document.createElement('td');
+    td1.className='name mono';td2.className='c-mod mono';td3.className='c-sz mono';td4.className='c-info mono'+(iCls?' '+iCls:'');
+    var nc=document.createElement('span'),ps=document.createElement('span');nc.className='nc';ps.className='pfx'+(pCls?' '+pCls:'');ps.textContent=pfx;nc.appendChild(ps);nameFn(nc);td1.appendChild(nc);
+    td2.textContent=mod||'\u2014';td3.textContent=sz;td4.textContent=info||'\u2014';
+    tr.appendChild(td1);tr.appendChild(td2);tr.appendChild(td3);tr.appendChild(td4);return tr;
   }
-
-  function showToast(msg) {
-    var el = document.getElementById('toast');
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(function () { el.classList.remove('show'); }, 1800);
-  }
-
-  function copyText(text, label) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () {
-        showToast(label + ' copied');
-      }, function () { fallbackCopy(text, label); });
-    } else {
-      fallbackCopy(text, label);
-    }
-  }
-
-  function fallbackCopy(text, label) {
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.left = '-9999px';
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); showToast(label + ' copied'); }
-    catch (e) { showToast('Copy failed'); }
-    document.body.removeChild(ta);
-  }
-
-  // Theme toggle (AMOLED default)
-  var btnTheme = document.getElementById('btn-theme');
-  function applyTheme(t) {
-    if (t === 'light') {
-      document.documentElement.setAttribute('data-theme', 'light');
-      btnTheme.textContent = 'AMOLED';
-    } else {
-      document.documentElement.removeAttribute('data-theme');
-      btnTheme.textContent = 'Light';
-    }
-    try { localStorage.setItem('tre_theme', t); } catch (e) {}
-  }
-  try {
-    if (localStorage.getItem('tre_theme') === 'light') applyTheme('light');
-  } catch (e) {}
-  btnTheme.addEventListener('click', function () {
-    var cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
-    applyTheme(cur === 'light' ? 'dark' : 'light');
-  });
-
-  // Header & stats
-  document.getElementById('hdr-name').textContent = meta.name;
-  document.getElementById('hdr-path').textContent = meta.path;
-  document.getElementById('hdr-date').textContent = meta.generated;
-  document.getElementById('hdr-preset').textContent = 'preset: ' + meta.preset;
-
-  var statsRow = document.getElementById('stats-row');
-  function addPill(label, val, warn) {
-    var s = document.createElement('span');
-    s.className = 'stat-pill' + (warn ? ' warn' : '');
-    var b = document.createElement('b');
-    b.textContent = String(val);
-    s.appendChild(b);
-    s.appendChild(document.createTextNode(' ' + label));
-    statsRow.appendChild(s);
-  }
-  addPill('folders', meta.stats.folders);
-  addPill('files', meta.stats.files);
-  addPill('total', fmtBytes(meta.stats.bytes));
-  if (meta.stats.ignored > 0) addPill('ignored', meta.stats.ignored);
-  if (meta.stats.links > 0) addPill('links', meta.stats.links);
-  if (meta.stats.errors > 0) addPill('errors', meta.stats.errors, true);
-  if (meta.truncated) addPill('truncated @ ' + meta.cap, '', true);
-
-  // Max tree depth & precompute file extensions
-  var maxDepth = 1;
-  function getExt(name) {
-    var idx = name.lastIndexOf('.');
-    if (idx <= 0 || idx === name.length - 1) return '(no ext)';
-    return name.slice(idx).toLowerCase();
-  }
-  function measureDepth(node, d) {
-    if (d > maxDepth) maxDepth = d;
-    if (node.c && node.c.length) {
-      for (var i = 0; i < node.c.length; i++) measureDepth(node.c[i], d + 1);
-    }
-  }
-  measureDepth(root, 1);
-
-  var depthRange = document.getElementById('depth-range');
-  var depthVal = document.getElementById('depth-val');
-  depthRange.max = String(Math.max(2, maxDepth));
-  var initialDepth = Math.min(2, maxDepth);
-  depthRange.value = String(initialDepth);
-  depthVal.textContent = String(initialDepth);
-
-  // Extension filter chips
-  var activeExts = {};
-  var chipsRow = document.getElementById('chips-row');
-  function buildChips() {
-    chipsRow.innerHTML = '';
-    if (!meta.topExtensions || !meta.topExtensions.length) return;
-    var allChip = document.createElement('span');
-    allChip.className = 'chip active';
-    allChip.textContent = 'All files';
-    allChip.addEventListener('click', function () {
-      activeExts = {};
-      updateChipStates();
-      renderFiltered();
+  function updSortHdr(){for(var i=0;i<ths.length;i++){var c=ths[i].getAttribute('data-col'),on=c===sort.col;ths[i].className='sth mono'+(on?' act':'');ths[i].textContent=thLbl[c]+(on?(sort.dir>0?' \u25B2':' \u25BC'):'')}}
+  for(var hi=0;hi<ths.length;hi++){ths[hi].onclick=function(){var c=this.getAttribute('data-col');if(sort.col===c)sort.dir*=-1;else{sort.col=c;sort.dir=c==='name'?1:-1}render()}}
+  function cmpName(a,b){var x=a.rel.toLowerCase(),y=b.rel.toLowerCase();return x<y?-1:x>y?1:0}
+  function sortItems(arr){
+    arr.sort(function(a,b){
+      if(sort.col==='name'){var ad=a.n.t==='d',bd=b.n.t==='d';if(ad!==bd)return ad?-1:1;return cmpName(a,b)*sort.dir}
+      if(sort.col==='size'){var sa=(a.n.t==='d'&&a.n.tag)||a.n.s==null?-1:a.n.s,sb=(b.n.t==='d'&&b.n.tag)||b.n.s==null?-1:b.n.s;return sa!==sb?(sa-sb)*sort.dir:cmpName(a,b)}
+      var ka=dKey(a.n.m),kb=dKey(b.n.m);return ka!==kb?(ka<kb?-1:1)*sort.dir:cmpName(a,b);
     });
-    chipsRow.appendChild(allChip);
-
-    for (var i = 0; i < meta.topExtensions.length; i++) {
-      (function (item) {
-        var c = document.createElement('span');
-        c.className = 'chip';
-        c.dataset.ext = item.ext;
-        c.textContent = item.ext + ' (' + item.count + ')';
-        c.addEventListener('click', function () {
-          if (activeExts[item.ext]) delete activeExts[item.ext];
-          else activeExts[item.ext] = true;
-          updateChipStates();
-          renderFiltered();
-        });
-        chipsRow.appendChild(c);
-      })(meta.topExtensions[i]);
-    }
   }
-  function updateChipStates() {
-    var hasAny = Object.keys(activeExts).length > 0;
-    var chips = chipsRow.querySelectorAll('.chip');
-    for (var i = 0; i < chips.length; i++) {
-      var ext = chips[i].dataset.ext;
-      if (!ext) chips[i].classList.toggle('active', !hasAny);
-      else chips[i].classList.toggle('active', !!activeExts[ext]);
-    }
+  function renderBc(){
+    bc.textContent='';bc.appendChild(document.createTextNode('Index of '));
+    var sl=document.createElement('span');sl.className='seg';sl.textContent='/';bc.appendChild(sl);
+    for(var i=0;i<stack.length;i++){(function(idx){
+      if(idx<stack.length-1){var b=document.createElement('button');b.type='button';b.className='bc';b.textContent=stack[idx].n;b.onclick=function(){stack=stack.slice(0,idx+1);qEl.value='';render()};bc.appendChild(b)}
+      else{var cur=document.createElement('span');cur.className='seg';cur.textContent=stack[idx].n;bc.appendChild(cur)}
+      var s=document.createElement('span');s.className='seg';s.textContent='/';bc.appendChild(s);
+    })(i)}
   }
-  buildChips();
-
-  var searchQuery = '';
-  var targetExpandDepth = initialDepth;
-  var treeRootEl = document.getElementById('tree-root');
-  var searchCountEl = document.getElementById('search-count');
-
-  function makeBadge(tag) {
-    var b = document.createElement('span');
-    var cls = 'badge';
-    if (tag === 'ignored') cls += ' ignored';
-    else if (tag === 'link') cls += ' link';
-    else if (tag === 'depth limit') cls += ' depth';
-    else cls += ' access';
-    b.className = cls;
-    b.textContent = tag;
-    return b;
+  function addEntry(frag,it,q){
+    var n=it.n,pf=pfxFor(n),isD=n.t==='d',lbl=it.rel+(isD?'/':''),info=n.tag?'['+n.tag+']':(isD?n.dc+' dirs, '+n.fc+' files':'\u2014'),ic=n.tag?tagCls(n.tag):'',sz=isD&&n.tag?'\u2014':fmt(n.s);
+    frag.appendChild(mkRow(pf[0],pf[1],function(nc){
+      if(isD&&!n.tag){var b=document.createElement('button');b.type='button';b.className='dir';if(q)mkMark(b,lbl,q);else b.textContent=lbl;b.onclick=function(){stack=it.trail;qEl.value='';render()};nc.appendChild(b)}
+      else{var el=document.createElement('span');el.className=n.tag?'inert':'file';if(q)mkMark(el,lbl,q);else el.textContent=lbl;nc.appendChild(el)}
+    },n.m,sz,info,ic));
   }
-
-  function appendHighlightedName(parent, text, query) {
-    if (!query) {
-      parent.textContent = text;
-      return;
+  function render(){
+    renderBc();updSortHdr();var q=qEl.value.trim(),frag=document.createDocumentFragment();rows.textContent='';
+    if(!q){
+      cnt.textContent='';var cur=stack[stack.length-1],kids=cur.c||[],items=[];
+      if(stack.length>1)frag.appendChild(mkRow('[UP ] ','',function(nc){var b=document.createElement('button');b.type='button';b.className='dir';b.textContent='../';b.onclick=function(){stack.pop();render()};nc.appendChild(b)},'\u2014','\u2014','\u2014',''));
+      if(!kids.length){frag.appendChild(mkNote(cur.tag?'Unavailable ('+cur.tag+')':'(empty directory)'));rows.appendChild(frag);return}
+      for(var i=0;i<kids.length;i++){var ch=kids[i];items.push({n:ch,rel:ch.n,trail:ch.t==='d'?stack.concat([ch]):stack})}
+      sortItems(items);for(var j=0;j<items.length;j++)addEntry(frag,items[j],'');
+      rows.appendChild(frag);return;
     }
-    var low = text.toLowerCase();
-    var q = query.toLowerCase();
-    var idx = low.indexOf(q);
-    if (idx === -1) {
-      parent.textContent = text;
-      return;
-    }
-    var pos = 0;
-    while (idx !== -1) {
-      if (idx > pos) parent.appendChild(document.createTextNode(text.slice(pos, idx)));
-      var mk = document.createElement('mark');
-      mk.textContent = text.slice(idx, idx + q.length);
-      parent.appendChild(mk);
-      pos = idx + q.length;
-      idx = low.indexOf(q, pos);
-    }
-    if (pos < text.length) parent.appendChild(document.createTextNode(text.slice(pos)));
+    var ql=q.toLowerCase(),hits=[];
+    (function walk(node,pref,trail){
+      var kids=node.c||[];
+      for(var i=0;i<kids.length;i++){
+        var n=kids[i],rel=pref?pref+'/'+n.n:n.n,nt=n.t==='d'?trail.concat([n]):trail;
+        if(rel.toLowerCase().indexOf(ql)>=0)hits.push({n:n,rel:rel,trail:nt});
+        if(n.t==='d'&&!n.tag)walk(n,rel,nt);
+      }
+    })(root,'',[root]);
+    var total=hits.length;cnt.textContent=total>CAP?(CAP+'+ of '+total):String(total);
+    if(!total){frag.appendChild(mkNote('No matches for "'+q+'"'));rows.appendChild(frag);return}
+    sortItems(hits);for(var k=0;k<Math.min(total,CAP);k++)addEntry(frag,hits[k],q);
+    if(total>CAP)frag.appendChild(mkNote('Showing first '+CAP+' of '+total+' matches \u2014 refine filter'));
+    rows.appendChild(frag);
   }
-
-  function filterNode(node, parentPath, q, hasExtFilter, stats) {
-    var curPath = parentPath ? (parentPath + '/' + node.n) : node.n;
-    var qMatch = !q || curPath.toLowerCase().indexOf(q) !== -1;
-
-    if (node.t === 'f') {
-      var extOk = !hasExtFilter || !!activeExts[getExt(node.n)];
-      if (qMatch && extOk) {
-        stats.matches++;
-        return { node: node, children: null, directMatch: !!q && qMatch };
-      }
-      return null;
-    }
-
-    var keptChildren = [];
-    var kids = node.c || [];
-    for (var i = 0; i < kids.length; i++) {
-      var childRes = filterNode(kids[i], curPath, q, hasExtFilter, stats);
-      if (childRes) keptChildren.push(childRes);
-    }
-
-    if (keptChildren.length > 0 || (q && qMatch && !hasExtFilter)) {
-      if (q && qMatch) stats.matches++;
-      return { node: node, children: keptChildren, directMatch: !!q && qMatch };
-    }
-    if (!q && !hasExtFilter) {
-      return { node: node, children: keptChildren, directMatch: false };
-    }
-    return null;
-  }
-
-  function renderDomNode(entry, depth, forceExpandAll, autoExpandFiltered) {
-    var node = entry.node;
-    var isDir = (node.t === 'd');
-    var childrenEntries = entry.children;
-    if (childrenEntries === null && isDir && node.c) {
-      childrenEntries = [];
-      for (var k = 0; k < node.c.length; k++) {
-        childrenEntries.push({ node: node.c[k], children: null, directMatch: false });
-      }
-    }
-    var hasKids = isDir && childrenEntries && childrenEntries.length > 0;
-
-    var wrap = document.createElement('div');
-    var row = document.createElement('div');
-    row.className = 'node-row';
-
-    var twisty = document.createElement('span');
-    twisty.className = 'twisty' + (hasKids ? '' : ' leaf');
-    twisty.textContent = hasKids ? '\u25B6' : (isDir ? '\u25AB' : '\u00B7');
-    row.appendChild(twisty);
-
-    var nameSpan = document.createElement('span');
-    nameSpan.className = isDir ? 'n-name n-dir' : 'n-name';
-    appendHighlightedName(nameSpan, isDir ? (node.n + '/') : node.n, searchQuery.trim());
-    row.appendChild(nameSpan);
-
-    if (node.tag) {
-      row.appendChild(makeBadge(node.tag));
-    }
-
-    var metaSpan = document.createElement('span');
-    metaSpan.className = 'n-meta';
-    if (isDir) {
-      if (!node.tag) {
-        metaSpan.textContent = node.dc + ' dirs \u00B7 ' + node.fc + ' files \u00B7 ' + fmtBytes(node.s);
-      }
-    } else {
-      metaSpan.textContent = fmtBytes(node.s) + (node.m ? (' \u00B7 ' + node.m.slice(0, 10)) : '');
-    }
-    row.appendChild(metaSpan);
-    wrap.appendChild(row);
-
-    if (hasKids) {
-      var childContainer = document.createElement('div');
-      var shouldOpen = forceExpandAll || autoExpandFiltered || (depth < targetExpandDepth);
-      childContainer.className = 'children' + (shouldOpen ? '' : ' collapsed');
-      if (shouldOpen) twisty.classList.add('open');
-
-      var rendered = false;
-      function ensureChildrenRendered() {
-        if (rendered) return;
-        rendered = true;
-        var frag = document.createDocumentFragment();
-        for (var i = 0; i < childrenEntries.length; i++) {
-          frag.appendChild(renderDomNode(childrenEntries[i], depth + 1, forceExpandAll, autoExpandFiltered));
-        }
-        childContainer.appendChild(frag);
-      }
-
-      if (shouldOpen) {
-        ensureChildrenRendered();
-      }
-
-      function toggle() {
-        var isCollapsed = childContainer.classList.contains('collapsed');
-        if (isCollapsed) {
-          ensureChildrenRendered();
-          childContainer.classList.remove('collapsed');
-          twisty.classList.add('open');
-        } else {
-          childContainer.classList.add('collapsed');
-          twisty.classList.remove('open');
-        }
-      }
-      twisty.addEventListener('click', toggle);
-      nameSpan.addEventListener('click', toggle);
-      wrap.appendChild(childContainer);
-    }
-
-    return wrap;
-  }
-
-  var currentTreeEntry = null;
-  function renderFiltered(forceExpandAll) {
-    var q = searchQuery.trim().toLowerCase();
-    var hasExt = Object.keys(activeExts).length > 0;
-    var stats = { matches: 0 };
-    var filtered = (q || hasExt)
-      ? filterNode(root, '', q, hasExt, stats)
-      : { node: root, children: null, directMatch: false };
-
-    currentTreeEntry = filtered;
-    treeRootEl.innerHTML = '';
-
-    if (q || hasExt) {
-      searchCountEl.textContent = stats.matches + ' match' + (stats.matches === 1 ? '' : 'es');
-    } else {
-      searchCountEl.textContent = '';
-    }
-
-    if (!filtered) {
-      var emp = document.createElement('div');
-      emp.className = 'empty-state';
-      emp.textContent = 'No files or folders match the active filter.';
-      treeRootEl.appendChild(emp);
-      return;
-    }
-
-    var autoExpand = !!(q || hasExt);
-    treeRootEl.appendChild(renderDomNode(filtered, 0, !!forceExpandAll, autoExpand));
-  }
-
-  renderFiltered(false);
-
-  var searchTimer = null;
-  document.getElementById('search-input').addEventListener('input', function (e) {
-    searchQuery = e.target.value;
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(function () { renderFiltered(false); }, 140);
-  });
-
-  depthRange.addEventListener('input', function (e) {
-    targetExpandDepth = parseInt(e.target.value, 10) || 1;
-    depthVal.textContent = String(targetExpandDepth);
-    renderFiltered(false);
-  });
-
-  document.getElementById('btn-expand').addEventListener('click', function () {
-    var total = meta.stats.folders + meta.stats.files;
-    if (total > 3000 && !confirm('Expand all ' + total + ' items? This may take a moment.')) return;
-    targetExpandDepth = maxDepth;
-    depthRange.value = String(maxDepth);
-    depthVal.textContent = String(maxDepth);
-    renderFiltered(true);
-  });
-
-  document.getElementById('btn-collapse').addEventListener('click', function () {
-    targetExpandDepth = 1;
-    depthRange.value = '1';
-    depthVal.textContent = '1';
-    renderFiltered(false);
-  });
-
-  document.getElementById('btn-copy-path').addEventListener('click', function () {
-    copyText(meta.path, 'Path');
-  });
-
-  document.getElementById('btn-copy-md').addEventListener('click', function () {
-    var lines = [];
-    function walkMd(entry, indent) {
-      var n = entry.node;
-      var pad = '';
-      for (var i = 0; i < indent; i++) pad += '  ';
-      var lbl = (n.t === 'd') ? (n.n + '/') : n.n;
-      var suf = n.tag ? (' [' + n.tag + ']') : '';
-      lines.push(pad + lbl + suf);
-      var kids = entry.children;
-      if (kids === null && n.t === 'd' && n.c) {
-        kids = [];
-        for (var j = 0; j < n.c.length; j++) kids.push({ node: n.c[j], children: null });
-      }
-      if (kids) {
-        for (var k = 0; k < kids.length; k++) walkMd(kids[k], indent + 1);
-      }
-    }
-    var src = currentTreeEntry || { node: root, children: null };
-    walkMd(src, 0);
-    var body = lines.join('\n');
-    var maxRun = 0;
-    var runs = body.match(/\u0060+/g);
-    if (runs) {
-      for (var r = 0; r < runs.length; r++) {
-        if (runs[r].length > maxRun) maxRun = runs[r].length;
-      }
-    }
-    var fence = '';
-    for (var f = 0; f < Math.max(3, maxRun + 1); f++) fence += '\u0060';
-    var isFiltered = !!(searchQuery.trim() || Object.keys(activeExts).length > 0);
-    var statLine = 'Folders: ' + meta.stats.folders + ' | Files: ' + meta.stats.files + ' | Size: ' + fmtBytes(meta.stats.bytes) + ' | Ignored: ' + meta.stats.ignored + (isFiltered ? ' (filtered view)' : '');
-    var md = '# Folder Tree: ' + meta.name + '\n' +
-      'Path: \u0060' + meta.path + '\u0060 | Generated: ' + meta.generated + ' | Preset: ' + meta.preset + '\n' +
-      statLine + '\n\n' +
-      fence + 'text\n' + body + '\n' + fence;
-    copyText(md, 'Markdown');
-  });
+  qEl.addEventListener('input',render);render();
 })();
 </script>
 </body>
 </html>
 '@
-
-    $parts = $htmlTemplate -split '__JSON_DATA__', 2
-    return ($parts[0].Replace('__TITLE__', $titleEsc) + $jsonPayload + $parts[1].Replace('__TITLE__', $titleEsc))
+    $p = $tpl -split '__JSON__', 2
+    return ($p[0].Replace('__TITLE__', $title) + $json + $p[1].Replace('__TITLE__', $title))
 }
 
 function Copy-ToClipboardSafe {
@@ -1808,12 +1445,17 @@ function Copy-ToClipboardSafe {
     if ($bytes -gt 1048576) {
         return [pscustomobject]@{ Ok = $false; TooLarge = $true; Bytes = $bytes; Msg = "Skipped (> 1 MB: $(Format-Bytes -Bytes $bytes))" }
     }
-    try {
-        Set-Clipboard -Value $Text
-        return [pscustomobject]@{ Ok = $true; TooLarge = $false; Bytes = $bytes; Msg = "Copied UTF-8 ($(Format-Bytes -Bytes $bytes))" }
-    } catch {
-        return [pscustomobject]@{ Ok = $false; TooLarge = $false; Bytes = $bytes; Msg = "Clipboard failed: $($_.Exception.Message)" }
+    $lastErr = $null
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        try {
+            Set-Clipboard -Value $Text
+            return [pscustomobject]@{ Ok = $true; TooLarge = $false; Bytes = $bytes; Msg = "Copied UTF-8 ($(Format-Bytes -Bytes $bytes))" }
+        } catch {
+            $lastErr = $_.Exception.Message
+            if ($attempt -lt 3) { Start-Sleep -Milliseconds 40 }
+        }
     }
+    return [pscustomobject]@{ Ok = $false; TooLarge = $false; Bytes = $bytes; Msg = "Clipboard failed: $lastErr" }
 }
 
 function Open-OutputFile {
@@ -1826,15 +1468,15 @@ function Open-OutputFile {
     $codeCmd    = Get-Command 'code' -ErrorAction SilentlyContinue
     $nppCmd     = Get-Command 'notepad++' -ErrorAction SilentlyContinue
     $nppDefault = 'C:\Program Files\Notepad++\notepad++.exe'
-    $q = '"' + $FilePath + '"'
+    $arg = ConvertTo-Win32Arg -Arg $FilePath
     if ($codeCmd) {
-        Start-Process -FilePath $codeCmd.Source -ArgumentList $q -WindowStyle Hidden
+        Start-Process -FilePath $codeCmd.Source -ArgumentList $arg -WindowStyle Hidden
     } elseif ($nppCmd) {
-        Start-Process -FilePath $nppCmd.Source -ArgumentList $q
+        Start-Process -FilePath $nppCmd.Source -ArgumentList $arg
     } elseif ([System.IO.File]::Exists($nppDefault)) {
-        Start-Process -FilePath $nppDefault -ArgumentList $q
+        Start-Process -FilePath $nppDefault -ArgumentList $arg
     } else {
-        Start-Process -FilePath 'notepad.exe' -ArgumentList $q
+        Start-Process -FilePath 'notepad.exe' -ArgumentList $arg
     }
 }
 
@@ -1842,23 +1484,6 @@ function Reveal-InExplorer {
     param([string]$FilePath)
     if ([string]::IsNullOrWhiteSpace($FilePath) -or -not [System.IO.File]::Exists($FilePath)) { return }
     Start-Process -FilePath 'explorer.exe' -ArgumentList ('/select,"' + $FilePath + '"')
-}
-
-function Select-FolderDialog {
-    param([string]$InitialDirectory)
-    try {
-        Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop
-        $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
-        $dlg.Description = 'Select a folder to snapshot with tre'
-        if (-not [string]::IsNullOrWhiteSpace($InitialDirectory) -and [System.IO.Directory]::Exists($InitialDirectory)) {
-            $dlg.SelectedPath = $InitialDirectory
-        }
-        $res = $dlg.ShowDialog()
-        if ($res -eq [System.Windows.Forms.DialogResult]::OK) {
-            return $dlg.SelectedPath
-        }
-    } catch {}
-    return $null
 }
 
 function Show-SummaryCard {
@@ -1873,7 +1498,15 @@ function Show-SummaryCard {
     $m = $Snap.Meta
     $st = $m.stats
     $bytes = $script:Utf8NoBom.GetByteCount($Payload)
-    $lines = if ([string]::IsNullOrEmpty($Payload)) { 0 } else { ($Payload -split "`r?`n").Count }
+    $lines = 0
+    if (-not [string]::IsNullOrEmpty($Payload)) {
+        $lines = 1
+        $idx = $Payload.IndexOf([char]10)
+        while ($idx -ge 0) {
+            $lines++
+            $idx = $Payload.IndexOf([char]10, $idx + 1)
+        }
+    }
 
     $top5 = @()
     if ($m.topExtensions.Count -gt 0) {
@@ -1919,7 +1552,7 @@ function Write-CliError {
     }
     Write-Host ("  " + (C $script:Pal.Red "$($script:Sym.Cross) $Message"))
     if (-not [string]::IsNullOrWhiteSpace($Hint)) {
-        Write-Host ("    " + (C $script:Pal.Muted $Hint))
+        Write-Host ("    " + (C $script:Pal.Amber $Hint))
     }
 }
 
@@ -2015,7 +1648,7 @@ function Invoke-InteractiveMenu {
             "Fold=$(if ($Config.Fold) { C $script:Pal.Green 'ON' } else { C $script:Pal.Muted 'OFF' })  " +
             "OnlyDirs=$(if ($Config.OnlyDirs) { C $script:Pal.Green 'ON' } else { C $script:Pal.Muted 'OFF' })")
         Write-Host ''
-        Write-Host ('  ' + (C $script:Pal.Cyan '[t]') + ' Change folder  ' + (C $script:Pal.Cyan '[b]') + ' Browse  ' + (C $script:Pal.Violet '[f]') + ' Cycle format  ' + (C $script:Pal.Amber '[p]') + ' Cycle preset  ' + (C $script:Pal.Muted '[l]') + ' Depth')
+        Write-Host ('  ' + (C $script:Pal.Cyan '[t]') + ' Change folder  ' + (C $script:Pal.Violet '[f]') + ' Cycle format  ' + (C $script:Pal.Amber '[p]') + ' Cycle preset  ' + (C $script:Pal.Muted '[l]') + ' Depth')
         Write-Host ('  ' + (C $script:Pal.Green '[s]') + ' Sizes  ' + (C $script:Pal.Green '[d]') + ' Dates  ' + (C $script:Pal.Green '[o]') + ' Fold  ' + (C $script:Pal.Green '[y]') + ' OnlyDirs  ' + (C $script:Pal.Muted '[h]') + ' Help  ' + (C $script:Pal.Muted '[q]') + ' Quit')
         $act1Label = if ($Config.Format -eq 'Html') { 'Save (No Open)' } else { 'Clipboard' }
         Write-Host ('  ' + (C $script:Pal.Bold '[1]') + " $act1Label  " + (C $script:Pal.Bold '[2]') + ' Save & Open  ' + (C $script:Pal.Bold '[3]') + ' Save & Reveal  ' + (C $script:Pal.Muted '[Enter] Default Run'))
@@ -2026,9 +1659,6 @@ function Invoke-InteractiveMenu {
         elseif ($choice -eq 'h' -or $choice -eq '?') {
             Show-HelpCheatSheet
             $null = Read-Trimmed '  Press Enter to return'
-        } elseif ($choice -eq 'b') {
-            $picked = Select-FolderDialog -InitialDirectory $curDir
-            if ($picked) { $curDir = $picked }
         } elseif ($choice -eq 't') {
             $entered = Read-Trimmed '  Folder path'
             if (-not [string]::IsNullOrWhiteSpace($entered)) {
@@ -2078,37 +1708,55 @@ function Invoke-InteractiveMenu {
 
 function Install-SendToShortcut {
     $S = $script:Sym
-    $shell = New-Object -ComObject WScript.Shell
-    $sendToDir = [Environment]::GetFolderPath('SendTo')
-    if ([string]::IsNullOrWhiteSpace($sendToDir)) {
-        $sendToDir = $shell.SpecialFolders.Item('SendTo')
+    $shell = $null
+    $sc = $null
+    try {
+        $shell = New-Object -ComObject WScript.Shell
+        $sendToDir = [Environment]::GetFolderPath('SendTo')
+        if ([string]::IsNullOrWhiteSpace($sendToDir)) {
+            $sendToDir = $shell.SpecialFolders.Item('SendTo')
+        }
+        $lnkPath = Join-Path $sendToDir 'Snapshot Tree (tre).lnk'
+
+        $sc = $shell.CreateShortcut($lnkPath)
+        $sc.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+        $sc.Arguments = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -SendTo"
+        $sc.WorkingDirectory = $env:USERPROFILE
+        $sc.IconLocation = 'shell32.dll,4'
+        $sc.Description = 'Snapshot folder structure via tre (read-only)'
+        $sc.Save()
+
+        Write-Host ("  " + (C $script:Pal.Green "$($S.Check) Installed SendTo shortcut: ") + $lnkPath)
+    } finally {
+        if ($null -ne $sc) {
+            try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($sc) } catch {}
+        }
+        if ($null -ne $shell) {
+            try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($shell) } catch {}
+        }
     }
-    $lnkPath = Join-Path $sendToDir 'Snapshot Tree (tre).lnk'
-
-    $sc = $shell.CreateShortcut($lnkPath)
-    $sc.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    $sc.Arguments = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -SendTo"
-    $sc.WorkingDirectory = $env:USERPROFILE
-    $sc.IconLocation = 'shell32.dll,4'
-    $sc.Description = 'Snapshot folder structure via tre (read-only)'
-    $sc.Save()
-
-    Write-Host ("  " + (C $script:Pal.Green "$($S.Check) Installed SendTo shortcut: ") + $lnkPath)
 }
 
 function Uninstall-SendToShortcut {
     $S = $script:Sym
-    $sendToDir = [Environment]::GetFolderPath('SendTo')
-    if ([string]::IsNullOrWhiteSpace($sendToDir)) {
-        $shell = New-Object -ComObject WScript.Shell
-        $sendToDir = $shell.SpecialFolders.Item('SendTo')
-    }
-    $lnkPath = Join-Path $sendToDir 'Snapshot Tree (tre).lnk'
-    if ([System.IO.File]::Exists($lnkPath)) {
-        [System.IO.File]::Delete($lnkPath)
-        Write-Host ("  " + (C $script:Pal.Green "$($S.Check) Removed SendTo shortcut: ") + $lnkPath)
-    } else {
-        Write-Host ("  " + (C $script:Pal.Muted "SendTo shortcut not found: $lnkPath"))
+    $shell = $null
+    try {
+        $sendToDir = [Environment]::GetFolderPath('SendTo')
+        if ([string]::IsNullOrWhiteSpace($sendToDir)) {
+            $shell = New-Object -ComObject WScript.Shell
+            $sendToDir = $shell.SpecialFolders.Item('SendTo')
+        }
+        $lnkPath = Join-Path $sendToDir 'Snapshot Tree (tre).lnk'
+        if ([System.IO.File]::Exists($lnkPath)) {
+            [System.IO.File]::Delete($lnkPath)
+            Write-Host ("  " + (C $script:Pal.Green "$($S.Check) Removed SendTo shortcut: ") + $lnkPath)
+        } else {
+            Write-Host ("  " + (C $script:Pal.Muted "SendTo shortcut not found: $lnkPath"))
+        }
+    } finally {
+        if ($null -ne $shell) {
+            try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($shell) } catch {}
+        }
     }
 }
 
@@ -2121,16 +1769,25 @@ function Invoke-SendToFlow {
     $S = $script:Sym
     Show-HeaderCard -Subtitle 'Explorer SendTo Snapshot'
 
-    $targetRaw = if ($script:PathExplicit -or -not [string]::IsNullOrWhiteSpace($FirstPath)) { $FirstPath } else { '' }
-    if ([string]::IsNullOrWhiteSpace($targetRaw) -and $null -ne $RestArgs -and $RestArgs.Count -gt 0) {
-        $targetRaw = $RestArgs[0]
+    $allPaths = New-Object System.Collections.Generic.List[string]
+    if (($script:PathExplicit -or -not [string]::IsNullOrWhiteSpace($FirstPath)) -and -not [string]::IsNullOrWhiteSpace($FirstPath)) {
+        $allPaths.Add($FirstPath)
     }
-    if ([string]::IsNullOrWhiteSpace($targetRaw)) {
+    if ($null -ne $RestArgs) {
+        foreach ($ra in $RestArgs) {
+            if (-not [string]::IsNullOrWhiteSpace($ra)) { $allPaths.Add($ra) }
+        }
+    }
+    if ($allPaths.Count -eq 0) {
         Write-Host ("  " + (C $script:Pal.Red "$($S.Cross) No folder was passed from SendTo."))
         $script:ExitCode = 1
         $null = Read-Trimmed '  Press Enter to close'
         return
     }
+    if ($allPaths.Count -gt 1) {
+        Write-Host ("  " + (C $script:Pal.Amber "Using first folder only ($($allPaths.Count) selected)."))
+    }
+    $targetRaw = $allPaths[0]
 
     $chk = Resolve-TargetDirectory -InputPath $targetRaw
     if (-not $chk.Ok) {
@@ -2292,6 +1949,9 @@ function Main {
 
 try {
     Main
+} catch {
+    Write-CliError -Message $_.Exception.Message -AsPrint:$Print
+    $script:ExitCode = 1
 } finally {
     try {
         [Console]::OutputEncoding = $origOutEnc
