@@ -2,31 +2,26 @@
 
 # Windows Terminal + Starship + Shell Profiles
 
-AMOLED Minimal Windows Terminal configuration paired with a clean Starship prompt, PowerShell 7 (`PSReadLine` + `OSC 9;9` pane path inheritance), and Git Bash profiles.
+AMOLED Minimal [Windows Terminal](https://github.com/microsoft/terminal) configuration paired with a clean [Starship](https://starship.rs/) (cross-shell prompt), [PowerShell 7](https://github.com/PowerShell/PowerShell) (`pwsh`; [PSReadLine](https://github.com/PowerShell/PSReadLine) + `OSC 9;9` pane path inheritance), and [Git for Windows](https://git-scm.com/download/win) (Git Bash) profiles.
 
-*(Looking for the `slug` clipboard CLI? It now lives standalone in [`scripts/slug.ps1`](../../scripts/slug.ps1) — see [`Flash Thoughts & Windows PATH Toolkit`](../../guides/windows-path-toolkit.md).)*
+*(Pairs with standalone CLI helpers like [`slug`](../../scripts/slug.ps1) in [`Flash Thoughts & Windows PATH Toolkit`](../../guides/windows-path-toolkit.md).)*
 
 ---
 
 ## Prerequisites
 
-1. **[Windows Terminal](https://github.com/microsoft/terminal)** *(built into Windows 11; on Windows 10 install via WinGet and launch once so `LocalState\` exists)*:
-   ```powershell
-   winget install --id Microsoft.WindowsTerminal -e
-   ```
-2. **[PowerShell 7](https://github.com/PowerShell/PowerShell)** (`pwsh`):
-   ```powershell
-   winget install --id Microsoft.PowerShell -e
-   ```
-3. **[Git for Windows](https://git-scm.com/download/win)** *(for the Git Bash profile; [`settings.json`](./settings.json) assumes the default `C:\Program Files\Git\` install path)*:
-   ```powershell
-   winget install --id Git.Git -e
-   ```
+1. **Windows Terminal** *(built into Windows 11; on Windows 10 install via [WinGet](https://learn.microsoft.com/windows/package-manager/winget/), Windows Package Manager, and launch once so `LocalState\` exists)*.
+2. **PowerShell 7** (`pwsh`).
+3. **Git for Windows** *(for the Git Bash profile; [`settings.json`](./settings.json) assumes the default `C:\Program Files\Git\` install path)*.
 4. **Cascadia Code Nerd Font (`CaskaydiaCove NF`):** Download **`CascadiaCode.zip`** from [Nerd Fonts Releases](https://github.com/ryanoasis/nerd-fonts/releases), unzip it, select the `.ttf` files → Right-click → **Install** so prompt glyphs and icons render properly.
-5. **[Starship](https://starship.rs/):**
-   ```powershell
-   winget install --id Starship.Starship -e
-   ```
+5. **Starship.**
+
+```powershell
+# winget install --id Microsoft.WindowsTerminal -e  # Windows 10 only (built into Windows 11)
+winget install --id Microsoft.PowerShell -e
+winget install --id Git.Git -e
+winget install --id Starship.Starship -e
+```
 
 > [!IMPORTANT]
 > **Close and reopen your terminal** after installing so Windows loads the updated `PATH` and fonts.

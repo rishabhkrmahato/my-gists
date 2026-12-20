@@ -2,17 +2,17 @@
 
 # VS Code AMOLED Zero-AI Setup
 
-Pure-black (`#000000`) AMOLED customization on top of **GitHub Dark Default** + **Symbols** icons, with AI/chat/telemetry disabled and Markdown files opening in preview by default (keeping Git diffs as text).
+Pure-black (`#000000`) AMOLED customization on top of **[GitHub Dark Default](https://marketplace.visualstudio.com/items?itemName=GitHub.github-vscode-theme)** (GitHub Theme extension) + **[Symbols](https://marketplace.visualstudio.com/items?itemName=miguelsolorio.symbols)** (file icon pack) icons, with AI/chat/telemetry disabled and Markdown files opening in preview by default (keeping Git diffs as text).
 
 ---
 
 ## Prerequisites
 
-1. **[Visual Studio Code](https://code.visualstudio.com/):** Install via WinGet, launch VS Code once so `%APPDATA%\Code\User\` is created, then **close and reopen your terminal** so `code` is on `PATH`:
+1. **[Visual Studio Code](https://code.visualstudio.com/):** Install via [WinGet](https://learn.microsoft.com/windows/package-manager/winget/) (Windows Package Manager), launch VS Code once so `%APPDATA%\Code\User\` is created, then **close and reopen your terminal** so `code` is on `PATH`:
    ```powershell
    winget install --id Microsoft.VisualStudioCode -e
    ```
-2. **Fonts:** Install **[Cascadia Code](https://github.com/microsoft/cascadia-code/releases)** (for editor ligatures) and **`CaskaydiaCove NF`** (`CascadiaCode.zip` from [Nerd Fonts Releases](https://github.com/ryanoasis/nerd-fonts/releases) for integrated terminal glyphs).
+2. **Fonts:** Install **[Cascadia Code](https://github.com/microsoft/cascadia-code/releases)** (for editor ligatures) and **`CaskaydiaCove NF`** (`CascadiaCode.zip` from [Nerd Fonts Releases](https://github.com/ryanoasis/nerd-fonts/releases) for integrated terminal glyphs—the same Nerd Font used in [Windows Terminal + Starship](../terminal/README.md)).
 
 ---
 
@@ -34,7 +34,7 @@ Get-Content extensions.txt | ForEach-Object { code --install-extension $_ }
 
 ## 2. Apply `settings.json`
 
-Copy [`settings.json`](./settings.json) to `%APPDATA%\Code\User\settings.json`:
+Copy [`settings.json`](./settings.json) to `%APPDATA%\Code\User\settings.json` (**back up any existing `settings.json` first**):
 
 **Fresh PC (no repo clone needed, PowerShell):**
 ```powershell

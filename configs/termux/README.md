@@ -2,7 +2,7 @@
 
 # Termux — Android Fresh-Phone Setup
 
-Clean, zero-bloat **Termux** baseline on Android: single-source F-Droid APK install, fast mirror setup, storage linking, a 1-tap `PASTE` extra-keys bar with quiet UI via [`termux.properties`](./termux.properties), and optional instant Gallery indexing with `Termux:API`.
+Clean, zero-bloat **[Termux](https://termux.dev/)** (Android terminal emulator) baseline on Android: single-source [F-Droid](https://f-droid.org/) (open-source Android app store) APK install, fast mirror setup, storage linking, a 1-tap `PASTE` extra-keys bar with quiet UI via [`termux.properties`](./termux.properties), and optional instant Gallery indexing with [Termux:API](https://f-droid.org/en/packages/com.termux.api/) (Android media/hardware bridge).
 
 ---
 
@@ -23,7 +23,7 @@ Expect `F_DROID`. *(Play Protect sideload warnings and an older APK release date
 ## 2. Switch to a Fast Mirror
 
 1. Run `termux-change-repo` → choose **Single mirror**.
-2. Pick a fast nearby mirror (e.g., `mirrors.ravidwivedi.in` or `mirror.nag.albony.in` in India, or `grimler.se`).
+2. Pick a fast nearby mirror (e.g., `mirrors.ravidwivedi.in` or `mirror.nag.albony.in` in India, or `grimler.se` (Europe/global)).
 3. Upgrade base packages and install `curl`:
 
 ```bash
@@ -34,8 +34,9 @@ pkg upgrade -y && pkg install -y curl
 
 ## 3. Link Android Storage
 
-Grant shared storage access once and verify `~/storage/downloads` resolves as a symlink (`l` prefix pointing to `/storage/emulated/0/Download`):
+Grant shared storage access once—tap **Allow** on Android's storage prompt before running the second line—and verify `~/storage/downloads` resolves as a symlink (`l` prefix pointing to `/storage/emulated/0/Download`):
 
+<!-- copy: lines -->
 ```bash
 termux-setup-storage
 ls -ld ~/storage/downloads
@@ -59,7 +60,7 @@ EOF
 termux-reload-settings
 ```
 
-`PASTE` renders as a top-right clipboard icon on the extra-keys bar, bypassing Gboard clipboard truncation and long-press touch selection handles.
+`PASTE` renders as a top-right clipboard icon on the extra-keys bar, bypassing mobile keyboard clipboard truncation (e.g., Gboard) and long-press touch selection handles.
 
 ---
 

@@ -2,7 +2,7 @@
 
 # Browser Bookmark Merger & Cleaner (v4.0)
 
-A lightweight, single-file, zero-dependency browser utility (`bookmark-merger.html`) that cleans, deduplicates, and merges 1 or 2 Netscape bookmark HTML exports into a single standard bookmark file (`output.html`).
+A lightweight, single-file, zero-dependency browser utility ([`bookmark-merger.html`](./bookmark-merger.html)) that cleans, deduplicates, and merges 1 or 2 Netscape bookmark HTML exports into a single standard bookmark file (`output.html`).
 
 > **Direct Download:** Right-click → **Save link as...** on [bookmark-merger.html](https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/one-offs/bookmark-merger/bookmark-merger.html), then double-click the saved file to run locally. Or grab it in PowerShell:
 > ```powershell
@@ -70,4 +70,4 @@ A lightweight, single-file, zero-dependency browser utility (`bookmark-merger.ht
 
 ## Compatibility
 
-The generated `output.html` follows the standard `NETSCAPE-Bookmark-file-1` specification and can be imported into **Google Chrome**, **Microsoft Edge**, **Brave**, **Mozilla Firefox**, **Safari**, and most bookmark managers.
+The generated `output.html` follows the standard `NETSCAPE-Bookmark-file-1` specification and can be imported into **Google Chrome**, **Microsoft Edge**, **Brave**, **Mozilla Firefox**, **Safari**, and most bookmark managers. Need a plain `.txt` or Excel-safe `.csv` export instead of merged HTML? See [Bookmarks HTML to TXT & CSV](../../guides/bookmarks-to-txt-csv.md).

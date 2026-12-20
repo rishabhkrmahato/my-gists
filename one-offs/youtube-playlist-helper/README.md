@@ -2,7 +2,7 @@
 
 # YouTube Playlist Helper Generator
 
-A single-file, zero-dependency generator (`youtube-playlist-helper.html`) that converts any YouTube CSV export (including headerless and UTF-8 BOM files) into a standalone, mobile-first sequential player page.
+A single-file, zero-dependency generator ([`youtube-playlist-helper.html`](./youtube-playlist-helper.html)) that converts any YouTube CSV export (including headerless and UTF-8 BOM files) into a standalone, mobile-first sequential player page.
 
 > **Direct Download:** Right-click → **Save link as...** on [youtube-playlist-helper.html](https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/one-offs/youtube-playlist-helper/youtube-playlist-helper.html), then double-click the saved file in your browser. Or grab it in PowerShell:
 > ```powershell
