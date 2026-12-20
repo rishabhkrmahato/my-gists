@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 220" width="960" height="220" role="img" aria-label="my-gists — Personal Field Manual: Windows, Android, Web">
+  <defs>
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FAFBFC" />
+      <stop offset="100%" stop-color="#F0F2F5" />
+    </linearGradient>
+    <linearGradient id="brass-rule" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#946318" stop-opacity="0.14" />
+      <stop offset="20%" stop-color="#946318" stop-opacity="0.42" />
+      <stop offset="80%" stop-color="#946318" stop-opacity="0.42" />
+      <stop offset="100%" stop-color="#946318" stop-opacity="0.14" />
+    </linearGradient>
+    <radialGradient id="warm-glow" cx="56%" cy="46%" r="55%">
+      <stop offset="0%" stop-color="#946318" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#946318" stop-opacity="0" />
+    </radialGradient>
+    <pattern id="linen-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#1F242C" stroke-opacity="0.035" stroke-width="1" />
+    </pattern>
+    <clipPath id="card-clip">
+      <rect x="0.5" y="0.5" width="959" height="219" rx="16" />
+    </clipPath>
+    <clipPath id="clip-a">
+      <rect class="clip-a-rect" x="235" y="92" width="546" height="40" />
+    </clipPath>
+    <clipPath id="clip-b">
+      <rect class="clip-b-rect" x="235" y="92" width="328" height="40" />
+    </clipPath>
+  </defs>
+
+  <style><![CDATA[
+    .clip-a-rect {
+      animation: type-a 12s infinite;
+    }
+    .clip-b-rect {
+      animation: type-b 12s infinite;
+    }
+    .caret-pos {
+      animation: caret-move 12s infinite;
+    }
+    .caret-blink {
+      animation: caret-pulse 12s infinite;
+    }
+
+    @keyframes type-a {
+      0%   { transform: translateX(-546px); animation-timing-function: steps(35, end); }
+      20%  { transform: translateX(0px);    animation-timing-function: linear; }
+      43%  { transform: translateX(0px);    animation-timing-function: steps(35, end); }
+      51%  { transform: translateX(-546px); animation-timing-function: steps(1, end); }
+      100% { transform: translateX(-546px); }
+    }
+
+    @keyframes type-b {
+      0%   { transform: translateX(-328px); animation-timing-function: steps(1, end); }
+      53%  { transform: translateX(-328px); animation-timing-function: steps(21, end); }
+      66%  { transform: translateX(0px);    animation-timing-function: linear; }
+      90%  { transform: translateX(0px);    animation-timing-function: steps(21, end); }
+      96%  { transform: translateX(-328px); animation-timing-function: steps(1, end); }
+      100% { transform: translateX(-328px); }
+    }
+
+    @keyframes caret-move {
+      0%   { transform: translateX(0px);   animation-timing-function: steps(35, end); }
+      20%  { transform: translateX(548px); animation-timing-function: linear; }
+      43%  { transform: translateX(548px); animation-timing-function: steps(35, end); }
+      51%  { transform: translateX(0px);   animation-timing-function: linear; }
+      53%  { transform: translateX(0px);   animation-timing-function: steps(21, end); }
+      66%  { transform: translateX(330px); animation-timing-function: linear; }
+      90%  { transform: translateX(330px); animation-timing-function: steps(21, end); }
+      96%  { transform: translateX(0px);   animation-timing-function: linear; }
+      100% { transform: translateX(0px); }
+    }
+
+    @keyframes caret-pulse {
+      0%, 22%, 27%, 31%, 36%, 40%, 43%, 68%, 73%, 77%, 82%, 86%, 90%, 100% { opacity: 1; }
+      23%, 26%, 32%, 35%, 41%, 69%, 72%, 78%, 81%, 87%, 89% { opacity: 0.15; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .clip-a-rect {
+        animation: none;
+        transform: translateX(-546px);
+      }
+      .clip-b-rect {
+        animation: none;
+        transform: translateX(0px);
+      }
+      .caret-pos {
+        animation: none;
+        transform: translateX(330px);
+      }
+      .caret-blink {
+        animation: none;
+        opacity: 0;
+      }
+    }
+  ]]></style>
+
+  <g clip-path="url(#card-clip)">
+    <!-- AG Light + Brass Bookplate Surface -->
+    <rect width="960" height="220" fill="url(#bg-grad)" />
+    <rect width="960" height="220" fill="url(#linen-grid)" />
+    <rect width="960" height="220" fill="url(#warm-glow)" />
+
+    <!-- Left Stitched Bookplate Spine -->
+    <rect x="0" y="0" width="56" height="220" fill="#E7EBF0" />
+    <rect x="0" y="0" width="3" height="220" fill="#946318" />
+    <line x1="48" y1="6" x2="48" y2="214" stroke="#D8DEE7" stroke-width="1" stroke-dasharray="4 5" />
+    <line x1="56" y1="0" x2="56" y2="220" stroke="#D8DEE7" stroke-width="1" />
+
+    <!-- Spine Binding Pips -->
+    <circle cx="26" cy="76" r="4" fill="#CF222E" fill-opacity="0.9" />
+    <circle cx="26" cy="110" r="4" fill="#946318" fill-opacity="0.95" />
+    <circle cx="26" cy="144" r="4" fill="#1A7F37" fill-opacity="0.9" />
+    <line x1="26" y1="86" x2="26" y2="100" stroke="#D8DEE7" stroke-width="1.2" />
+    <line x1="26" y1="120" x2="26" y2="134" stroke="#D8DEE7" stroke-width="1.2" />
+
+    <!-- Top-Right Folded Bookmark Notch -->
+    <path d="M 884 0 L 908 0 L 908 42 L 896 32 L 884 42 Z" fill="#EFF2F6" stroke="#D8DEE7" stroke-width="1" />
+    <line x1="884" y1="0" x2="908" y2="0" stroke="#946318" stroke-width="2.5" />
+
+    <!-- Fine Brass Framing Rules -->
+    <line x1="96" y1="46" x2="852" y2="46" stroke="url(#brass-rule)" stroke-width="1" />
+    <line x1="96" y1="184" x2="852" y2="184" stroke="url(#brass-rule)" stroke-width="1" />
+
+    <!-- Overline -->
+    <text x="508" y="70" text-anchor="middle"
+      font-family="'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+      font-size="11.5" font-weight="600" letter-spacing="3.5" fill="#606875">PERSONAL FIELD MANUAL · WINDOWS · ANDROID · WEB</text>
+
+    <!-- Steady Prompt Glyph -->
+    <text x="212" y="121"
+      font-family="'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+      font-size="26" font-weight="600" fill="#946318">§</text>
+
+    <!-- Typing Line A (35 chars -> 546px) -->
+    <g clip-path="url(#clip-a)">
+      <text x="235" y="121" textLength="546" lengthAdjust="spacing"
+        font-family="'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+        font-size="26"><tspan fill="#606875" font-weight="500">github.com</tspan><tspan fill="#946318" font-weight="400">/</tspan><tspan fill="#606875" font-weight="500">rishabhkrmahato</tspan><tspan fill="#946318" font-weight="400">/</tspan><tspan fill="#111418" font-weight="700">my-gists</tspan></text>
+    </g>
+
+    <!-- Typing Line B (21 chars -> 328px) -->
+    <g clip-path="url(#clip-b)">
+      <text x="235" y="121" textLength="328" lengthAdjust="spacing"
+        font-family="'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+        font-size="26"><tspan fill="#606875" font-weight="500">drrkm.pages.dev</tspan><tspan fill="#946318" font-weight="400">/</tspan><tspan fill="#111418" font-weight="700">gists</tspan></text>
+    </g>
+
+    <!-- Synchronized Brass Caret -->
+    <g class="caret-pos">
+      <rect class="caret-blink" x="235" y="97" width="3" height="28" rx="1" fill="#946318" />
+    </g>
+
+    <!-- Subtitle -->
+    <text x="508" y="168" text-anchor="middle"
+      font-family="'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif"
+      font-size="15.5" font-weight="400" letter-spacing="0.3" fill="#374151">Interactive guides · Native scripts · Offline tools — read online or clone raw.</text>
+  </g>
+
+  <!-- Outer 1px Crisp Border -->
+  <rect x="0.5" y="0.5" width="959" height="219" rx="16" fill="none" stroke="#D8DEE7" stroke-width="1" />
+</svg>

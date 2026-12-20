@@ -1,6 +1,10 @@
 <div align="center">
 
-![my-gists](./assets/banner.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-light.svg">
+  <img alt="my-gists" src="./assets/banner.svg">
+</picture>
 
 <br>
 
@@ -10,10 +14,10 @@
 #####################################################################
 -->
 
-![Entries](https://img.shields.io/badge/Entries-25-2C241E?style=for-the-badge)
-![Focus](https://img.shields.io/badge/Focus-Windows_%7C_Android_%7C_Web-9A3412?style=for-the-badge)
-![Stack](https://img.shields.io/badge/Stack-FOSS_%26_Native-2D6A4F?style=for-the-badge)
-[![Read Online](https://img.shields.io/badge/Read_Online-Live_Book-A16207?style=for-the-badge)](https://drrkm.pages.dev/gists)
+![Entries](https://img.shields.io/badge/Entries-25-22262E?style=for-the-badge)
+![Focus](https://img.shields.io/badge/Focus-Windows_%7C_Android_%7C_Web-2B5B84?style=for-the-badge)
+![Stack](https://img.shields.io/badge/Stack-FOSS_%26_Native-1F6E50?style=for-the-badge)
+[![Read Online](https://img.shields.io/badge/Read_Online-Live_Book-8F6A2E?style=for-the-badge)](https://drrkm.pages.dev/gists)
 
 <!-- ^^^ DID YOU BUMP "Entries-X" AT THE TOP OF THIS FILE? ^^^ -->
 
@@ -51,43 +55,43 @@
 
 <br>
 
-▸ [**Best Quality `yt-dlp` Setup on Windows**](./guides/yt-dlp-windows.md) &nbsp;![Windows](https://img.shields.io/badge/Windows-9A3412?style=flat-square)  
+▸ [**Best Quality `yt-dlp` Setup on Windows**](./guides/yt-dlp-windows.md) &nbsp;![Windows](https://img.shields.io/badge/Windows-2B5B84?style=flat-square)  
 Native `yt-dlp`, `Gyan.FFmpeg`, and `Deno` via `winget` with a permanent config that grabs original-language, highest-bitrate (`tbr`) video and non-DRC audio without AI auto-dubs.  
 <sub>↳ Uses `%APPDATA%\yt-dlp\config.txt` (ASCII) and zero Python dependencies.</sub>
 
 <br>
 
-▸ [**Fix Broken WhatsApp Media Dates on Android**](./guides/whatsapp-media-date-fix.md) &nbsp;![Android · Termux](https://img.shields.io/badge/Android_%C2%B7_Termux-2D6A4F?style=flat-square)  
+▸ [**Fix Broken WhatsApp Media Dates on Android**](./guides/whatsapp-media-date-fix.md) &nbsp;![Android · Termux](https://img.shields.io/badge/Android_%C2%B7_Termux-1F6E50?style=flat-square)  
 Restore original EXIF/MP4 metadata dates and filesystem `Date Modified` timestamps across thousands of files in place—zero root, zero USB copy, and zero paywalls.  
 <sub>↳ Single-line Termux + `ExifTool` + `Perl` commands for Personal WhatsApp, Business, and legacy folders.</sub>
 
 <br>
 
-▸ [**Best Quality `yt-dlp` Setup on Termux**](./guides/yt-dlp-termux.md) &nbsp;![Android · Termux](https://img.shields.io/badge/Android_%C2%B7_Termux-2D6A4F?style=flat-square)  
+▸ [**Best Quality `yt-dlp` Setup on Termux**](./guides/yt-dlp-termux.md) &nbsp;![Android · Termux](https://img.shields.io/badge/Android_%C2%B7_Termux-1F6E50?style=flat-square)  
 Native Android Termux `yt-dlp`, `FFmpeg`, and `Deno` config that grabs original-language, highest-bitrate (`tbr`) video and non-DRC audio straight to `Downloads`.  
 <sub>↳ Uses `~/.config/yt-dlp/config` with `yt-dlp[default]` (`yt-dlp-ejs`) and 32-bit `nodejs-lts` fallback note.</sub>
 
 <br>
 
-▸ [**SoundCloud Audio Downloads with `yt-dlp`**](./guides/soundcloud-yt-dlp.md) &nbsp;![Windows · Termux](https://img.shields.io/badge/Windows_%C2%B7_Termux-2D6A4F?style=flat-square)  
+▸ [**SoundCloud Audio Downloads with `yt-dlp`**](./guides/soundcloud-yt-dlp.md) &nbsp;![Windows · Termux](https://img.shields.io/badge/Windows_%C2%B7_Termux-1F6E50?style=flat-square)  
 Single-command SoundCloud track and playlist grabber with embedded thumbnails and metadata, isolated via `--ignore-config` so global video configs never clash.  
 <sub>↳ Includes optional 5-line `sccdl` shell functions for PowerShell `$PROFILE` and Termux `~/.bashrc`.</sub>
 
 <br>
 
-▸ [**Remove PDF Passwords Offline on Android**](./guides/remove-pdf-password-android.md) &nbsp;![Android · Termux](https://img.shields.io/badge/Android_%C2%B7_Termux-2D6A4F?style=flat-square)  
+▸ [**Remove PDF Passwords Offline on Android**](./guides/remove-pdf-password-android.md) &nbsp;![Android · Termux](https://img.shields.io/badge/Android_%C2%B7_Termux-1F6E50?style=flat-square)  
 Unlock bank statements and encrypted PDFs 100% offline in Termux using native C++ `qpdf`—no web uploaders, ads, or Java `pdftk` breakage.  
 <sub>↳ Includes safe single-quote password escaping and Windows `QPDF.QPDF` equivalent.</sub>
 
 <br>
 
-▸ [**Practical `ffmpeg` Recipes**](./guides/ffmpeg-recipes.md) &nbsp;![Windows · Termux](https://img.shields.io/badge/Windows_%C2%B7_Termux-2D6A4F?style=flat-square)  
+▸ [**Practical `ffmpeg` Recipes**](./guides/ffmpeg-recipes.md) &nbsp;![Windows · Termux](https://img.shields.io/badge/Windows_%C2%B7_Termux-1F6E50?style=flat-square)  
 Copy-paste recipes for compressing speech/call recordings to 16 kbps mono Opus, lossless keyframe-aligned video splitting, and thumbnail contact sheets.  
 <sub>↳ Covers both PowerShell and Termux/Bash batch one-liners.</sub>
 
 <br>
 
-▸ [**Native Windows CLI One-Liners**](./guides/windows-cli-oneliners.md) &nbsp;![Windows · CLI](https://img.shields.io/badge/Windows_%C2%B7_CLI-9A3412?style=flat-square)  
+▸ [**Native Windows CLI One-Liners**](./guides/windows-cli-oneliners.md) &nbsp;![Windows · CLI](https://img.shields.io/badge/Windows_%C2%B7_CLI-2B5B84?style=flat-square)  
 Zero-bloat terminal tricks using built-in `curl.exe` (plus a 12-line `dl` `$PROFILE` function), `7z` split/rejoin archives, and fast original Windows install-date lookup.  
 <sub>↳ Pure Windows 10/11 native commands with minimal dependencies.</sub>
 
@@ -99,61 +103,61 @@ Zero-bloat terminal tricks using built-in `curl.exe` (plus a 12-line `dl` `$PROF
 
 <br>
 
-▸ [**Bookmarks HTML → TXT & CSV**](./guides/bookmarks-to-txt-csv.md) &nbsp;![Python · Cross-Platform](https://img.shields.io/badge/Python_%C2%B7_Cross--Platform-A16207?style=flat-square)  
+▸ [**Bookmarks HTML → TXT & CSV**](./guides/bookmarks-to-txt-csv.md) &nbsp;![Python · Cross-Platform](https://img.shields.io/badge/Python_%C2%B7_Cross--Platform-8F6A2E?style=flat-square)  
 Convert Netscape bookmark exports from any major browser into a clean `.txt` list and an Excel-safe UTF-8 BOM `.csv` spreadsheet preserving folder paths and dates.  
 <sub>↳ Direct script: [`scripts/bookmarks-to-txt-csv.py`](./scripts/bookmarks-to-txt-csv.py) (Python 3 stdlib only; supports drag-and-drop and unquoted paths with spaces).</sub>
 
 <br>
 
-▸ [**IMDb ID Clipboard Watcher**](./guides/imdb-id-clipboard.md) &nbsp;![Windows · Python](https://img.shields.io/badge/Windows_%C2%B7_Python-A16207?style=flat-square)  
+▸ [**IMDb ID Clipboard Watcher**](./guides/imdb-id-clipboard.md) &nbsp;![Windows · Python](https://img.shields.io/badge/Windows_%C2%B7_Python-8F6A2E?style=flat-square)  
 Quiet Windows clipboard monitor using native `ctypes` Win32 calls that swaps copied `imdb.com` title or person URLs straight into clean `tt`/`nm` IDs ready to paste.  
 <sub>↳ Direct script: [`scripts/imdb-id-clipboard.py`](./scripts/imdb-id-clipboard.py) (handles localized URLs while leaving multi-word copied text untouched).</sub>
 
 <br>
 
-▸ [**Dual-Agent AI Workflow**](./guides/ai-workflow.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-6B3FA0?style=flat-square) <!-- updated: 2026-12-19 -->  
+▸ [**Dual-Agent AI Workflow**](./guides/ai-workflow.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- updated: 2026-12-19 -->  
 A portable Web Architect + Local Builder loop with helper CLIs for packing repo context and auditing diffs—complete with four collapsible copy-paste templates for fresh setups.  
 <sub>↳ Direct scripts: [`scripts/ctx.ps1`](./scripts/ctx.ps1) & [`scripts/xdf.ps1`](./scripts/xdf.ps1) (PowerShell 5.1+, secret-file guard, dynamic fences, and `-U12` AI diffs).</sub>
 
 <br>
 
-▸ [**Windows Maintenance Toolkit**](./guides/windows-maintenance-scripts.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-6B3FA0?style=flat-square)  
+▸ [**Windows Maintenance Toolkit**](./guides/windows-maintenance-scripts.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square)  
 Four hardened PowerShell 5.1 maintenance scripts for System Restore checkpoints, filtered Sleep/Wake/BSOD event reports, non-virtual NIC cycling, and guarded UEFI/BIOS reboots.  
 <sub>↳ Direct scripts: [`system-restore-point.ps1`](./scripts/system-restore-point.ps1), [`bsod-power-report.ps1`](./scripts/bsod-power-report.ps1), [`network-refresh.ps1`](./scripts/network-refresh.ps1), & [`boot-bios.ps1`](./scripts/boot-bios.ps1).</sub>
 
 <br>
 
-▸ [**Windows Symlink Maker**](./guides/windows-symlink-maker.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-6B3FA0?style=flat-square)  
+▸ [**Windows Symlink Maker**](./guides/windows-symlink-maker.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square)  
 TrueColor PowerShell 5.1+ CLI and Explorer `SendTo` symlink, junction, and hardlink workbench with Win32 `0x2` Developer Mode support, swap-guard, `-Inspect`, `-Scan`, and safe `-Unlink`.  
 <sub>↳ Direct script: [`scripts/sym.ps1`](./scripts/sym.ps1) (synced byte-identical with `_bin\`; zero external dependencies).</sub>
 
 <br>
 
-▸ [**Windows Folder Snapshotter**](./guides/windows-folder-snapshotter.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-6B3FA0?style=flat-square) <!-- added: 2026-12-15 -->  
+▸ [**Windows Folder Snapshotter**](./guides/windows-folder-snapshotter.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- added: 2026-12-15 -->  
 100% read-only PowerShell 5.1+ folder snapshotter and Explorer `SendTo` tool exporting AI-optimized Markdown, single-file AMOLED/Light HTML explorers, Unicode trees, and JSON with loop-safe reparse handling.  
 <sub>↳ Direct script: [`scripts/tre.ps1`](./scripts/tre.ps1) (synced byte-identical with `_bin\`; zero external dependencies).</sub>
 
 <br>
 
-▸ [**Website Live Preview (`prv`) — PC & Phone**](./guides/website-live-preview.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-6B3FA0?style=flat-square) <!-- added: 2026-12-19 -->  
+▸ [**Website Live Preview (`prv`) — PC & Phone**](./guides/website-live-preview.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- added: 2026-12-19 -->  
 Zero-firewall `127.0.0.1` + phone HTTPS/QR live preview auto-detecting static sites (hardened Python 3) vs. Cloudflare Pages (`wrangler pages dev` + smart KV auto-binding), with offline TrueColor QR and atomic Job Object teardown.  
 <sub>↳ Direct script: [`scripts/prv.ps1`](./scripts/prv.ps1) (synced byte-identical with `_bin\`; uses Python 3, `cloudflared`, and optional `wrangler`).</sub>
 
 <br>
 
-▸ [**Home Cloud with Copyparty (`party`) — LAN & Tailscale**](./guides/home-cloud-copyparty.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-6B3FA0?style=flat-square) <!-- added: 2026-12-19 -->  
+▸ [**Home Cloud with Copyparty (`party`) — LAN & Tailscale**](./guides/home-cloud-copyparty.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- added: 2026-12-19 -->  
 Two-tier Windows home cloud (`view` read-only + hidden `admin` volume) with router/firewall hardening, lid-closed AC mode, Android Chrome/Bitwarden autofill fix, VLC streaming, and minimal Tailscale 5G access—launched safely via `party`.  
 <sub>↳ Direct script: [`scripts/party.ps1`](./scripts/party.ps1) (synced byte-identical with `_bin\`; TrueColor UI, read-only `-Check`, refuses bare `copyparty.exe`).</sub>
 
 <br>
 
-▸ [**Flash Thoughts & Windows PATH Toolkit**](./guides/windows-path-toolkit.md) &nbsp;![Windows · PowerShell & AHK](https://img.shields.io/badge/Windows_%C2%B7_PS_%26_AHK-6B3FA0?style=flat-square) <!-- added: 2026-12-15 -->  
+▸ [**Flash Thoughts & Windows PATH Toolkit**](./guides/windows-path-toolkit.md) &nbsp;![Windows · PowerShell & AHK](https://img.shields.io/badge/Windows_%C2%B7_PS_%26_AHK-5C4B8A?style=flat-square) <!-- added: 2026-12-15 -->  
 `flash` instant thought capture (`Ctrl+Alt+F` multi-line popup, timestamped CLI notes, `-ai` merge bundler) paired with Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N`, `Win+~` Quake cold-start, `Ctrl+Alt+R`) and `slug`/`rnd` clipboard micro-CLIs.  
 <sub>↳ Direct scripts: [`flash.ps1`](./scripts/flash.ps1), [`flash-key.ahk`](./scripts/flash-key.ahk), [`terminal-and-newfile.ahk`](./scripts/terminal-and-newfile.ahk), [`slug.ps1`](./scripts/slug.ps1), [`rnd.ps1`](./scripts/rnd.ps1), & [`rnd-key.ahk`](./scripts/rnd-key.ahk) (synced byte-identical with `_bin\`).</sub>
 
 <br>
 
-▸ [**Browser Utilities**](./guides/browser-utilities.md) &nbsp;![Browser · JavaScript](https://img.shields.io/badge/Browser_%C2%B7_JavaScript-A16207?style=flat-square) <!-- updated: 2026-12-17 -->  
+▸ [**Browser Utilities**](./guides/browser-utilities.md) &nbsp;![Browser · JavaScript](https://img.shields.io/badge/Browser_%C2%B7_JavaScript-8F6A2E?style=flat-square) <!-- updated: 2026-12-17 -->  
 Zero-extension browser helpers: a resilient Netflix Viewing Activity → Simkl CSV exporter (`CONFIG`-driven selector + stall exit), a single-line GitHub Raw URL copier bookmarklet, and a Reddit image/GIF/gallery grabber (desktop DevTools + Android Chrome `!rdl` bookmarklet) generating PowerShell/Termux `curl` commands.  
 <sub>↳ Direct scripts: [`scripts/netflix-simkl-exporter.js`](./scripts/netflix-simkl-exporter.js) & [`scripts/reddit-media-grabber.js`](./scripts/reddit-media-grabber.js).</sub>
 
@@ -165,19 +169,19 @@ Zero-extension browser helpers: a resilient Netflix Viewing Activity → Simkl C
 
 <br>
 
-▸ [**Windows Terminal + Starship + Shell Profiles**](./configs/terminal/README.md) &nbsp;![Windows · Terminal](https://img.shields.io/badge/Windows_%C2%B7_Terminal-4E6E6A?style=flat-square)  
+▸ [**Windows Terminal + Starship + Shell Profiles**](./configs/terminal/README.md) &nbsp;![Windows · Terminal](https://img.shields.io/badge/Windows_%C2%B7_Terminal-3B5E61?style=flat-square)  
 AMOLED Minimal Windows Terminal appearance paired with a crisp Starship prompt, PowerShell 7 (`PSReadLine` + `OSC 9;9` pane path inheritance), and Git Bash startup configs.  
 <sub>↳ Includes [`settings.json`](./configs/terminal/settings.json), [`starship.toml`](./configs/terminal/starship.toml), [`Microsoft.PowerShell_profile.ps1`](./configs/terminal/Microsoft.PowerShell_profile.ps1), [`.bashrc`](./configs/terminal/.bashrc), and [`.bash_profile`](./configs/terminal/.bash_profile).</sub>
 
 <br>
 
-▸ [**VS Code AMOLED Zero-AI Setup**](./configs/vscode/README.md) &nbsp;![Windows · VS Code](https://img.shields.io/badge/Windows_%C2%B7_VS_Code-4E6E6A?style=flat-square)  
+▸ [**VS Code AMOLED Zero-AI Setup**](./configs/vscode/README.md) &nbsp;![Windows · VS Code](https://img.shields.io/badge/Windows_%C2%B7_VS_Code-3B5E61?style=flat-square)  
 Pure-black (`#000000`) GitHub Dark Default theme with AI/chat/telemetry disabled, Markdown preview defaults (keeping Git diffs as text), and a clean extension manifest.  
 <sub>↳ Includes [`settings.json`](./configs/vscode/settings.json) and [`extensions.txt`](./configs/vscode/extensions.txt).</sub>
 
 <br>
 
-▸ [**Termux (Android Fresh-Phone Setup)**](./configs/termux/README.md) &nbsp;![Android · Termux](https://img.shields.io/badge/Android_%C2%B7_Termux-2D6A4F?style=flat-square) <!-- added: 2026-12-17 -->  
+▸ [**Termux (Android Fresh-Phone Setup)**](./configs/termux/README.md) &nbsp;![Android · Termux](https://img.shields.io/badge/Android_%C2%B7_Termux-1F6E50?style=flat-square) <!-- added: 2026-12-17 -->  
 Clean F-Droid Termux baseline with a fast India mirror, storage symlink, 1-tap extra-keys `PASTE` + quiet UI (`termux.properties`), and optional `Termux:API` Gallery auto-scan.  
 <sub>↳ Includes [`termux.properties`](./configs/termux/termux.properties).</sub>
 
@@ -189,13 +193,13 @@ Clean F-Droid Termux baseline with a fast India mirror, storage symlink, 1-tap e
 
 <br>
 
-▸ [**Browser Bookmark Merger & Cleaner**](./one-offs/bookmark-merger/README.md) &nbsp;![Web · Single-File](https://img.shields.io/badge/Web_%C2%B7_Single--File-9A3412?style=flat-square)  
+▸ [**Browser Bookmark Merger & Cleaner**](./one-offs/bookmark-merger/README.md) &nbsp;![Web · Single-File](https://img.shields.io/badge/Web_%C2%B7_Single--File-2B5B84?style=flat-square)  
 1-or-2 Netscape HTML merger with preserved toolbar folders, domain-scoped tracking removal, HTTPS preference, and deduplication.  
 <sub>↳ Direct file: [`bookmark-merger.html`](./one-offs/bookmark-merger/bookmark-merger.html) (zero dependencies, 100% client-side).</sub>
 
 <br>
 
-▸ [**YouTube Playlist Helper Generator**](./one-offs/youtube-playlist-helper/README.md) &nbsp;![Web · Single-File](https://img.shields.io/badge/Web_%C2%B7_Single--File-9A3412?style=flat-square)  
+▸ [**YouTube Playlist Helper Generator**](./one-offs/youtube-playlist-helper/README.md) &nbsp;![Web · Single-File](https://img.shields.io/badge/Web_%C2%B7_Single--File-2B5B84?style=flat-square)  
 Converts any YouTube CSV (including headerless and UTF-8 BOM exports) into a standalone mobile-first sequential player with per-playlist progress and return placard.  
 <sub>↳ Direct file: [`youtube-playlist-helper.html`](./one-offs/youtube-playlist-helper/youtube-playlist-helper.html) (zero dependencies, 100% client-side).</sub>
 
@@ -207,19 +211,19 @@ Converts any YouTube CSV (including headerless and UTF-8 BOM exports) into a sta
 
 <br>
 
-▸ [**Valorant Perma-Block**](./archive/valorant-permablock/README.md) &nbsp;![Archived · PowerShell](https://img.shields.io/badge/Archived_%C2%B7_PowerShell-57534E?style=flat-square)  
+▸ [**Valorant Perma-Block**](./archive/valorant-permablock/README.md) &nbsp;![Archived · PowerShell](https://img.shields.io/badge/Archived_%C2%B7_PowerShell-4B525E?style=flat-square)  
 Hardened PowerShell 5.1 Riot/Valorant/Vanguard hosts + firewall blocker (`# BEGIN RIOTBLOCK` markers, scoped firewall rules, non-destructive reversal) — untested on recent Vanguard builds.  
 <sub>↳ Direct scripts: [`valorant-permablock.ps1`](./archive/valorant-permablock/valorant-permablock.ps1) & [`reverse-valorant-permablock.ps1`](./archive/valorant-permablock/reverse-valorant-permablock.ps1).</sub>
 
 <br>
 
-▸ [**Espanso v2 Snippet Pack**](./archive/espanso/README.md) &nbsp;![Archived · YAML](https://img.shields.io/badge/Archived_%C2%B7_YAML-57534E?style=flat-square)  
+▸ [**Espanso v2 Snippet Pack**](./archive/espanso/README.md) &nbsp;![Archived · YAML](https://img.shields.io/badge/Archived_%C2%B7_YAML-4B525E?style=flat-square)  
 Cleaned Espanso v2 `config/` + `match/` packs (Windows Edge clipboard override, typo/contraction fixes, Markdown/CLI helpers, stdlib password generator, and shell lookups).  
 <sub>↳ Includes [`config/`](./archive/espanso/config/) (2 files) and [`match/`](./archive/espanso/match/) (18 files).</sub>
 
 <br>
 
-▸ [**Simkl to Trakt Import Helper**](./archive/simkl-to-trakt-import-helper/README.md) &nbsp;![Archived · PowerShell](https://img.shields.io/badge/Archived_%C2%B7_PowerShell-57534E?style=flat-square)  
+▸ [**Simkl to Trakt Import Helper**](./archive/simkl-to-trakt-import-helper/README.md) &nbsp;![Archived · PowerShell](https://img.shields.io/badge/Archived_%C2%B7_PowerShell-4B525E?style=flat-square)  
 Hardened PowerShell 5.1 read-only Simkl AUTH V2 exporter generating incremental Trakt import JSON with DPAPI token storage.  
 <sub>↳ Direct script: [`simkl-to-trakt-import-helper.ps1`](./archive/simkl-to-trakt-import-helper/simkl-to-trakt-import-helper.ps1).</sub>
 

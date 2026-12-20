@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" id="themeColorMeta" content="#12100E">
+  <meta name="theme-color" id="themeColorMeta" content="#090A0C">
   <title>my-gists — Field Manual, Scripts &amp; Configs</title>
   <meta name="description" content="Zero-bloat Windows, Android/Termux, and Web field guides, standalone scripts, terminal/editor configs, and offline utilities.">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
@@ -16,7 +16,7 @@
           : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
         document.documentElement.dataset.theme = theme;
         const meta = document.getElementById('themeColorMeta');
-        if (meta) meta.setAttribute('content', theme === 'light' ? '#EAE3D5' : '#12100E');
+        if (meta) meta.setAttribute('content', theme === 'light' ? '#F0F2F5' : '#090A0C');
       } catch {
         document.documentElement.dataset.theme = 'dark';
       }
@@ -178,6 +178,7 @@
   </dialog>
 
   <script src="site/vendor/marked.min.js" defer></script>
+  <script src="site/highlight.js" defer></script>
   <script src="site/app.js" defer></script>
 </body>
 </html>
