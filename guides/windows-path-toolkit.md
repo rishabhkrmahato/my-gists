@@ -6,6 +6,8 @@ A lightweight, zero-dependency Windows `PATH` toolkit combining **Flash Thoughts
 
 Direct scripts: [`flash.ps1`](../scripts/flash.ps1) · [`flash-key.ahk`](../scripts/flash-key.ahk) · [`terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk) · [`rnd-key.ahk`](../scripts/rnd-key.ahk) · [`slug.ps1`](../scripts/slug.ps1) · [`rnd.ps1`](../scripts/rnd.ps1)
 
+Prerequisites: Windows PowerShell 5.1+ (built-in), [AutoHotkey v2](https://www.autohotkey.com/) (Windows automation/hotkey engine; optional for `Ctrl+Alt+F` and Section 2), and [Windows Terminal](https://github.com/microsoft/terminal) (for `Ctrl+Alt+T` / `Win+~`; optional setup in [`configs/terminal/README.md`](../configs/terminal/README.md)).
+
 ---
 
 ## 1. Flash Thoughts (Flagship)
@@ -29,7 +31,7 @@ Scripts: [`scripts/flash.ps1`](../scripts/flash.ps1) & [`scripts/flash-key.ahk`]
 | `flash -i` | Interactive multi-line capture (empty line saves, `Ctrl+C` cancels) |
 | `flash -p` | Save current clipboard text (preserves multi-line indentation) |
 | `<input> \| flash` | Save PowerShell pipeline or redirected stdin text |
-| `flash -o` | Open `flash.txt` (VS Code → Notepad++ → Notepad fallback) |
+| `flash -o` | Open `flash.txt` ([VS Code](https://code.visualstudio.com/) → [Notepad++](https://notepad-plus-plus.org/) (lightweight Windows editor) → Notepad fallback; [VS Code config](../configs/vscode/README.md)) |
 | `flash -m` | Open `master-ideas.md` |
 | `flash -ai` | Copy AI merge prompt + `master-ideas.md` + `flash.txt` to clipboard |
 | `flash -clear` | Prompt `y/N`, back up `flash.txt` to `flash.bak`, and clear `flash.txt` |
@@ -38,19 +40,25 @@ Scripts: [`scripts/flash.ps1`](../scripts/flash.ps1) & [`scripts/flash-key.ahk`]
 
 ### Weekly AI Merge Workflow (`-ai`)
 
-```powershell
-# 1. Bundle current master-ideas.md + raw flash.txt + merge prompt to clipboard
-flash -ai
+1. Bundle `master-ideas.md` + `flash.txt` + merge prompt to clipboard:
 
-# 2. Paste into your AI chat (optionally append mobile/extra notes under the bottom header)
-#    The prompt asks for a 4-backtick markdown fence so inner ``` snippets never break.
+   ```powershell
+   flash -ai
+   ```
 
-# 3. Open master-ideas.md, paste the updated list, and save
-flash -m
+2. Paste into your AI chat (optionally appending mobile/extra notes under the bottom header; the prompt asks for a 4-backtick fence so inner code blocks never break).
 
-# 4. Safely rotate flash.txt (automatically saves a snapshot to flash.bak first)
-flash -clear
-```
+3. Open `master-ideas.md`, paste the updated list, and save:
+
+   ```powershell
+   flash -m
+   ```
+
+4. Safely rotate `flash.txt` (backs up to `flash.bak` first):
+
+   ```powershell
+   flash -clear
+   ```
 
 > [!NOTE]
 > Set the `FLASH_DIR` environment variable to point both `flash.ps1` and `flash-key.ahk` at a custom folder (for example, a synced cloud drive folder) instead of `Documents\FlashThoughts`.
@@ -59,7 +67,7 @@ flash -clear
 
 ## 2. Explorer & Global Hotkeys (AHK v2)
 
-Requires [AutoHotkey v2](https://www.autohotkey.com/) (`winget install --id AutoHotkey.AutoHotkey -e`, then close and reopen your terminal). The `Win+~` Quake cold-start guard also requires **Windows Terminal** (`wt.exe` — see [Terminal Setup](../configs/terminal/README.md)).
+Install AutoHotkey v2 with `winget install --id AutoHotkey.AutoHotkey -e` (then close and reopen your terminal). The `Win+~` Quake cold-start guard uses Windows Terminal (`wt.exe`).
 
 Scripts: [`scripts/terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk) & [`scripts/rnd-key.ahk`](../scripts/rnd-key.ahk)
 

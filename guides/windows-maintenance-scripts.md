@@ -4,6 +4,8 @@
 
 Four lightweight, hardened PowerShell 5.1 scripts replacing brittle `.bat`/`.cmd` and deprecated WMI command-line legacy helpers.
 
+Prerequisites: Windows PowerShell 5.1+ (built-in).
+
 ---
 
 ## Script Overview
@@ -33,12 +35,7 @@ foreach ($f in @('system-restore-point.ps1', 'bsod-power-report.ps1', 'network-r
 
 </details>
 
-<details>
-<summary>How to open PowerShell as Administrator</summary>
-
-Press `Win + X` → **Terminal (Admin)** (or press `Win`, type `PowerShell`, right-click **Windows PowerShell**, and click **Run as administrator**).
-
-</details>
+Run admin scripts from an elevated shell (`Win + X` → **Terminal (Admin)**).
 
 ---
 
@@ -57,9 +54,8 @@ powershell -ExecutionPolicy Bypass -File .\bsod-power-report.ps1 -Days 0 -OutFil
 ### Everyday Admin Maintenance (Run in Admin PowerShell)
 
 Create a System Restore Point:
-<!-- inputs: DESC="Restore point label|Before GPU Driver Update" -->
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\system-restore-point.ps1 -Description "<DESC>"
+powershell -ExecutionPolicy Bypass -File .\system-restore-point.ps1 -Description "Before GPU Driver Update"
 ```
 
 Flush DNS and cycle active non-virtual network adapters:

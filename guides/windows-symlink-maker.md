@@ -6,6 +6,8 @@ A Windows PowerShell 5.1+ TrueColor CLI and Explorer `SendTo` workbench for NTFS
 
 Direct script: [`scripts/sym.ps1`](../scripts/sym.ps1)
 
+Prerequisites: Windows PowerShell 5.1+ (built-in), NTFS volume, and Admin or Windows Developer Mode (symlinks only; not required for junctions or hard links).
+
 ---
 
 ## Why `sym` Exists
@@ -53,7 +55,7 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0sym.ps1" %
 sym -InstallSendTo
 ```
 
-On Windows 11, use **Shift + Right-click** (or **Right-click → Show more options**) → **Send to → Symlink (sym)**. When invoked from **SendTo**, `sym` auto-detects any folder path currently on your clipboard so pressing `Enter` links the selected items straight into it. Run `sym -UninstallSendTo` to remove the shortcut.
+On Windows 11, use **Shift + Right-click** (or **Right-click → Show more options**) → **Send to → Symlink (sym)**. When invoked from **SendTo**, `sym` auto-detects any folder path currently on your clipboard so pressing `Enter` links the selected items straight into it. Run `sym -UninstallSendTo` to remove the shortcut. *(Pairs well with [`tre`](./windows-folder-snapshotter.md), which also uses `_bin\` and Explorer `SendTo`.)*
 
 ---
 

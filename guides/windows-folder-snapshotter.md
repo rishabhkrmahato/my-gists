@@ -6,6 +6,8 @@ A 100% read-only Windows PowerShell 5.1+ folder snapshotter and Explorer `SendTo
 
 Direct script: [`scripts/tre.ps1`](../scripts/tre.ps1)
 
+Prerequisites: Windows PowerShell 5.1+ (built-in; zero external dependencies).
+
 ---
 
 ## Overview & Safety
@@ -55,7 +57,7 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0tre.ps1" %
 tre -InstallSendTo
 ```
 
-On Windows 11, **Shift + Right-click** (or **Right-click → Show more options**) on any folder → **Send to → Snapshot Tree (tre)** opens a 4-choice prompt (`[1]` AI Markdown → Clipboard, `[2]` Interactive HTML → Save & Open, `[3]` Classic Tree → Clipboard, `[4]` Full Interactive Menu). Run `tre -UninstallSendTo` to remove `Snapshot Tree (tre).lnk`.
+On Windows 11, **Shift + Right-click** (or **Right-click → Show more options**) on any folder → **Send to → Snapshot Tree (tre)** opens a 4-choice prompt (`[1]` AI Markdown → Clipboard, `[2]` Interactive HTML → Save & Open, `[3]` Classic Tree → Clipboard, `[4]` Full Interactive Menu). Run `tre -UninstallSendTo` to remove `Snapshot Tree (tre).lnk`. *(Pairs well with [`sym`](./windows-symlink-maker.md), which also uses `_bin\` and Explorer `SendTo`.)*
 
 ---
 
@@ -63,7 +65,7 @@ On Windows 11, **Shift + Right-click** (or **Right-click → Show more options**
 
 | Flag | Format | Behavior |
 | :--- | :--- | :--- |
-| `-Md` *(default)* | AI-optimized Markdown | 2-space indented hierarchy with compact header stats (`Folders`, `Files`, `Size`, `Ignored`) and dynamic backtick fencing so inner backticks never break the block. Copies UTF-8 to clipboard unless `-NoClip` or `-Print`. |
+| `-Md` *(default)* | AI-optimized Markdown | 2-space indented hierarchy with compact header stats (`Folders`, `Files`, `Size`, `Ignored`) and dynamic backtick fencing so inner backticks never break the block. Copies UTF-8 to clipboard unless `-NoClip` or `-Print`. *(For packing file contents + `AI_CONTEXT.md`, use [`ctx`](./ai-workflow.md).)* |
 | `-Html` | Single-file HTML explorer | Offline AMOLED/Light single-file explorer auto-saved and opened in your default browser (suppress with `-NoOpen`). Includes lazy DOM rendering, debounced search (`140 ms`) with highlighting, clickable top-12 extension chips, depth slider, `> 3000`-node Expand All guard, and one-click **Copy as Markdown** & **Copy Path**. |
 | `-Tree` | Classic Unicode tree | Box-drawing (`├──`, `└──`, `│`) directory tree with summary stats; copies to clipboard unless `-NoClip` or `-Print`. |
 | `-Json` | Compact JSON | Serialized `meta` + nested `root` tree + `topExtensions` histogram; copies to clipboard unless `-NoClip` or `-Print`. |

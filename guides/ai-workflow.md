@@ -4,12 +4,16 @@
 
 A clean division of labor for coding and repo maintenance: pair a web chat LLM as the **Web Architect** (planning, architecture, Blueprints, and diff audits without touching your disk) with a local coding agent as the **Local Builder** (reading real files, applying Blueprints, running checks, and updating `AI_CONTEXT.md`).
 
-Reference stack used here: **Gemini** (Web Architect Skill) + **Antigravity App** (Local Builder), adaptable to any web LLM + local coding agent (Cursor, Claude Code, Codex, etc.).
+Reference stack used here: **[Gemini](https://gemini.google.com/)** (web LLM; Web Architect Skill) + **Antigravity** (local coding agent IDE; Local Builder), adaptable to any web LLM + local coding agent ([Cursor](https://cursor.com/), [Claude Code](https://github.com/anthropics/claude-code), [Codex](https://github.com/openai/codex), etc.).
+
+Direct scripts: [`scripts/ctx.ps1`](../scripts/ctx.ps1) · [`scripts/xdf.ps1`](../scripts/xdf.ps1)
+
+Prerequisites: [Git for Windows](https://git-scm.com/download/win) on `PATH` and Windows PowerShell 5.1+ (built-in).
 
 > [!NOTE]
-> **Why I built this (and why it works for anyone):** As a self-taught builder coding alongside medical PG prep, coming back to a repo weeks later meant losing context fast. On top of that, my prepaid **Jio AI Pro (5 TB / 18-month)** plan gave me **Gemini Neon (High)** everywhere *except* inside **Antigravity App**, which runs **Hydrogen (Extra High)** with full disk, terminal, and browser access. Turning **Web Neon (High)** into the extra-thorough **brain** (architecture, mentoring, diff audits—zero disk access) and **Antigravity + Hydrogen (Extra High)** into the **body/builder** (reading live files, editing safely, running local checks) solved both problems cleanly.
+> **Why this split works:** Coming back to a repo weeks later makes it easy to lose context, and mixing long planning chats with disk-editing agents burns local quota and invites mid-thought changes. Keeping high-reasoning brainstorming, architecture, and diff audits in a **web LLM** (zero disk access) while reserving your **local coding agent IDE** (e.g., Antigravity, Cursor, Claude Code, Codex) for reading live files, executing Blueprints, and running local checks keeps both sides sharp and predictable.
 >
-> Even outside that setup, the split pays off for anyone: long brainstorming and *"explain why"* threads stay in web chat instead of burning local agent quota or triggering mid-thought edits, `xdf -AI` forces an independent second pair of eyes before commits, `AI_CONTEXT.md` + `ctx` gives instant cold starts across repos or fresh installs, and plain Markdown + CLI scripts mean zero vendor lock-in.
+> In practice, the split pays off daily: *"explain why"* threads stay in web chat, `xdf -AI` forces an independent second pair of eyes before commits, `AI_CONTEXT.md` + `ctx` gives instant cold starts across repos or fresh installs, and plain Markdown + CLI scripts mean zero vendor lock-in.
 
 ---
 
@@ -18,7 +22,7 @@ Reference stack used here: **Gemini** (Web Architect Skill) + **Antigravity App*
 | Role | Environment | Responsibilities |
 | :--- | :--- | :--- |
 | **Web Architect** | Gemini (Web) / Any Web LLM | Pre-flight routing (**Traffic Cop**), high-level planning, trade-offs, unwrapped chat Blueprint authoring, and diff reviews. Never touches local disk. |
-| **Local Builder** | Antigravity App / Any Local Agent | Inspects live files on disk, executes Blueprints, runs lean local verification, triggers the **Escalation Gate** on high-stakes direct edits, and maintains each repo's `AI_CONTEXT.md`. |
+| **Local Builder** | Local Coding Agent IDE (e.g., Antigravity, Cursor, Claude Code, Codex) | Inspects live files on disk, executes Blueprints, runs lean local verification, triggers the **Escalation Gate** on high-stakes direct edits, and maintains each repo's `AI_CONTEXT.md`. |
 
 ---
 
@@ -55,8 +59,8 @@ Close and reopen your terminal, then verify with `ctx -h` and `xdf -h`.
 
 Or inspect/save both PowerShell 5.1-compatible scripts manually into `%USERPROFILE%\Documents\GitHub\_bin\`:
 
-- [`scripts/ctx.ps1`](../scripts/ctx.ps1) — Packs `AI_CONTEXT.md`, git status, recent commits, tracked/untracked file list, and targeted files (with `*`/`?` glob and folder expansion) or full repo contents (`-Full`, auto-skipping lockfiles/minified assets unless `-IncludeLockfiles`) into a Markdown Context Pack on your clipboard (`512 KB` `-ClipLimitKB` cap, `100 KB` `-MaxFileKB` per-file cap, expanded secret-file guard covering `.env*` [excluding `.example`/`.sample`/`.template`], `.dev.vars*`, `*.env`, keys/certs/vaults, dynamic code fences). Includes a matching `-Menu` dashboard, `-Save`/`-Here`/`-OutDir` (passing `-OutDir` auto-enables `-Save`; `<repo>_ctx.md` / `<repo>_full_ctx.md`), `-Open`, and `-Reveal` (`[e] Explore`). Set `-RootDir` or `CTX_ROOT_DIR` if your repos live outside `Documents\GitHub`.
-- [`scripts/xdf.ps1`](../scripts/xdf.ps1) — Exports staged, unstaged, and untracked changes (or commit/branch/stash ranges across all 7 modes) as `.diff` patches or structured `*_ai.md` bundles (`-AI`, which defaults to 12-line unified context (`-U12`) unless `-Context <N>` or `-FuncContext` (`-W`) is explicitly passed, excludes lockfiles, and stops clean-tree `wip` from silently falling back to `HEAD`) to `%USERPROFILE%\Documents\GitHub\_diffs` (or `-Here`) + clipboard, with a fail-closed secret blocker (aborts export if any secret-looking file appears in diff headers), write timestamps (`Saved HH:mm:ss`), `-Menu` dashboard, on-demand `-Reveal` / `[e] Explore`, and `CTX_ROOT_DIR` / `-RootDir` support.
+- [`scripts/ctx.ps1`](../scripts/ctx.ps1) — Packs `AI_CONTEXT.md`, git status, recent commits, tracked/untracked file list, and targeted files (with `*`/`?` glob and folder expansion) or full repo contents (`-Full`, auto-skipping lockfiles/minified assets unless `-IncludeLockfiles`) into a Markdown Context Pack on your clipboard (`512 KB` `-ClipLimitKB` cap, `100 KB` `-MaxFileKB` per-file cap, expanded secret-file guard covering `.env*` [excluding `.example`/`.sample`/`.template`], `.dev.vars*`, `*.env`, keys/certs/vaults, dynamic code fences). Includes a matching `-Menu` dashboard, `-Save`/`-Here`/`-OutDir` (passing `-OutDir` auto-enables `-Save`; `<repo>_ctx.md` / `<repo>_full_ctx.md`), `-Open`, and `-Reveal` (`[e] Explore`). Set `-RootDir` or `CTX_ROOT_DIR` if your repos live outside `Documents\GitHub` (shared with [`prv.ps1`](./website-live-preview.md)).
+- [`scripts/xdf.ps1`](../scripts/xdf.ps1) — Exports staged, unstaged, and untracked changes (or commit/branch/stash ranges across all 7 modes) as `.diff` patches or structured `*_ai.md` bundles (`-AI`, which defaults to 12-line unified context (`-U12`) unless `-Context <N>` or `-FuncContext` (`-W`) is explicitly passed, excludes lockfiles, and stops clean-tree `wip` from silently falling back to `HEAD`) to `%USERPROFILE%\Documents\GitHub\_diffs` (or `-Here`) + clipboard, with a fail-closed secret blocker (aborts export if any secret-looking file appears in diff headers), write timestamps (`Saved HH:mm:ss`), `-Menu` dashboard, on-demand `-Reveal` / `[e] Explore`, and `CTX_ROOT_DIR` / `-RootDir` support (shared with `prv.ps1`).
 
 > [!NOTE]
 > Keep your live runtime copies in `_bin\` outside repo clones; in `my-gists`, `scripts/` is the clean tracked snapshot.
@@ -83,11 +87,11 @@ xdf -h
 
 ### 3. Install Local Builder Global Rules
 
-Create `%USERPROFILE%\.gemini\` if it doesn't exist yet (`New-Item -ItemType Directory -Force "$env:USERPROFILE\.gemini" | Out-Null`), then save **Template 2** below to `%USERPROFILE%\.gemini\GEMINI.md` (or your local agent's global rules file—e.g., `CLAUDE.md` or Cursor User Rules), after editing the `[EDIT ME]` sections for your machine and repos.
+Create `%USERPROFILE%\.gemini\` if it doesn't exist yet (`New-Item -ItemType Directory -Force "$env:USERPROFILE\.gemini" | Out-Null`), then save **Template 2** below to `%USERPROFILE%\.gemini\GEMINI.md` (the global rules path for Gemini-based local agents such as Antigravity), or to your local agent's global rules file—e.g., `CLAUDE.md` or Cursor User Rules—after editing the `[EDIT ME]` sections for your machine and repos.
 
 ### 4. Create the Web Architect Skill (`@chief-architect`)
 
-In **Gemini** → **Skills** (or Project / Custom Instructions in Claude, ChatGPT, etc.), create a skill named `chief-architect` and paste **Template 1** below after filling in the `[EDIT ME]` placeholders.
+In **Gemini** → **Skills** (or Project / Custom Instructions in [Claude](https://claude.ai/), [ChatGPT](https://chatgpt.com/), etc.), create a skill named `chief-architect` and paste **Template 1** below after filling in the `[EDIT ME]` placeholders.
 
 ### 5. Add `AI_CONTEXT.md` to Each Repo
 
@@ -242,7 +246,7 @@ Before brainstorming or writing a Blueprint, route the request to the right door
 <details>
 <summary>Expand Local Builder bootstrap prompt (auto-generate or refresh `AI_CONTEXT.md`)</summary>
 
-Paste this to your **Local Builder** (`Antigravity App` / local agent) inside any repo to create or refresh `AI_CONTEXT.md` from live files on disk:
+Paste this to your **Local Builder** (local coding agent) inside any repo to create or refresh `AI_CONTEXT.md` from live files on disk:
 
 ```markdown
 Inspect this repository on disk before writing anything—check the directory tree, `README.md`, manifest/config files, `git status -sb`, and `git log -n 5 --oneline` (never guess unseen files).
@@ -341,6 +345,6 @@ Keep these two exact prompts handy for daily runs:
 
 ## Rules of Thumb
 
-- **Targeted files vs. full-repo audits:** For scoped tasks, pass specific paths, folders, or wildcards with `ctx <repo> scripts/*.ps1` (`ctx.ps1` skips files `> -MaxFileKB` [`100 KB` default], binaries, and secret filenames). For true full-repo audits, run `ctx <repo> -Full -Save -Reveal` (skips binaries, secrets, and lockfiles/minified assets unless `-IncludeLockfiles`) or ask `@chief-architect` for a custom plain-text `.txt` bundling command (no `.zip` uploads); attach live screenshots for visual web apps.
+- **Targeted files vs. full-repo audits:** For scoped tasks, pass specific paths, folders, or wildcards with `ctx <repo> scripts/*.ps1` (`ctx.ps1` skips files `> -MaxFileKB` [`100 KB` default], binaries, and secret filenames). For true full-repo audits, run `ctx <repo> -Full -Save -Reveal` (skips binaries, secrets, and lockfiles/minified assets unless `-IncludeLockfiles`) or ask `@chief-architect` for a custom plain-text `.txt` bundling command (no `.zip` uploads); attach live screenshots for visual web apps. For standalone directory-tree snapshots without packing file contents, use [`tre`](./windows-folder-snapshotter.md).
 - **Secret hygiene:** Never paste API keys, tokens, or `.env` values into prompts or `AI_CONTEXT.md`—list environment variable **names only**. (Both `ctx.ps1` and `xdf.ps1` share an identical hardened `$script:SecretFileRegex` guard—skipping in `ctx` and failing closed in `xdf`—that blocks real secrets including `.env`, `.env.local`, `.dev.vars`, `*.env`, `*.pem/*.key/*.p12/*.pfx/*.jks/*.keystore/*.kdbx/*.ppk`, `.npmrc`/`.pypirc`, `id_rsa*`/`id_ed25519*`, `secret(s).json/.yaml/.yml/.toml`, `credentials.json`, and `service-account*.json`, while exempting safe trailing templates ending in `.example`, `.sample`, or `.template`—e.g., `.dev.vars.example` and `.env.local.example`.)
 - **Context freshness:** Always let your Local Builder update `AI_CONTEXT.md` whenever files, structure, or repo quirks change so the next `ctx` bundle stays accurate.
