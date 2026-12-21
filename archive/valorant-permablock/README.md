@@ -1,4 +1,4 @@
-[← Back to `my-gists` Index](../../README.md)
+[← Back to `my-gists` Index](../../README.md) · [View in Live Book ↗](https://rishabhkrmahato.github.io/my-gists/?p=archive/valorant-permablock/README.md)
 
 # Valorant & Riot Client Perma-Block (PowerShell 5.1)
 

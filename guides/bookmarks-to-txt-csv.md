@@ -1,4 +1,4 @@
-[← Back to `my-gists` Index](../README.md)
+[← Back to `my-gists` Index](../README.md) · [View in Live Book ↗](https://rishabhkrmahato.github.io/my-gists/?p=guides/bookmarks-to-txt-csv.md)
 
 # Browser Bookmarks HTML to `.txt` & `.csv` on Windows
 

@@ -1,4 +1,4 @@
-[← Back to `my-gists` Index](../../README.md)
+[← Back to `my-gists` Index](../../README.md) · [View in Live Book ↗](https://rishabhkrmahato.github.io/my-gists/?p=configs/vscode/README.md)
 
 # VS Code AMOLED Zero-AI Setup
 

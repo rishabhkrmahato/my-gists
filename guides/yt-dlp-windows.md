@@ -1,4 +1,4 @@
-[← Back to `my-gists` Index](../README.md)
+[← Back to `my-gists` Index](../README.md) · [View in Live Book ↗](https://rishabhkrmahato.github.io/my-gists/?p=guides/yt-dlp-windows.md)
 
 # Best Quality `yt-dlp` on Windows (Highest Bitrate + Non-DRC Audio)
 

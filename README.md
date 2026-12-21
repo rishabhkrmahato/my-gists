@@ -91,8 +91,8 @@ Copy-paste recipes for compressing speech/call recordings to 16 kbps mono Opus, 
 
 <br>
 
-▸ [**Native Windows CLI One-Liners**](./guides/windows-cli-oneliners.md) &nbsp;![Windows · CLI](https://img.shields.io/badge/Windows_%C2%B7_CLI-2B5B84?style=flat-square)  
-Zero-bloat terminal tricks using built-in `curl.exe` (plus a 12-line `dl` `$PROFILE` function), `7z` split/rejoin archives, and fast original Windows install-date lookup.  
+▸ [**Native Windows CLI One-Liners**](./guides/windows-cli-oneliners.md) &nbsp;![Windows · CLI](https://img.shields.io/badge/Windows_%C2%B7_CLI-2B5B84?style=flat-square) <!-- updated: 2026-12-21 -->  
+Zero-bloat terminal tricks using built-in `curl.exe` (plus a 12-line `dl` `$PROFILE` function), `7z` split/rejoin archives, Windows install-date lookup, and LOC counting (`PowerShell`/`scc`).  
 <sub>↳ Pure Windows 10/11 native commands with minimal dependencies.</sub>
 
 ---

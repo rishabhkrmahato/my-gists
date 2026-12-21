@@ -42,7 +42,7 @@
 
 ## Current State & Quirks
 
-- **Context Packing Warning (NO `-Full`):** Do NOT run `ctx my-gists -Full` (compendium exceeds 18k+ LOC across `archive/`, `one-offs/`, `scripts/`). Pack by subsystem:
+- **Context Packing Warning (NO `-Full`):** Do NOT run `ctx my-gists -Full` (compendium exceeds 24k+ LOC across `archive/`, `one-offs/`, `scripts/`). Pack by subsystem:
   - Reader/Theme/Banner: `ctx my-gists README.md index.html assets/ site/`
   - Guide + Script: `ctx my-gists guides/<name>.md scripts/<name>.*`
   - One-Off Tool: `ctx my-gists one-offs/<tool>/`
@@ -53,11 +53,13 @@
   - **Dynamic Inputs (`<!-- inputs: ... -->`):** Judge by reader friction, not placeholder repetition. Add an input bar whenever a reader substitutes real values (URLs, paths, filenames, passwords, durations, flags, IPs) into a copy-paste command—especially on mobile/Termux or dense CLI recipes. Skip for zero-arg commands or trivial static examples. Keep surrounding prose natural for raw GitHub (`locked.pdf`, not `<IN_PDF>`).
   - **Command Grouping & `<!-- copy: lines -->`:** Merge back-to-back runnable commands into one block; split blocks (or use `<!-- copy: lines -->`) only at real pauses (permission prompts, terminal restarts, or independent pick-one commands).
   - **Links Without Textbook Clutter:** Link external tools on first mention and cross-link sibling `my-gists` guides/configs where genuinely useful. Add a brief descriptor only for niche/unfamiliar tools (e.g., `qpdf`, `ExifTool`, `Obtainium`); never over-explain obvious staples (`Python`, `WinGet`, `curl`).
+  - **Breadcrumbs & Live Book Link:** Start every indexed `.md` on line 1 with `[← Back to \`my-gists\` Index](<rel>/README.md) · [View in Live Book ↗](https://rishabhkrmahato.github.io/my-gists/?p=<repo-relative-path>)` (`../` for `guides/`, `../../` for depth-2 `README.md` entries). `site/app.js` auto-strips this line in both the reader and search index.
   - **CLI Bootstrappers:** Target `%USERPROFILE%\Documents\GitHub\_bin\` (Windows PowerShell 5.1, UTF-8 no-BOM, LF).
 - **Maintenance Playbook (Zero-Drift Rule):**
   - Edit/add only `.md` files (never duplicate content into `index.html` or `site/`).
   - Site-only visual/UX tweaks edit `index.html` / `site/` without touching any `.md` files.
-  - Add new entries to `README.md` (`▸ [**Title**](path)` + optional `<!-- added: YYYY-MM-DD -->` for 21-day `NEW`, or `<!-- updated: YYYY-MM-DD -->` for 14-day `UPD`) and bump `Entries-X`.
+  - Add new entries to `README.md` (`▸ [**Title**](path)` + optional `<!-- added: YYYY-MM-DD -->` for 21-day `NEW`, or `<!-- updated: YYYY-MM-DD -->` for 14-day `UPD`) and bump `Entries-X`; bump/add `<!-- updated: YYYY-MM-DD -->` whenever an existing guide gets a meaningful update.
+  - **Pre-Commit Parity Check:** (1) `Entries-X` matches exact `▸ [**` count, (2) all indexed `.md` files exist with no orphan unindexed entries, (3) every indexed `.md` line 1 matches the exact paired breadcrumb + `?p=<exact-path>`, (4) modified entries have their `README.md` blurb checked and `<!-- updated: YYYY-MM-DD -->` bumped.
   - Use `<!-- inputs: KEY="Label|default" -->` and `<!-- copy: lines -->` above fenced code blocks where useful.
   - Commit & push — both GitHub Markdown and the live GitHub Pages reader update together.
 

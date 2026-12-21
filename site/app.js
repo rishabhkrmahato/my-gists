@@ -18,8 +18,8 @@
 
   const VIEWER_EXT_RE = /\.(ps1|py|ahk|js|json|toml|yml|yaml|txt|cmd|bat|sh|css|properties|conf|ini|cfg|gitattributes|gitignore)$/i;
   const CALLOUT_RE = /^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*(?:\r?\n|$)/i;
-  const COMMENT_ADDED_RE = /^\s*added:\s*(\d{4}-\d{2}-\d{2})\s*$/;
-  const COMMENT_UPDATED_RE = /^\s*updated:\s*(\d{4}-\d{2}-\d{2})\s*$/;
+  const COMMENT_ADDED_RE = /^\s*added:\s*(\d{4}-\d{2}-\d{2})\s*$/i;
+  const COMMENT_UPDATED_RE = /^\s*updated:\s*(\d{4}-\d{2}-\d{2})\s*$/i;
 
   const CALLOUT_META = {
     note: { label: 'Note', icon: '<svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>' },
@@ -74,7 +74,7 @@
   const state = {
     chapters: [],
     entries: [],
-    readmeLen: 0,
+    readmeHash: '',
     currentPath: 'README.md',
     tocScrollHandler: null,
     tocUpdateFn: null,
@@ -298,8 +298,8 @@
       const tail = entryMatch[3] || '';
       const badgeMatch = tail.match(/!\[([^\]]+)\]\(https:\/\/img\.shields\.io\//);
       const badge = badgeMatch ? badgeMatch[1].trim() : '';
-      const addedMatch = tail.match(/<!--\s*added:\s*(\d{4}-\d{2}-\d{2})\s*-->/);
-      const updatedMatch = tail.match(/<!--\s*updated:\s*(\d{4}-\d{2}-\d{2})\s*-->/);
+      const addedMatch = tail.match(/<!--\s*added:\s*(\d{4}-\d{2}-\d{2})\s*-->/i);
+      const updatedMatch = tail.match(/<!--\s*updated:\s*(\d{4}-\d{2}-\d{2})\s*-->/i);
       const addedDate = addedMatch ? addedMatch[1] : '';
       const updatedDate = updatedMatch ? updatedMatch[1] : '';
       const isNew = isWithinWindow(addedDate, NEW_WINDOW_DAYS);
@@ -360,7 +360,7 @@
 
     const bodyText = markdown
       .replace(/<!--[\s\S]*?-->/g, ' ')
-      .replace(/^\s*\[←[^\]]*\]\([^)]+\)\s*$/gm, ' ')
+      .replace(/^\s*(?:\[←[^\]]*\]\([^)]+\)(?:\s*[·|]\s*\[[^\]]*Live Book[^\]]*\]\([^)]+\))?|\[[^\]]*Live Book[^\]]*\]\([^)]+\))\s*$/gim, ' ')
       .replace(/!\[([^\]]*)\]\([^)]+\)/g, ' $1 ')
       .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
       .replace(/^[\t ]*(`{3,}|~{3,})[^\n]*$/gm, ' ')
@@ -376,8 +376,17 @@
     return { headings, bodyText };
   }
 
+  function fnv1aHex(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i += 1) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0).toString(16);
+  }
+
   function getSearchCacheKey() {
-    return `mg-search-v1:${state.readmeLen}:${state.entries.length}`;
+    return `mg-search-v2:${state.readmeHash}:${state.entries.length}`;
   }
 
   function isPreviewHost() {
@@ -1189,16 +1198,32 @@
     }
   }
 
+  function isTopNavParagraph(el) {
+    if (!el || el.tagName !== 'P') return false;
+    let hasNavLink = false;
+    for (const node of el.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (!/^[\s\u00a0·|•/–—-]*$/.test(node.nodeValue || '')) return false;
+      } else if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'A') {
+        const href = (node.getAttribute('href') || '').trim();
+        if (!/(?:^|\/)README\.md$/i.test(href) && !/^https:\/\/rishabhkrmahato\.github\.io\/my-gists\/\?p=/i.test(href)) {
+          return false;
+        }
+        hasNavLink = true;
+      } else {
+        return false;
+      }
+    }
+    return hasNavLink;
+  }
+
   function enhanceArticle(root, currentPath, hooks) {
     enhanceCallouts(root);
 
     if (currentPath !== 'README.md') {
       const firstP = root.firstElementChild;
-      if (firstP && firstP.tagName === 'P') {
-        const firstA = firstP.querySelector('a');
-        if (firstA && /README\.md$/i.test(firstA.getAttribute('href') || '') && /Back/i.test(firstP.textContent || '')) {
-          firstP.remove();
-        }
+      if (isTopNavParagraph(firstP)) {
+        firstP.remove();
       }
     } else {
       injectHomeNewBadges(root);
@@ -1975,7 +2000,7 @@
 
     try {
       const readmeMd = await fetchRepoText('README.md');
-      state.readmeLen = readmeMd.length;
+      state.readmeHash = fnv1aHex(readmeMd);
       const parsed = parseIndex(readmeMd);
       state.chapters = parsed.chapters;
       state.entries = parsed.entries;

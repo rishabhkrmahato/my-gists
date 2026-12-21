@@ -1,4 +1,4 @@
-[← Back to `my-gists` Index](../README.md)
+[← Back to `my-gists` Index](../README.md) · [View in Live Book ↗](https://rishabhkrmahato.github.io/my-gists/?p=guides/yt-dlp-termux.md)
 
 # Best Quality `yt-dlp` on Termux (Highest Bitrate + Non-DRC Audio)
 
