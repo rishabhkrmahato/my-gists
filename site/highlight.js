@@ -8,7 +8,7 @@
     python: 'python', py: 'python',
     js: 'js', javascript: 'js', ts: 'js', css: 'js',
     json: 'config', toml: 'config', yaml: 'config', yml: 'config',
-    ini: 'config', conf: 'config', cfg: 'config', properties: 'config', dotenv: 'config',
+    ini: 'config', conf: 'config', cfg: 'config', config: 'config', properties: 'config', dotenv: 'config',
     ahk: 'ahk', autohotkey: 'ahk'
   };
 
@@ -216,6 +216,9 @@
         if ((n = matchFrom(code, i, profile === 'python' ? RE_OP_PY : RE_OP_JS))) { emit('op', i + n); continue; }
       } else if (profile === 'config') {
         if ((ch === '#' || ch === ';') && (isLineStart(code, i) || isSpace(prev))) {
+          emit('comment', scanLineEnd(code, i)); continue;
+        }
+        if (ch === '/' && next === '/' && (isLineStart(code, i) || isSpace(prev))) {
           emit('comment', scanLineEnd(code, i)); continue;
         }
         if (ch === '[' && isLineStart(code, i) && (n = matchFrom(code, i, RE_CFG_SEC))) {

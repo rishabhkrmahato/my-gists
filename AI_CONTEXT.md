@@ -42,10 +42,11 @@
 
 ## Current State & Quirks
 
-- **Context Packing Warning (NO `-Full`):** Do NOT run `ctx my-gists -Full` (compendium exceeds 24k+ LOC across `archive/`, `one-offs/`, `scripts/`). Pack by subsystem:
-  - Reader/Theme/Banner: `ctx my-gists README.md index.html assets/ site/`
-  - Guide + Script: `ctx my-gists guides/<name>.md scripts/<name>.*`
-  - One-Off Tool: `ctx my-gists one-offs/<tool>/`
+- **Context Packing Warning (NO `-Full`):** Do NOT run `ctx my-gists -Full` (compendium exceeds 24k+ LOC across `archive/`, `one-offs/`, `scripts/`).
+  - **Core:** `README.md`, `index.html`, `.nojekyll`, `.gitattributes`, `site/`, `assets/` → `ctx my-gists README.md index.html .nojekyll .gitattributes site/ assets/`
+  - **Content Payload:** `guides/`, `scripts/`, `configs/`, `one-offs/`, `archive/` — pack by subsystem:
+    - Guide + Script: `ctx my-gists guides/<name>.md scripts/<name>.*`
+    - One-Off Tool: `ctx my-gists one-offs/<tool>/`
 - **Badge Sync Quirk:** `README.md` contains explicit comment reminders to manually update the `Entries-X` shields.io badge whenever indexed entries are added or removed (`Entries-26`).
 - **Live `_bin\` Sync:** `scripts/{ctx,xdf,sym,tre,prv,party,ghbak,flash,slug,rnd}.ps1` and `scripts/{flash-key,rnd-key,terminal-and-newfile}.ahk` (`ctx.ps1`, `xdf.ps1`, `sym.ps1`, `tre.ps1`, `prv.ps1`, `party.ps1`, `ghbak.ps1`, `flash.ps1`, `flash-key.ahk`, `slug.ps1`, `rnd.ps1`, `rnd-key.ahk`, `terminal-and-newfile.ahk`) are tracked snapshots kept byte-identical with `_bin\` via `_bin\_sync.ps1`.
 - **Script Constraints:** Python scripts avoid third-party `pip` packages; PowerShell scripts maintain strict Windows PowerShell 5.1 compatibility, UTF-8 no-BOM, and LF line endings.
@@ -60,6 +61,7 @@
   - Site-only visual/UX tweaks edit `index.html` / `site/` without touching any `.md` files.
   - Add new entries to `README.md` (`▸ [**Title**](path)` + optional `<!-- added: YYYY-MM-DD -->` for 21-day `NEW`, or `<!-- updated: YYYY-MM-DD -->` for 14-day `UPD`) and bump `Entries-X`; bump/add `<!-- updated: YYYY-MM-DD -->` whenever an existing guide gets a meaningful update.
   - **Pre-Commit Parity Check:** (1) `Entries-X` matches exact `▸ [**` count, (2) all indexed `.md` files exist with no orphan unindexed entries, (3) every indexed `.md` line 1 matches the exact paired breadcrumb + `?p=<exact-path>`, (4) modified entries have their `README.md` blurb checked and `<!-- updated: YYYY-MM-DD -->` bumped.
+  - `one-offs/<slug>/` entries should name their standalone tool `<slug>.html` (`updateOneOffBar()` falls back to the first `one-offs/<slug>/*.html` link in that entry's `README.md`).
   - Use `<!-- inputs: KEY="Label|default" -->` and `<!-- copy: lines -->` above fenced code blocks where useful.
   - Commit & push — both GitHub Markdown and the live GitHub Pages reader update together.
 

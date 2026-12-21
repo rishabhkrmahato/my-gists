@@ -85,6 +85,7 @@
     kbdSearchIdx: -1,
     modalBlobUrl: null,
     modalText: '',
+    modalRequestId: 0,
     renderId: 0,
     enterEndHandler: null,
     slugCounts: new Map(),
@@ -119,6 +120,7 @@
     if (!Array.isArray(tokens)) return '';
     let out = '';
     for (const tok of tokens) {
+      if (tok.type === 'html') continue;
       if (tok.tokens && tok.tokens.length) {
         out += extractTokenText(tok.tokens);
       } else if (typeof tok.text === 'string') {
@@ -438,6 +440,7 @@
       const indexMap = new Map();
       const pending = state.entries.slice();
       let cursor = 0;
+      let failedCount = 0;
 
       async function worker() {
         while (cursor < pending.length) {
@@ -446,6 +449,7 @@
             const md = await fetchRepoText(item.path);
             indexMap.set(item.path, extractSearchDoc(md));
           } catch {
+            failedCount += 1;
             indexMap.set(item.path, { headings: [], bodyText: '' });
           }
         }
@@ -454,8 +458,10 @@
       const count = Math.min(SEARCH_CONCURRENCY, pending.length);
       await Promise.all(Array.from({ length: count }, () => worker()));
 
-      state.searchIndex = indexMap;
-      if (!previewHost) {
+      if (failedCount < pending.length) {
+        state.searchIndex = indexMap;
+      }
+      if (!previewHost && failedCount === 0) {
         try {
           const serializable = Object.create(null);
           for (const [k, v] of indexMap.entries()) {
@@ -471,7 +477,7 @@
       if (els.searchInput.value.trim().length > 0) {
         renderNavTree(els.searchInput.value);
       }
-      return indexMap;
+      return failedCount < pending.length ? indexMap : null;
     })().finally(() => {
       state.searchIndexPromise = null;
     });
@@ -1307,6 +1313,10 @@
       }
 
       if (/^https?:\/\//i.test(rawHref)) {
+        if (currentPath === 'README.md' && /^https:\/\/drrkm\.pages\.dev\/gists\/?$/i.test(rawHref) && !a.querySelector('img')) {
+          a.replaceWith(document.createTextNode(a.textContent || ''));
+          continue;
+        }
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
         continue;
@@ -1376,17 +1386,27 @@
     }
   }
 
-  function updateOneOffBar(currentPath) {
+  function updateOneOffBar(currentPath, root = null) {
     const m = currentPath.match(/^one-offs\/([^/]+)\/README\.md$/);
     if (!m) {
       els.oneOffBar.hidden = true;
       return;
     }
     const slug = m[1];
-    const htmlPath = `one-offs/${slug}/${slug}.html`;
+    let htmlPath = `one-offs/${slug}/${slug}.html`;
+    if (root) {
+      const prefix = `one-offs/${slug}/`;
+      const links = Array.from(root.querySelectorAll('a[href]'))
+        .map((a) => a.getAttribute('href') || '')
+        .filter((h) => h.startsWith(prefix) && /\.html$/i.test(h) && !h.slice(prefix.length).includes('/'));
+      if (links.length && !links.includes(htmlPath)) {
+        htmlPath = links[0];
+      }
+    }
+    const fileName = htmlPath.split('/').pop() || `${slug}.html`;
     els.oneOffLaunch.href = htmlPath;
     els.oneOffDownload.href = htmlPath;
-    els.oneOffDownload.setAttribute('download', `${slug}.html`);
+    els.oneOffDownload.setAttribute('download', fileName);
     els.oneOffBar.hidden = false;
   }
 
@@ -1622,6 +1642,7 @@
       els.content.innerHTML = html;
 
       enhanceArticle(els.content, relPath, hooks);
+      updateOneOffBar(relPath, els.content);
       buildToc(els.content, relPath);
       buildPager(relPath);
 
@@ -1712,11 +1733,13 @@
   }
 
   async function openFileModal(relPath) {
+    const reqId = ++state.modalRequestId;
     const fileName = relPath.split('/').pop() || relPath;
     const ghUrl = `${REPO_WEB}/blob/main/${relPath}`;
 
     try {
       const text = await fetchRepoText(relPath);
+      if (reqId !== state.modalRequestId) return;
       state.modalText = text;
 
       const lines = text === '' ? 0 : text.split(/\r?\n/).length;
@@ -1741,11 +1764,12 @@
       els.fileModalDownload.setAttribute('download', fileName);
 
       if (typeof els.fileModal.showModal === 'function') {
-        els.fileModal.showModal();
+        if (!els.fileModal.open) els.fileModal.showModal();
       } else {
         window.open(ghUrl, '_blank', 'noopener,noreferrer');
       }
     } catch {
+      if (reqId !== state.modalRequestId) return;
       window.open(ghUrl, '_blank', 'noopener,noreferrer');
     }
   }

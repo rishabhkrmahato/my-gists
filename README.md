@@ -240,7 +240,7 @@ Hardened PowerShell 5.1 read-only Simkl AUTH V2 exporter generating incremental 
 **Why a repo instead of GitHub Gists?**
 * **One local folder** instead of scattered hex-ID clones.
 * **Clean links & version history** in one place.
-* **Easy to browse**—open any guide directly on GitHub or grab the raw script.
+* **Interactive or raw**—read in the zero-build [Live Book](https://drrkm.pages.dev/gists), browse directly on GitHub, or grab the raw script.
 
 Licensed under the [MIT License](./LICENSE).
 
