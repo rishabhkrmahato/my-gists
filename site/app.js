@@ -923,12 +923,28 @@
     }
   }
 
+  function stripOuterQuotes(raw) {
+    const trimmed = raw.trim();
+    if (
+      trimmed.length >= 2 &&
+      ((trimmed[0] === '"' && trimmed[trimmed.length - 1] === '"') ||
+        (trimmed[0] === "'" && trimmed[trimmed.length - 1] === "'"))
+    ) {
+      return trimmed.slice(1, -1);
+    }
+    return raw;
+  }
+
   function substituteTemplate(template, inputs, values) {
     let result = template;
     for (const def of inputs) {
       const val = values.get(def.key) ?? '';
-      const replacement = val !== '' ? val : `<${def.key}>`;
-      result = result.split(`<${def.key}>`).join(replacement);
+      if (val === '') continue;
+      const token = `<${def.key}>`;
+      const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(`(["'])${escaped}\\1|${escaped}`, 'g');
+      const unwrapped = stripOuterQuotes(val);
+      result = result.replace(re, (_, quote) => (quote ? `${quote}${unwrapped}${quote}` : val));
     }
     return result;
   }
@@ -939,7 +955,9 @@
     while ((m = singleSpanRe.exec(template)) !== null) {
       const span = m[1];
       for (const def of inputs) {
-        if (span.includes(`<${def.key}>`) && (values.get(def.key) ?? '').includes("'")) {
+        const raw = values.get(def.key) ?? '';
+        const effective = span === `<${def.key}>` ? stripOuterQuotes(raw) : raw;
+        if (span.includes(`<${def.key}>`) && effective.includes("'")) {
           return true;
         }
       }
