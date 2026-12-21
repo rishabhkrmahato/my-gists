@@ -14,7 +14,7 @@
 #####################################################################
 -->
 
-![Entries](https://img.shields.io/badge/Entries-26-22262E?style=for-the-badge)
+![Entries](https://img.shields.io/badge/Entries-27-22262E?style=for-the-badge)
 ![Focus](https://img.shields.io/badge/Focus-Windows_%7C_Android_%7C_Web-2B5B84?style=for-the-badge)
 ![Stack](https://img.shields.io/badge/Stack-FOSS_%26_Native-1F6E50?style=for-the-badge)
 [![Read Online](https://img.shields.io/badge/Read_Online-Live_Book-8F6A2E?style=for-the-badge)](https://drrkm.pages.dev/gists)
@@ -38,12 +38,13 @@
 > **Preface** — A single clean home for utilities too useful to lose and too compact for standalone repositories. Every entry here is self-contained, tested on real machines, and written to stay readable months later.
 
 <details>
-<summary>Fresh Windows PC — Exact Byte-to-Byte Restore Order</summary>
+<summary>Fresh Windows PC — Recommended Setup Order</summary>
 
-1. [**Terminal, Nerd Font, Starship & Shell Profiles**](./configs/terminal/README.md) — Install Windows Terminal, PowerShell 7, Git, `CaskaydiaCove NF`, and Starship, then drop in the 5 config/profile files.
-2. [**VS Code AMOLED Zero-AI Setup**](./configs/vscode/README.md) — Install VS Code + extensions first, then apply the pure-black `#000000` `settings.json`.
-3. **`_bin\` PATH Toolkit & Hotkeys** — Bootstrap [`ai-workflow.md`](./guides/ai-workflow.md) (`ctx`/`xdf`), [`windows-symlink-maker.md`](./guides/windows-symlink-maker.md) (`sym`), [`windows-folder-snapshotter.md`](./guides/windows-folder-snapshotter.md) (`tre`), [`github-auto-backup.md`](./guides/github-auto-backup.md) (`ghbak`), and [`windows-path-toolkit.md`](./guides/windows-path-toolkit.md) (`flash`/`slug`/`rnd` + AHK v2 `shell:startup`).
-4. **Native Media & CLI Utilities** — Set up [`yt-dlp-windows.md`](./guides/yt-dlp-windows.md), [`ffmpeg-recipes.md`](./guides/ffmpeg-recipes.md), and [`windows-cli-oneliners.md`](./guides/windows-cli-oneliners.md).
+1. [**Windows Setup Snapshot & Rebuild**](./guides/windows-setup-snapshot.md) — Capture a read-only audit before wiping, build a versionless WinGet v2.0 `packages.json` + `FRESH_INSTALL.md`, and batch-install core apps in one pass.
+2. [**Terminal, Nerd Font, Starship & Shell Profiles**](./configs/terminal/README.md) — Install Windows Terminal, PowerShell 7, Git, `CaskaydiaCove NF`, and Starship, then drop in the 5 config/profile files.
+3. [**VS Code AMOLED Zero-AI Setup**](./configs/vscode/README.md) — Install VS Code + extensions first, then apply the pure-black `#000000` `settings.json`.
+4. **`_bin\` PATH Toolkit & Hotkeys** — Bootstrap [`ai-workflow.md`](./guides/ai-workflow.md) (`ctx`/`xdf`), [`windows-symlink-maker.md`](./guides/windows-symlink-maker.md) (`sym`), [`windows-folder-snapshotter.md`](./guides/windows-folder-snapshotter.md) (`tre`), [`website-live-preview.md`](./guides/website-live-preview.md) (`prv`), [`home-cloud-copyparty.md`](./guides/home-cloud-copyparty.md) (`party`), [`github-auto-backup.md`](./guides/github-auto-backup.md) (`ghbak`), and [`windows-path-toolkit.md`](./guides/windows-path-toolkit.md) (`flash`/`slug`/`rnd` + AHK v2 `shell:startup`).
+5. **Native Media & CLI Utilities** — Set up [`yt-dlp-windows.md`](./guides/yt-dlp-windows.md), [`ffmpeg-recipes.md`](./guides/ffmpeg-recipes.md), and [`windows-cli-oneliners.md`](./guides/windows-cli-oneliners.md).
 
 </details>
 
@@ -124,6 +125,12 @@ A portable Web Architect + Local Builder loop with helper CLIs for packing repo 
 ▸ [**Windows Maintenance Toolkit**](./guides/windows-maintenance-scripts.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square)  
 Four hardened PowerShell 5.1 maintenance scripts for System Restore checkpoints, filtered Sleep/Wake/BSOD event reports, non-virtual NIC cycling, and guarded UEFI/BIOS reboots.  
 <sub>↳ Direct scripts: [`system-restore-point.ps1`](./scripts/system-restore-point.ps1), [`bsod-power-report.ps1`](./scripts/bsod-power-report.ps1), [`network-refresh.ps1`](./scripts/network-refresh.ps1), & [`boot-bios.ps1`](./scripts/boot-bios.ps1).</sub>
+
+<br>
+
+▸ [**Windows Setup Snapshot & Rebuild**](./guides/windows-setup-snapshot.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- added: 2026-12-21 -->  
+Read-only PowerShell 5.1+ PC audit and 80/20 rebuild playbook with secret redaction, a copy-paste AI prompt for versionless WinGet v2.0 `packages.json` + `FRESH_INSTALL.md`, and a 3-event maintenance rule.  
+<sub>↳ Direct script: [`scripts/windows-setup-audit.ps1`](./scripts/windows-setup-audit.ps1) (standalone; not synced to `_bin\`; zero external dependencies).</sub>
 
 <br>
 
