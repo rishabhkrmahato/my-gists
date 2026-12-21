@@ -11,7 +11,7 @@ Unlock password-protected PDFs (bank statements, payslips, Aadhaar/ID exports) *
 
 ## 1. Install `qpdf` in Termux
 
-*(Requires Termux — Android terminal emulator — from [**F-Droid**](https://f-droid.org/packages/com.termux/) or official [GitHub Releases](https://github.com/termux/termux-app/releases), not the Play Store build; see [Termux setup](../configs/termux/README.md).)*
+*(Requires Termux from [**F-Droid**](https://f-droid.org/packages/com.termux/) or official [GitHub Releases](https://github.com/termux/termux-app/releases), not the Play Store build; see [Termux setup](../configs/termux/README.md).)*
 
 Grant storage access first (tap **Allow** on the Android prompt):
 
@@ -31,9 +31,10 @@ pkg update && pkg upgrade -y && pkg install qpdf -y
 
 Move into your `Downloads` folder and run `qpdf` with **single quotes** around the password so special characters like `$`, `!`, or spaces aren't interpreted by Bash:
 
+<!-- inputs: PASSWORD="PDF Password|YOUR_PASSWORD", IN_PDF="Locked PDF|locked.pdf", OUT_PDF="Output PDF|unlocked.pdf" -->
 ```bash
 cd ~/storage/downloads
-qpdf --password='YOUR_PASSWORD' --decrypt "locked.pdf" "unlocked.pdf"
+qpdf --password='<PASSWORD>' --decrypt "<IN_PDF>" "<OUT_PDF>"
 ```
 
 * **`unlocked.pdf`** is saved cleanly in the same folder with encryption permanently removed.
@@ -44,13 +45,14 @@ qpdf --password='YOUR_PASSWORD' --decrypt "locked.pdf" "unlocked.pdf"
 ## 3. Privacy & Windows Equivalent
 
 * **Offline privacy:** Sensitive documents like bank statements and tax PDFs never leave your device—everything runs locally in memory/storage.
-* **Windows equivalent:** Install `qpdf` via [WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/) (Windows package manager):
+* **Windows equivalent:** Install `qpdf` via [WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/):
   ```powershell
   winget install --id QPDF.QPDF -e
   ```
   **Close and reopen PowerShell** so `qpdf` is on `PATH`, then decrypt in **PowerShell**:
+  <!-- inputs: PASSWORD="PDF Password|YOUR_PASSWORD", IN_PDF="Locked PDF|locked.pdf", OUT_PDF="Output PDF|unlocked.pdf" -->
   ```powershell
-  qpdf --password='YOUR_PASSWORD' --decrypt "locked.pdf" "unlocked.pdf"
+  qpdf --password='<PASSWORD>' --decrypt "<IN_PDF>" "<OUT_PDF>"
   ```
   *(Note: Single quotes `'...'` work in **PowerShell** and **Bash/Termux**—do **not** use single quotes in Windows CMD, where `cmd.exe` passes `'` as a literal character inside the password.)*
 

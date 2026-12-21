@@ -8,8 +8,8 @@ A zero-wrapper, single-command approach for grabbing SoundCloud tracks, sets, an
 
 ## Prerequisites
 
-* [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) (media downloader CLI) installed — see [`yt-dlp` on Windows](./yt-dlp-windows.md) or [`yt-dlp` on Termux](./yt-dlp-termux.md) ([Termux](https://f-droid.org/packages/com.termux/), Android terminal emulator).
-* **[`ffmpeg`](https://ffmpeg.org/) (multimedia muxer/transcoder) on `PATH`** — required for `--embed-thumbnail` and `-x --audio-format m4a`.
+* [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) installed — see [`yt-dlp` on Windows](./yt-dlp-windows.md) or [`yt-dlp` on Termux](./yt-dlp-termux.md).
+* **[`ffmpeg`](https://ffmpeg.org/) on `PATH`** — required for `--embed-thumbnail` and `-x --audio-format m4a`.
 
 ---
 
@@ -21,6 +21,7 @@ If you use a global `yt-dlp` config (like the Windows or Termux guides in this r
 
 ## 1. Core Command (Windows & Termux)
 
+<!-- inputs: SOUNDCLOUD_URL="SoundCloud track or playlist URL" -->
 ```bash
 yt-dlp --ignore-config -f "bestaudio/best" --embed-thumbnail --embed-metadata -o "%(uploader)s - %(title)s.%(ext)s" "<SOUNDCLOUD_URL>"
 ```
@@ -28,6 +29,7 @@ yt-dlp --ignore-config -f "bestaudio/best" --embed-thumbnail --embed-metadata -o
 ### Useful Additions
 
 * **Force `.m4a` or `.opus` if your player dislikes raw stream containers:**
+  <!-- inputs: SOUNDCLOUD_URL="SoundCloud track or playlist URL" -->
   ```bash
   yt-dlp --ignore-config -f "bestaudio/best" -x --audio-format m4a --embed-thumbnail --embed-metadata -o "%(uploader)s - %(title)s.%(ext)s" "<SOUNDCLOUD_URL>"
   ```

@@ -2,7 +2,7 @@
 
 # Best Quality `yt-dlp` on Termux (Highest Bitrate + Non-DRC Audio)
 
-A zero-script, native [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) (media downloader CLI) setup for Android using [Termux](https://f-droid.org/packages/com.termux/) (Android terminal emulator; Windows sibling: [`yt-dlp` on Windows](./yt-dlp-windows.md)). Once configured, running `yt-dlp "<URL>"` automatically grabs the **original-language, highest-bitrate (`tbr`) video + highest-bitrate non-DRC audio** (skipping YouTube's "Stable Volume" `-drc` compressed tracks and AI auto-dubs), merges them into `.mp4`, and saves straight to your phone's `Downloads` folder.
+A zero-script, native [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) setup for Android using [Termux](https://f-droid.org/packages/com.termux/) (Windows sibling: [`yt-dlp` on Windows](./yt-dlp-windows.md)). Once configured, running `yt-dlp "<URL>"` automatically grabs the **original-language, highest-bitrate (`tbr`) video + highest-bitrate non-DRC audio** (skipping YouTube's "Stable Volume" `-drc` compressed tracks and AI auto-dubs), merges them into `.mp4`, and saves straight to your phone's `Downloads` folder.
 
 ---
 
@@ -15,7 +15,7 @@ A zero-script, native [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) (media downlo
    ```bash
    termux-setup-storage
    ```
-2. Update packages *(press **Enter** if prompted about keeping default config files)* and install [Python](https://www.python.org/) (runtime), [FFmpeg](https://ffmpeg.org/) (multimedia muxer), [Deno](https://deno.com/) (JS runtime), and `yt-dlp[default]`:
+2. Update packages *(press **Enter** if prompted about keeping default config files)* and install [Python](https://www.python.org/), [FFmpeg](https://ffmpeg.org/), [Deno](https://deno.com/), and `yt-dlp[default]`:
    ```bash
    pkg update && pkg upgrade -y && pkg install python ffmpeg deno -y && pip install -U "yt-dlp[default]"
    ```
@@ -59,6 +59,7 @@ EOF
    Look at the top lines for `[debug] User config ".../.config/yt-dlp/config"` and `[debug] JS runtimes: deno-...` *(ignore the expected `ERROR: You must provide at least one URL.` at the end)*.
 
 2. **Test format selection without downloading:**
+   <!-- inputs: URL="Video or Playlist URL" -->
    ```bash
    yt-dlp --simulate --no-playlist "<URL>"
    ```

@@ -21,7 +21,7 @@ py --version
 
 If Python is not installed yet:
 * **Fastest:** Run `python` in PowerShell to open the official Microsoft Store Python 3 installer, **or**
-* **Via [winget](https://learn.microsoft.com/en-us/windows/package-manager/winget/) (Windows Package Manager) / official installer:** Run `winget search --id Python.Python.3` and install the exact latest ID shown (for example, `winget install --id Python.Python.3.13 -e`—replace `3.x` with the real version ID), or download the official installer, then close and reopen your terminal.
+* **Via [winget](https://learn.microsoft.com/en-us/windows/package-manager/winget/) / official installer:** Run `winget search --id Python.Python.3` and install the exact latest ID shown (for example, `winget install --id Python.Python.3.13 -e`—replace `3.x` with the real version ID), or download the official installer, then close and reopen your terminal.
 
 *(No `pip install` needed — the script uses Python's built-in standard library only. On macOS/Linux, run `python3 bookmarks-to-txt-csv.py ...`.)*
 
@@ -43,8 +43,9 @@ Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/risha
 ```
 
 ### Option A — Pass the file directly
+<!-- inputs: HTML_PATH="Path to bookmarks.html|C:\Users\You\Downloads\bookmarks.html" -->
 ```powershell
-py bookmarks-to-txt-csv.py "C:\path\to\bookmarks.html"
+py bookmarks-to-txt-csv.py "<HTML_PATH>"
 ```
 
 ### Option B — Interactive prompt (supports drag & drop)

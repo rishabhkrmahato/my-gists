@@ -4,7 +4,7 @@
 
 Restore original **EXIF / MP4 metadata dates** and filesystem **`Date Modified`** timestamps across thousands of WhatsApp media files directly on Android—**in place, with zero root, zero Developer Options, no USB copy, and no 50-file app paywalls**.
 
-Works for **Standard (Personal) WhatsApp**, **WhatsApp Business**, and legacy `/sdcard/WhatsApp` folders (including `Sent/`, `Private/`, and weekly Voice Notes subfolders). Every command in this guide is formatted as a **single line** so it is easy to copy-paste into [Termux](https://f-droid.org/packages/com.termux/) (Android terminal emulator) on a phone.
+Works for **Standard (Personal) WhatsApp**, **WhatsApp Business**, and legacy `/sdcard/WhatsApp` folders (including `Sent/`, `Private/`, and weekly Voice Notes subfolders). Every command in this guide is formatted as a **single line** so it is easy to copy-paste into [Termux](https://f-droid.org/packages/com.termux/) on a phone.
 
 ---
 
@@ -29,7 +29,7 @@ Fortunately, WhatsApp embeds the original send/receive date straight into standa
 | **Images** (`Sent/`, `Private/`) | `IMG-YYYYMMDD-WAxxxx.jpg` | [ExifTool](https://exiftool.org/) (metadata read/write CLI) | Internal EXIF dates (`AllDates`) + `Date Modified` |
 | **Videos** (`Sent/`, `Private/`) | `VID-YYYYMMDD-WAxxxx.mp4` | `ExifTool` | Internal MP4/QuickTime dates + `Date Modified` |
 | **Animated GIFs** & **Video Notes** | `VID-YYYYMMDD-WAxxxx.mp4` | `ExifTool` | Internal MP4/QuickTime dates + `Date Modified` |
-| **Audio** (`Sent/`, `Private/`) | `AUD-YYYYMMDD-WAxxxx.opus` / `.mp3` / `.m4a` | [Perl](https://www.perl.org/) (`utime`; scripting language bundled with ExifTool) | Filesystem `Date Modified` (safe for `.opus`/`.mp3`) |
+| **Audio** (`Sent/`, `Private/`) | `AUD-YYYYMMDD-WAxxxx.opus` / `.mp3` / `.m4a` | [Perl](https://www.perl.org/) (`utime`) | Filesystem `Date Modified` (safe for `.opus`/`.mp3`) |
 | **Voice Notes** (`YYYYWW/` subfolders) | `PTT-YYYYMMDD-WAxxxx.opus` / `.m4a` | `Perl` (`utime`) | Filesystem `Date Modified` (safe for `.opus`) |
 | **Stickers** | `STK-YYYYMMDD-WAxxxx.webp` | `Perl` (`utime`) | Filesystem `Date Modified` (won't break animated WebP) |
 | **Documents** *(WhatsApp-named)* | `DOC-YYYYMMDD-WAxxxx.<ext>` | `Perl` (`utime`) | Filesystem `Date Modified` |
@@ -115,6 +115,7 @@ ls "$BASE"/WhatsApp*Images | head -n 5
 
 Pick one filename from that output (e.g., `IMG-20240512-WA0003.jpg`), set `<SUBFOLDER>` (`WhatsApp Images` vs `WhatsApp Business Images`) and `<TEST_FILE>`, and run:
 
+<!-- inputs: SUBFOLDER="Images folder|WhatsApp Images", TEST_FILE="Photo filename|IMG-20240512-WA0003.jpg" -->
 ```bash
 exiftool -overwrite_original_in_place '-AllDates<${filename;s/WA.*//} 12:00:00' '-FileModifyDate<${filename;s/WA.*//} 12:00:00' "$BASE/<SUBFOLDER>/<TEST_FILE>"
 ```

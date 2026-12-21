@@ -8,8 +8,9 @@ Lean, built-in or zero-bloat terminal tricks for Windows 10/11—no GUI bloat or
 
 ## 1. Direct Terminal Downloader (`curl.exe`)
 
-Windows ships native [curl](https://curl.se/) (`curl.exe`, command-line transfer tool) out of the box (unlike PowerShell's `curl` alias for `Invoke-WebRequest`). Use this one-liner for reliable, resumable, retry-safe downloads:
+Windows ships native [curl](https://curl.se/) (`curl.exe`) out of the box (unlike PowerShell's `curl` alias for `Invoke-WebRequest`). Use this one-liner for reliable, resumable, retry-safe downloads:
 
+<!-- inputs: URL="Direct file URL" -->
 ```powershell
 curl.exe -fLJO --progress-bar -C - --retry 5 --retry-all-errors --retry-delay 2 "<URL>"
 ```
@@ -50,11 +51,12 @@ For the repo's full Windows Terminal / PowerShell profile setup, see [`configs/t
 
 ## 2. Split & Rejoin Large Files (`7z`)
 
-Requires [7-Zip](https://www.7-zip.org/) (open-source file archiver; install via [winget](https://learn.microsoft.com/en-us/windows/package-manager/winget/), Windows Package Manager: `winget install --id 7zip.7zip -e`) on `PATH` (**close and reopen your terminal** after installing; if `7z` still isn't on `PATH` yet, replace `7z` with `& "C:\Program Files\7-Zip\7z.exe"`).
+Requires [7-Zip](https://www.7-zip.org/) (`winget install --id 7zip.7zip -e` via [winget](https://learn.microsoft.com/en-us/windows/package-manager/winget/)) on `PATH` (**close and reopen your terminal** after installing; if `7z` still isn't on `PATH` yet, replace `7z` with `& "C:\Program Files\7-Zip\7z.exe"`).
 
 * **Zero-CPU store split** (100 MB chunks, instant — ideal for already-compressed `.iso`/`.mp4`/`.zip`):
+  <!-- inputs: CHUNK="Chunk size|100m", ARCHIVE="Archive name|archive.7z", TARGET="File or folder|bigfile.iso" -->
   ```powershell
-  7z a -v100m -mx=0 "archive.7z" "bigfile.iso"
+  7z a -v<CHUNK> -mx=0 "<ARCHIVE>" "<TARGET>"
   ```
 * **Compressed split:** Drop `-mx=0`:
   ```powershell

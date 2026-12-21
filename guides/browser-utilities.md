@@ -8,7 +8,7 @@ Lightweight, zero-extension browser helpers: a DevTools console exporter for Net
 
 ## 1. Netflix → Simkl Viewing Activity Exporter
 
-Exports your watched Netflix titles into a deduplicated, UTF-8 BOM CSV (`netflix-ratings-seen.csv`) ready for the [Simkl](https://simkl.com/) (media tracker) CSV importer.
+Exports your watched Netflix titles into a deduplicated, UTF-8 BOM CSV (`netflix-ratings-seen.csv`) ready for the [Simkl](https://simkl.com/) CSV importer.
 
 > **Direct script file:** [`scripts/netflix-simkl-exporter.js`](../scripts/netflix-simkl-exporter.js)
 
@@ -20,7 +20,8 @@ Exports your watched Netflix titles into a deduplicated, UTF-8 BOM CSV (`netflix
 4. Wait while the script scrolls and clicks **Show More** until all entries load—`netflix-ratings-seen.csv` downloads automatically.
 5. Import the downloaded CSV on [Simkl's CSV importer](https://simkl.com/apps/import/csv/).
 
-> **Tip:** If Netflix changes its page markup, right-click any title row on Viewing Activity → **Inspect**, copy its updated CSS selector, and update `CONFIG.titleSelector` at the top of `netflix-simkl-exporter.js`.
+> [!TIP]
+> **If Netflix changes its page markup:** right-click any title row on Viewing Activity → **Inspect**, copy its updated CSS selector, and update `CONFIG.titleSelector` at the top of `netflix-simkl-exporter.js`.
 
 ---
 
@@ -49,7 +50,7 @@ javascript:(()=>{const toast=m=>{const d=document.createElement('div');d.textCon
 
 ## 3. Reddit Media Grabber
 
-Extracts full-resolution image and GIF URLs from the active Reddit post (piercing Shadow DOM galleries and preferring `i.redd.it` originals with `preview.redd.it` fallbacks), generates a single-line PowerShell 5.1 (or Bash/[Termux](https://termux.dev/), Android terminal emulator) `curl.exe` / `curl` download command, and copies it to your clipboard.
+Extracts full-resolution image and GIF URLs from the active Reddit post (piercing Shadow DOM galleries and preferring `i.redd.it` originals with `preview.redd.it` fallbacks), generates a single-line PowerShell 5.1 (or Bash/[Termux](https://termux.dev/)) `curl.exe` / `curl` download command, and copies it to your clipboard.
 
 > **Direct script file:** [`scripts/reddit-media-grabber.js`](../scripts/reddit-media-grabber.js)
 
@@ -70,7 +71,7 @@ Save [`scripts/reddit-media-grabber.js`](../scripts/reddit-media-grabber.js) onc
 
 ### Option C — Android Chrome Bookmarklet (`!rdl`) + Termux
 
-**Prerequisite (one-time):** Set up Termux using [`configs/termux/README.md`](../configs/termux/README.md) (for `curl`, storage access, 1-tap `PASTE`, and optional [Termux:API](https://github.com/termux/termux-api) — Android system bridge — for Gallery auto-scan).
+**Prerequisite (one-time):** Set up Termux using [`configs/termux/README.md`](../configs/termux/README.md) (for `curl`, storage access, 1-tap `PASTE`, and optional [Termux:API](https://github.com/termux/termux-api) for Gallery auto-scan).
 
 **1-Time Bookmark Setup:**
 1. Bookmark any page in Chrome Android → tap **Edit**.
