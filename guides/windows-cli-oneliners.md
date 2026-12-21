@@ -79,3 +79,25 @@ Requires [7-Zip](https://www.7-zip.org/) (`winget install --id 7zip.7zip -e` via
   ```powershell
   systeminfo | findstr /B /C:"Original Install Date"
   ```
+
+---
+
+## 4. Count Lines of Code (LOC)
+
+* **Single file (native PowerShell)** — matches GitHub's `lines (loc)` count (total vs non-blank lines):
+  <!-- inputs: FILE="File path|.\file.ext" -->
+  ```powershell
+  $l = [IO.File]::ReadAllLines((Resolve-Path "<FILE>")); "$($l.Count) lines ($(@($l | Where-Object { $_.Trim() }).Count) loc)"
+  ```
+* **Full repo / folder ([`scc`](https://github.com/boyter/scc), fast code counter)** — install via `winget install -e --id BenBoyter.scc` (**close and reopen your terminal** afterward):
+  <!-- copy: lines -->
+  ```powershell
+  # Repo summary (skip COCOMO estimate)
+  scc . --no-cocomo
+
+  # Per-file breakdown
+  scc . --by-file --no-cocomo
+
+  # Single file
+  scc file.ext
+  ```
