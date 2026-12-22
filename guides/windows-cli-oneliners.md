@@ -101,3 +101,49 @@ Requires [7-Zip](https://www.7-zip.org/) (`winget install --id 7zip.7zip -e` via
   # Single file
   scc file.ext
   ```
+
+---
+
+## 5. Compare Two Folders (1-to-1, Zero-Install)
+
+Read-only folder diffs using already-installed `git` ([Git for Windows](https://git-scm.com/downloads/win)) or Windows-native `robocopy /L`—no dedicated diff tools required.
+
+| Method | Compares | Best For | Empty Dirs |
+| --- | --- | --- | --- |
+| `git diff --no-index` | True byte-for-byte contents | Code, docs, medium folders | Skipped |
+| `robocopy /L` | Size + modified timestamp (not hashed) | Multi-GB media/backup trees | Caught without `/NDL` |
+
+### Byte-for-Byte (`git diff --no-index`)
+
+<!-- inputs: DIR_A="Folder A|C:\FolderA", DIR_B="Folder B|D:\FolderB" -->
+```powershell
+git --no-pager diff --no-index --name-status --no-renames --no-ext-diff --no-textconv -- "<DIR_A>" "<DIR_B>"
+```
+
+* **Labels:** `M` = modified content (catches 1-byte edits even with identical size and timestamp) · `A` = only in Folder B (recurses into B-only subfolders) · `D` = only in Folder A.
+* **Exit codes:** `0` = identical (or only empty-folder diffs) · `1` = differences found.
+* **Flags:** `--no-renames` disables move guessing · `--no-ext-diff --no-textconv` skips custom diff drivers for raw bytes · `--` stops paths starting with `-` from parsing as flags. Git prints Windows paths quoted with mixed slashes (e.g. `"C:\\...\\FolderA/mod.bin"`).
+
+### Fast Metadata Check (`robocopy /L`, Read-Only)
+
+<!-- inputs: DIR_A="Folder A|C:\FolderA", DIR_B="Folder B|D:\FolderB" -->
+```powershell
+robocopy "<DIR_A>" "<DIR_B>" /L /E /XJ /NJH /NJS /NDL /NS /NP /R:0 /W:0
+```
+
+* **Labels:** `New File` = only in Folder A · `*EXTRA File` = only in Folder B · `Newer` / `Older` = A's timestamp vs. B's · `Changed` = different size, same timestamp.
+* **Exit codes (bitmask):** `0` = no file diffs or B-extras (an A-only empty dir also exits `0`) · `1` = A-side file diffs (`New File`, `Newer`, `Older`, `Changed`) · `2` = extras in B (fires even when `/NDL` hides an empty `*EXTRA Dir`) · `3` = `1` + `2` (both) · `8+` = copy/read error.
+* **Flags:** `/L` = list only (zero writes) · `/E` = include subdirs & empty dirs · `/XJ` = skip junctions/reparse loops · `/NJH /NJS /NDL /NS /NP` = quiet headers, summary, dir list, sizes, and progress · `/R:0 /W:0` = no retries on locked files.
+
+> [!WARNING]
+> - **No trailing `\` inside quotes:** Write `"C:\FolderA"`, not `"C:\FolderA\"` (Tab-completion adds one, escaping the closing quote). For drive roots, double it: `"D:\\"`.
+> - **Why `/E /L` over `/MIR /L`:** Both report identical extras, but accidentally omitting `/L` with `/MIR` purges Folder B—`/E` never deletes anything.
+
+<details>
+<summary>Robocopy modifiers & GUI / checksum alternatives</summary>
+
+* **Empty folders:** Drop `/NDL` to print empty-folder mismatches (`New Dir` / `*EXTRA Dir`, plus every dir header). Robocopy does not list files inside an `*EXTRA Dir`—swap Folder A and B to inspect inside it.
+* **FAT32 / exFAT USB drives:** Add `/FFT` for 2-second timestamp tolerance.
+* **GUI diff or multi-GB checksums:** Use [WinMerge](https://winmerge.org/) (Full Contents mode) or [rclone](https://rclone.org/) (`rclone check --checksum`).
+
+</details>
