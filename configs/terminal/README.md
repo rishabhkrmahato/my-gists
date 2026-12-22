@@ -34,6 +34,7 @@ Copy each file to its corresponding Windows location (launch Windows Terminal on
 
 - [`settings.json`](./settings.json) → `%LOCALAPPDATA%\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json`
   *(Tuned with `font.size: 14` + `cellHeight: "1.2"` so [`prv`](../../guides/website-live-preview.md)'s 18–20 row QR + hotkeys fit inside default 50% Quake Mode without manual `Ctrl+-` zooming.)*
+  *(`Ctrl+V` is unbound from Windows Terminal so PSReadLine handles multi-line pastes cleanly; `Ctrl+Shift+V` and `Shift+Insert` remain Terminal paste defaults for CMD/other shells.)*
 - [`starship.toml`](./starship.toml) → `%USERPROFILE%\.config\starship.toml`
 - [`Microsoft.PowerShell_profile.ps1`](./Microsoft.PowerShell_profile.ps1) → `$PROFILE` *(PowerShell 7 `pwsh`)*
 - [`.bashrc`](./.bashrc) & [`.bash_profile`](./.bash_profile) → `%USERPROFILE%\` *(Git Bash)*
