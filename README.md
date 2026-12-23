@@ -165,7 +165,7 @@ Two-tier Windows home cloud (`view` read-only + hidden `admin` volume) with rout
 <br>
 
 ▸ [**Flash Thoughts & Windows PATH Toolkit**](./guides/windows-path-toolkit.md) &nbsp;![Windows · PowerShell & AHK](https://img.shields.io/badge/Windows_%C2%B7_PS_%26_AHK-5C4B8A?style=flat-square) <!-- added: 2026-12-15 --> <!-- updated: 2026-12-23 -->  
-`flash` instant thought capture (`Ctrl+Alt+F` multi-line popup, timestamped CLI notes, `-ai` merge bundler) paired with Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N`, `Win+~` Quake cold-start, `Ctrl+Alt+R`).  
+`flash` single-file thought capture (dark `Ctrl+Alt+F` popup, TrueColor CLI, `-ai` verbatim sorter + `-raw`/`-undo`) paired with Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N`, `Win+~` Quake cold-start, `Ctrl+Alt+R`).  
 <sub>↳ Direct scripts: [`flash.ps1`](./scripts/flash.ps1), [`flash-key.ahk`](./scripts/flash-key.ahk), [`terminal-and-newfile.ahk`](./scripts/terminal-and-newfile.ahk), & [`rnd-key.ahk`](./scripts/rnd-key.ahk) (synced byte-identical with `_bin\`).</sub>
 
 <br>

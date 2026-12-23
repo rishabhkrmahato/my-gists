@@ -2,7 +2,7 @@
 
 # Flash Thoughts & Windows PATH Toolkit
 
-A lightweight, zero-dependency Windows `PATH` toolkit combining **Flash Thoughts** (instant CLI & `Ctrl+Alt+F` multi-line thought capture + AI merge bundler) with Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N/R`, `Win+~`).
+A lightweight, zero-dependency Windows `PATH` toolkit combining **Flash Thoughts** (instant CLI & `Ctrl+Alt+F` multi-line thought capture + AI verbatim sorter) with Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N/R`, `Win+~`).
 
 Direct scripts: [`flash.ps1`](../scripts/flash.ps1) · [`flash-key.ahk`](../scripts/flash-key.ahk) · [`terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk) · [`rnd-key.ahk`](../scripts/rnd-key.ahk)
 
@@ -12,13 +12,13 @@ Prerequisites: Windows PowerShell 5.1+ (built-in), [AutoHotkey v2](https://www.a
 
 ## 1. Flash Thoughts (Flagship)
 
-Capture fleeting ideas in under two seconds from any window or terminal, append them with `[dd-MM-yyyy HH:mm]` timestamps to `Documents\FlashThoughts\flash.txt` (overridable via `FLASH_DIR`), and periodically fold them into a curated `master-ideas.md`.
+Capture fleeting ideas in under two seconds from any window or terminal, append them with `[dd-MM-yyyy HH:mm]` timestamps to `Documents\FlashThoughts\flash.txt` (overridable via `FLASH_DIR`), and triage them in place inside one file with `flash -ai`.
 
 Scripts: [`scripts/flash.ps1`](../scripts/flash.ps1) & [`scripts/flash-key.ahk`](../scripts/flash-key.ahk)
 
 ### Fast-Capture Loop
 
-1. **Anywhere in Windows (`Ctrl+Alt+F`):** [`flash-key.ahk`](../scripts/flash-key.ahk) opens a compact, always-on-top multi-line popup (`Ctrl+Enter` saves, `Esc` cancels, tooltip confirms `[dd-MM-yyyy HH:mm]`).
+1. **Anywhere in Windows (`Ctrl+Alt+F`):** [`flash-key.ahk`](../scripts/flash-key.ahk) opens a dark, always-on-top multi-line popup with a muted recent-entry preview, `Ctrl+O` quick-open (`flash.txt`), `Ctrl+Backspace` word delete, and a proactive amber warning strip if an unsaved `flash.txt` tab is open in VS Code (`Ctrl+Enter` saves, `Esc` cancels, focus returns to your prior window).
 2. **In any terminal (`flash <idea>`):** [`flash.ps1`](../scripts/flash.ps1) logs single-line thoughts immediately, accepts piped stdin (`"line 1","line 2" | flash`), or reads the clipboard (`flash -p`).
 3. **Preserve special shell characters:** Single-argument flags are only matched when passed alone (`flash -o` opens the file, whereas `flash fix -o flag handling` saves verbatim). Use `-n` to force-save literal flag tokens (`flash -n -o`), or use `-i` / `-p` / `Ctrl+Alt+F` for notes containing `( ) % & $`.
 
@@ -27,37 +27,34 @@ Scripts: [`scripts/flash.ps1`](../scripts/flash.ps1) & [`scripts/flash-key.ahk`]
 | Command | Action |
 | :--- | :--- |
 | `flash <idea>` | Append a timestamped `[dd-MM-yyyy HH:mm]` entry to `flash.txt` |
-| `flash` | Print the last 10 entries from `flash.txt` |
+| `flash` | Print the last 10 entries from `flash.txt` (with section header) |
 | `flash -i` | Interactive multi-line capture (empty line saves, `Ctrl+C` cancels) |
 | `flash -p` | Save current clipboard text (preserves multi-line indentation) |
 | `<input> \| flash` | Save PowerShell pipeline or redirected stdin text |
 | `flash -o` | Open `flash.txt` ([VS Code](https://code.visualstudio.com/) → [Notepad++](https://notepad-plus-plus.org/) (lightweight Windows editor) → Notepad fallback; [VS Code config](../configs/vscode/README.md)) |
-| `flash -m` | Open `master-ideas.md` |
-| `flash -ai` | Copy AI merge prompt + `master-ideas.md` + `flash.txt` to clipboard |
+| `flash -ai` | Copy verbatim sorter bundle (`flash.txt` + prompt) and open `[R] Replace / [C] Clear / [Enter] Exit` loop |
+| `flash -raw` | Copy raw `flash.txt` directly to clipboard (non-blocking, zero prompt) |
 | `flash -clear` | Prompt `y/N`, back up `flash.txt` to `flash.bak`, and clear `flash.txt` |
-| `flash -n <text>` | Force-save text verbatim (e.g. `flash -n -o`) |
-| `flash -h` | Show quick guide |
+| `flash -undo` | Preview line counts and atomically swap `flash.txt` ↔ `flash.bak` (`y/N`) |
+| `flash -n <text>` | Force-save text verbatim (e.g. `flash -n -raw`) |
+| `flash -h` | Show rounded-box TrueColor quick guide |
 
-### Weekly AI Merge Workflow (`-ai`)
+### Weekly AI Triage Workflow (`-ai`)
 
-1. Bundle `master-ideas.md` + `flash.txt` + merge prompt to clipboard:
+1. Copy the verbatim sorter bundle to your clipboard and start the wait loop:
 
    ```powershell
    flash -ai
    ```
 
-2. Paste into your AI chat (optionally appending mobile/extra notes under the bottom header; the prompt asks for a 4-backtick fence so inner code blocks never break).
+2. Paste into your AI chat (append any mobile/Keep notes below the bottom heading). The prompt instructs the AI to group lines verbatim under `=== PROJECT / TOPIC ===` headings inside one 4-backtick fence without rewriting or dropping anything.
 
-3. Open `master-ideas.md`, paste the updated list, and save:
+3. Copy the sorted block from the AI and press **`R`** back in the waiting terminal: `flash -ai` blocks accidental re-pasting of the outgoing bundle, strips only the outer fence, preserves any new thoughts captured via `Ctrl+Alt+F` while waiting, previews line counts (with a `<50%` shrink alert), backs up the previous `flash.txt` to `flash.bak`, and atomically replaces `flash.txt`. (Press **`C`** to back up and clear instead, or **`Enter`/`Esc`** to exit.)
 
-   ```powershell
-   flash -m
-   ```
-
-4. Safely rotate `flash.txt` (backs up to `flash.bak` first):
+4. Need to roll back the last replace or clear? Atomically swap `flash.txt` and `flash.bak`:
 
    ```powershell
-   flash -clear
+   flash -undo
    ```
 
 > [!NOTE]
