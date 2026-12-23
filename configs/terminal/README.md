@@ -4,7 +4,7 @@
 
 AMOLED Minimal [Windows Terminal](https://github.com/microsoft/terminal) configuration paired with a clean [Starship](https://starship.rs/) (cross-shell prompt), [PowerShell 7](https://github.com/PowerShell/PowerShell) (`pwsh`; [PSReadLine](https://github.com/PowerShell/PSReadLine) + `OSC 9;9` pane path inheritance), and [Git for Windows](https://git-scm.com/download/win) (Git Bash) profiles.
 
-*(Pairs with standalone CLI helpers like [`slug`](../../scripts/slug.ps1) in [`Flash Thoughts & Windows PATH Toolkit`](../../guides/windows-path-toolkit.md).)*
+*(Pairs with [`Flash Thoughts & Windows PATH Toolkit`](../../guides/windows-path-toolkit.md) and `;;slug` / `;;rnd` in [`Windows Text Expander`](../../guides/windows-text-expander.md).)*
 
 ---
 

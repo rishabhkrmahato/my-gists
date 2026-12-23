@@ -14,7 +14,7 @@
 #####################################################################
 -->
 
-![Entries](https://img.shields.io/badge/Entries-27-22262E?style=for-the-badge)
+![Entries](https://img.shields.io/badge/Entries-28-22262E?style=for-the-badge)
 ![Focus](https://img.shields.io/badge/Focus-Windows_%7C_Android_%7C_Web-2B5B84?style=for-the-badge)
 ![Stack](https://img.shields.io/badge/Stack-FOSS_%26_Native-1F6E50?style=for-the-badge)
 [![Read Online](https://img.shields.io/badge/Read_Online-Live_Book-8F6A2E?style=for-the-badge)](https://drrkm.pages.dev/gists)
@@ -43,7 +43,7 @@
 1. [**Windows Setup Snapshot & Rebuild**](./guides/windows-setup-snapshot.md) — Capture a read-only audit before wiping, build a versionless WinGet v2.0 `packages.json` + `FRESH_INSTALL.md`, and batch-install core apps in one pass.
 2. [**Terminal, Nerd Font, Starship & Shell Profiles**](./configs/terminal/README.md) — Install Windows Terminal, PowerShell 7, Git, `CaskaydiaCove NF`, and Starship, then drop in the 5 config/profile files.
 3. [**VS Code AMOLED Zero-AI Setup**](./configs/vscode/README.md) — Install VS Code + extensions first, then apply the pure-black `#000000` `settings.json`.
-4. **`_bin\` PATH Toolkit & Hotkeys** — Bootstrap [`ai-workflow.md`](./guides/ai-workflow.md) (`ctx`/`xdf`), [`windows-symlink-maker.md`](./guides/windows-symlink-maker.md) (`sym`), [`windows-folder-snapshotter.md`](./guides/windows-folder-snapshotter.md) (`tre`), [`website-live-preview.md`](./guides/website-live-preview.md) (`prv`), [`home-cloud-copyparty.md`](./guides/home-cloud-copyparty.md) (`party`), [`github-auto-backup.md`](./guides/github-auto-backup.md) (`ghbak`), and [`windows-path-toolkit.md`](./guides/windows-path-toolkit.md) (`flash`/`slug`/`rnd` + AHK v2 `shell:startup`).
+4. **`_bin\` PATH Toolkit & Hotkeys** — Bootstrap [`ai-workflow.md`](./guides/ai-workflow.md) (`ctx`/`xdf`), [`windows-symlink-maker.md`](./guides/windows-symlink-maker.md) (`sym`), [`windows-folder-snapshotter.md`](./guides/windows-folder-snapshotter.md) (`tre`), [`website-live-preview.md`](./guides/website-live-preview.md) (`prv`), [`home-cloud-copyparty.md`](./guides/home-cloud-copyparty.md) (`party`), [`github-auto-backup.md`](./guides/github-auto-backup.md) (`ghbak`), [`windows-path-toolkit.md`](./guides/windows-path-toolkit.md) (`flash` + AHK v2 `shell:startup`), and [`windows-text-expander.md`](./guides/windows-text-expander.md) (`;;` AHK v2 expander).
 5. **Native Media & CLI Utilities** — Set up [`yt-dlp-windows.md`](./guides/yt-dlp-windows.md), [`ffmpeg-recipes.md`](./guides/ffmpeg-recipes.md), and [`windows-cli-oneliners.md`](./guides/windows-cli-oneliners.md).
 
 </details>
@@ -164,9 +164,15 @@ Two-tier Windows home cloud (`view` read-only + hidden `admin` volume) with rout
 
 <br>
 
-▸ [**Flash Thoughts & Windows PATH Toolkit**](./guides/windows-path-toolkit.md) &nbsp;![Windows · PowerShell & AHK](https://img.shields.io/badge/Windows_%C2%B7_PS_%26_AHK-5C4B8A?style=flat-square) <!-- added: 2026-12-15 -->  
-`flash` instant thought capture (`Ctrl+Alt+F` multi-line popup, timestamped CLI notes, `-ai` merge bundler) paired with Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N`, `Win+~` Quake cold-start, `Ctrl+Alt+R`) and `slug`/`rnd` clipboard micro-CLIs.  
-<sub>↳ Direct scripts: [`flash.ps1`](./scripts/flash.ps1), [`flash-key.ahk`](./scripts/flash-key.ahk), [`terminal-and-newfile.ahk`](./scripts/terminal-and-newfile.ahk), [`slug.ps1`](./scripts/slug.ps1), [`rnd.ps1`](./scripts/rnd.ps1), & [`rnd-key.ahk`](./scripts/rnd-key.ahk) (synced byte-identical with `_bin\`).</sub>
+▸ [**Flash Thoughts & Windows PATH Toolkit**](./guides/windows-path-toolkit.md) &nbsp;![Windows · PowerShell & AHK](https://img.shields.io/badge/Windows_%C2%B7_PS_%26_AHK-5C4B8A?style=flat-square) <!-- added: 2026-12-15 --> <!-- updated: 2026-12-23 -->  
+`flash` instant thought capture (`Ctrl+Alt+F` multi-line popup, timestamped CLI notes, `-ai` merge bundler) paired with Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N`, `Win+~` Quake cold-start, `Ctrl+Alt+R`).  
+<sub>↳ Direct scripts: [`flash.ps1`](./scripts/flash.ps1), [`flash-key.ahk`](./scripts/flash-key.ahk), [`terminal-and-newfile.ahk`](./scripts/terminal-and-newfile.ahk), & [`rnd-key.ahk`](./scripts/rnd-key.ahk) (synced byte-identical with `_bin\`).</sub>
+
+<br>
+
+▸ [**Windows Text Expander (AHK v2)**](./guides/windows-text-expander.md) &nbsp;![Windows · AHK v2](https://img.shields.io/badge/Windows_%C2%B7_AHK_v2-5C4B8A?style=flat-square) <!-- added: 2026-12-23 -->  
+Native AutoHotkey v2 `;;` text expander with `LCtrl+LAlt+E` scoped toggle, Win+V-safe paste + `$|$` caret placement, `;;?` dark cheat-sheet, CSPRNG/UUID/slug/path generators, and `#Include *i` private snippet boundary.  
+<sub>↳ Direct scripts: [`text-expand.ahk`](./scripts/text-expand.ahk) & [`text-expand.example.ahk`](./scripts/text-expand.example.ahk) (synced byte-identical with `_bin\`).</sub>
 
 <br>
 

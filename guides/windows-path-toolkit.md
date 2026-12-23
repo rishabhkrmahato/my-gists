@@ -2,9 +2,9 @@
 
 # Flash Thoughts & Windows PATH Toolkit
 
-A lightweight, zero-dependency Windows `PATH` toolkit combining **Flash Thoughts** (instant CLI & `Ctrl+Alt+F` multi-line thought capture + AI merge bundler) with Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N/R`, `Win+~`) and `slug` / `rnd` clipboard micro-CLIs.
+A lightweight, zero-dependency Windows `PATH` toolkit combining **Flash Thoughts** (instant CLI & `Ctrl+Alt+F` multi-line thought capture + AI merge bundler) with Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N/R`, `Win+~`).
 
-Direct scripts: [`flash.ps1`](../scripts/flash.ps1) · [`flash-key.ahk`](../scripts/flash-key.ahk) · [`terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk) · [`rnd-key.ahk`](../scripts/rnd-key.ahk) · [`slug.ps1`](../scripts/slug.ps1) · [`rnd.ps1`](../scripts/rnd.ps1)
+Direct scripts: [`flash.ps1`](../scripts/flash.ps1) · [`flash-key.ahk`](../scripts/flash-key.ahk) · [`terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk) · [`rnd-key.ahk`](../scripts/rnd-key.ahk)
 
 Prerequisites: Windows PowerShell 5.1+ (built-in), [AutoHotkey v2](https://www.autohotkey.com/) (Windows automation/hotkey engine; optional for `Ctrl+Alt+F` and Section 2), and [Windows Terminal](https://github.com/microsoft/terminal) (for `Ctrl+Alt+T` / `Win+~`; optional setup in [`configs/terminal/README.md`](../configs/terminal/README.md)).
 
@@ -78,24 +78,15 @@ Scripts: [`scripts/terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ah
 | **`Win+~`** (`#sc029`) | Global (when `WindowsTerminal.exe` is closed) | Cold-start + focus guard: launches Quake Mode (`wt.exe -w _quake`), waits for `CASCADIA_HOSTING_WINDOW_CLASS`, and forces keyboard focus (`WinRestore` / `WinActivate` retry loop). Once `WindowsTerminal.exe` is running, the guard yields to Windows Terminal's native `Win+~` Quake toggle. |
 | **`Ctrl+Alt+R`** | Global (any app) | Generates a `yyMMdd_xxxx` lowercase hex token, copies it to the clipboard (with 3x busy retry), and shows a brief tooltip. |
 
----
-
-## 3. Clipboard Micro-CLIs (`slug` & `rnd`)
-
-Scripts: [`scripts/slug.ps1`](../scripts/slug.ps1) & [`scripts/rnd.ps1`](../scripts/rnd.ps1)
-
-* **`slug`** — Converts command-line arguments, pipeline/stdin text, or current clipboard contents into a clean lowercase URL slug, writes it to stdout, and copies it back to the clipboard (never overwriting the clipboard on empty input):
-  * Transliterates non-decomposing Latin characters (`ß` → `ss`, `æ` → `ae`, `œ` → `oe`, `ø` → `o`, `ł` → `l`, `đ`/`ð` → `d`, `þ` → `th`) and strips Unicode FormKD diacritics.
-  * Expands symbols cleanly (`&` → `and`, `%` → `percent`, `$` → `dollar`) and drops smart/straight apostrophes before collapsing separators to `-`.
-  * Tip: Run bare `slug` (clipboard mode) or `"text & more" | slug` to avoid CMD `%` and `&` parsing quirks.
-* **`rnd`** — Generates a sortable `yyMMdd_xxxx` filename token (e.g., `261214_9a3f`), copies it to the clipboard, and prints it to stdout.
+> [!NOTE]
+> Looking for `slug` or `rnd` text generation? The standalone CLIs were retired in favor of the zero-dep `;;slug` and `;;rnd` triggers in [`guides/windows-text-expander.md`](./windows-text-expander.md) (while `Ctrl+Alt+R` stays active via `rnd-key.ahk`).
 
 ---
 
-## 4. One-Time Setup & Auto-Start
+## 3. One-Time Setup & Auto-Start
 
 <details>
-<summary>One-Command _bin\ Bootstrap (PowerShell 5.1+ — downloads all 6 scripts, writes .cmd shims & start-hotkeys.ahk, adds PATH)</summary>
+<summary>One-Command _bin\ Bootstrap (PowerShell 5.1+ — downloads all 4 scripts, writes flash.cmd & start-hotkeys.ahk, adds PATH)</summary>
 
 ```powershell
 $bin = Join-Path $env:USERPROFILE 'Documents\GitHub\_bin'
@@ -103,13 +94,11 @@ $base = 'https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/scripts
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 New-Item -ItemType Directory -Path $bin -Force | Out-Null
 
-foreach ($file in @('flash.ps1', 'slug.ps1', 'rnd.ps1', 'flash-key.ahk', 'rnd-key.ahk', 'terminal-and-newfile.ahk')) {
+foreach ($file in @('flash.ps1', 'flash-key.ahk', 'rnd-key.ahk', 'terminal-and-newfile.ahk')) {
     Invoke-WebRequest -UseBasicParsing -Uri "$base/$file" -OutFile (Join-Path $bin $file)
 }
-foreach ($cmdName in @('flash', 'slug', 'rnd')) {
-    $cmd = "@echo off`r`npowershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File `"%~dp0$cmdName.ps1`" %*`r`n"
-    [System.IO.File]::WriteAllText((Join-Path $bin "$cmdName.cmd"), $cmd, $utf8NoBom)
-}
+$cmd = "@echo off`r`npowershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File `"%~dp0flash.ps1`" %*`r`n"
+[System.IO.File]::WriteAllText((Join-Path $bin 'flash.cmd'), $cmd, $utf8NoBom)
 
 $launcher = @'
 #Requires AutoHotkey v2.0
@@ -131,20 +120,20 @@ if ($entries -notcontains $bin) {
 }
 ```
 
+*(To auto-start the `;;` text expander alongside these, download `text-expand.ahk` / `text-expand.example.ahk` from [`guides/windows-text-expander.md`](./windows-text-expander.md) and append `"text-expand.ahk"` to `scripts` in `start-hotkeys.ahk`.)*
+
 Close and reopen your terminal so Windows loads `%USERPROFILE%\Documents\GitHub\_bin\` on `PATH`.
 
 </details>
 
-### 1. Put the CLI scripts on `PATH`
+### 1. Put the CLI script on `PATH`
 
-If setting up manually, drop [`flash.ps1`](../scripts/flash.ps1), [`slug.ps1`](../scripts/slug.ps1), and [`rnd.ps1`](../scripts/rnd.ps1) into `%USERPROFILE%\Documents\GitHub\_bin\` alongside a 2-line `.cmd` wrapper for each (`flash.cmd`, `slug.cmd`, `rnd.cmd`) so they work identically from PowerShell, CMD, and `Win + R`:
+If setting up manually, drop [`flash.ps1`](../scripts/flash.ps1) into `%USERPROFILE%\Documents\GitHub\_bin\` alongside a 2-line `flash.cmd` wrapper so it works identically from PowerShell, CMD, and `Win + R`:
 
 ```bat
 @echo off
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0<name>.ps1" %*
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0flash.ps1" %*
 ```
-
-*(Replace `<name>` with `flash`, `slug`, or `rnd`.)*
 
 ### 2. Auto-start the AHK v2 hotkeys cleanly
 
@@ -171,6 +160,8 @@ for name in scripts {
         try Run('"' A_AhkPath '" "' full '"')
 }
 ```
+
+*(If you also install [`text-expand.ahk`](./windows-text-expander.md), add `"text-expand.ahk"` to the `scripts` array above.)*
 
 Each child script runs isolated via `#SingleInstance Force` and exits the launcher immediately. Double-click `start-hotkeys.ahk` (or any individual `.ahk` file) to reload after edits, or stop all running AHK scripts from any terminal:
 

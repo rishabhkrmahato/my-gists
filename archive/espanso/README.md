@@ -5,6 +5,8 @@
 > [!WARNING]
 > **`[Archived / Unmaintained]`** — Provided for reference only and no longer actively maintained. Review triggers carefully before dropping into a live Espanso profile.
 
+Replaced by the native AutoHotkey v2 expander in [Windows Text Expander](../../guides/windows-text-expander.md).
+
 Cleaned Espanso v2 `config/` and `match/` YAML packs for Windows.
 
 ---
