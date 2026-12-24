@@ -200,8 +200,8 @@ Pure-black (`#000000`) GitHub Dark Default theme with AI/chat/telemetry disabled
 
 <br>
 
-▸ [**Termux (Android Fresh-Phone Setup)**](./configs/termux/README.md) &nbsp;![Android · Termux](https://img.shields.io/badge/Android_%C2%B7_Termux-1F6E50?style=flat-square) <!-- added: 2026-12-17 -->  
-Clean F-Droid Termux baseline with a fast India mirror, storage symlink, 1-tap extra-keys `PASTE` + quiet UI (`termux.properties`), and optional `Termux:API` Gallery auto-scan.  
+▸ [**Termux (Android Fresh-Phone Setup)**](./configs/termux/README.md) &nbsp;![Android · Termux](https://img.shields.io/badge/Android_%C2%B7_Termux-1F6E50?style=flat-square) <!-- added: 2026-12-17 --> <!-- updated: 2026-12-24 -->  
+Clean F-Droid Termux baseline with a fast India mirror, storage symlink, 1-tap extra-keys `PASTE` + quiet UI (`termux.properties`), optional `Termux:API` Gallery auto-scan, and `Termux:Widget` home-screen shortcuts.  
 <sub>↳ Includes [`termux.properties`](./configs/termux/termux.properties).</sub>
 
 ---

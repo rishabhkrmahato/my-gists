@@ -2,7 +2,7 @@
 
 # Termux — Android Fresh-Phone Setup
 
-Clean, zero-bloat **[Termux](https://termux.dev/)** (Android terminal emulator) baseline on Android: single-source [F-Droid](https://f-droid.org/) (open-source Android app store) APK install, fast mirror setup, storage linking, a 1-tap `PASTE` extra-keys bar with quiet UI via [`termux.properties`](./termux.properties), and optional instant Gallery indexing with [Termux:API](https://f-droid.org/en/packages/com.termux.api/) (Android media/hardware bridge).
+Clean, zero-bloat **[Termux](https://termux.dev/)** (Android terminal emulator) baseline on Android: single-source [F-Droid](https://f-droid.org/) (open-source Android app store) APK install, fast mirror setup, storage linking, a 1-tap `PASTE` extra-keys bar with quiet UI via [`termux.properties`](./termux.properties), optional instant Gallery indexing with [Termux:API](https://f-droid.org/en/packages/com.termux.api/) (Android media/hardware bridge), and optional 1-tap home-screen shortcuts via [Termux:Widget](https://f-droid.org/en/packages/com.termux.widget/).
 
 ---
 
@@ -74,11 +74,26 @@ pkg install -y termux-api
 termux-media-scan -v /sdcard/Download
 ```
 
-<details>
-<summary>Gotchas: Keep base lean, Termux:API hangs, keyboard shortcuts, and paste highlight</summary>
+---
 
-- **Keep base Termux vanilla:** Install heavier media/PDF tools (`yt-dlp`, `ffmpeg`, `qpdf`, `exiftool`) only when needed—see [`yt-dlp-termux.md`](../../guides/yt-dlp-termux.md), [`remove-pdf-password-android.md`](../../guides/remove-pdf-password-android.md), and [`whatsapp-media-date-fix.md`](../../guides/whatsapp-media-date-fix.md).
+## 6. Optional — 1-Tap Home-Screen Shortcuts (Termux:Widget)
+
+1. Install **[Termux:Widget](https://f-droid.org/en/packages/com.termux.widget/)** from the **exact same source** (F-Droid) so signing keys match Termux.
+2. Put executable (`chmod +x`) scripts in the folder matching the behavior you want:
+   - **`~/.shortcuts/`** — opens a visible Termux window when tapped.
+   - **`~/.shortcuts/tasks/`** — runs silently in the background with no terminal popup.
+3. For reliable silent widgets, grant two Android permissions:
+   - **Display over other apps** ON for **Termux** (and **Termux:Widget**) so background scripts can launch URLs or apps.
+   - **App battery usage → Unrestricted** on **Termux** and its plugins.
+
+See [`home-cloud-copyparty.md`](../../guides/home-cloud-copyparty.md) for a complete `~/.shortcuts/tasks/` example (1-tap LAN/Tailscale remote switch).
+
+<details>
+<summary>Gotchas: Keep base lean, Termux:API hangs, background toasts, keyboard shortcuts, and paste highlight</summary>
+
+- **Keep base Termux vanilla:** Install heavier media/PDF/SSH tools (`yt-dlp`, `ffmpeg`, `qpdf`, `exiftool`, `openssh`) only when needed—see [`yt-dlp-termux.md`](../../guides/yt-dlp-termux.md), [`remove-pdf-password-android.md`](../../guides/remove-pdf-password-android.md), [`whatsapp-media-date-fix.md`](../../guides/whatsapp-media-date-fix.md), and [`home-cloud-copyparty.md`](../../guides/home-cloud-copyparty.md).
 - **`Termux:API` hang trap:** Never install the `termux-api` package without installing the matching **Termux:API** APK from the same signing source—otherwise `termux-media-scan` hangs indefinitely until `Ctrl + C`.
+- **Background `termux-toast` drops:** Modern Android frequently drops background `termux-toast` popups from `Termux:API`—prefer `termux-vibrate` (haptic) or `termux-notification` for reliable silent widget feedback.
 - **Hardware shortcut vs touch `PASTE`:** `Ctrl + Alt + V` only works on a physical hardware keyboard; on touch screens, tap the top-right `PASTE` clipboard icon added by [`termux.properties`](./termux.properties).
 - **White highlight on paste:** Seeing pasted text highlighted in white before pressing **Enter** is normal **Bash Bracketed Paste Mode**—it prevents multi-line clipboard contents from executing prematurely.
 

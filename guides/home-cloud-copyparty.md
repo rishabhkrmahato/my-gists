@@ -320,7 +320,7 @@ party -Stop
 
 ### 7.3 Pair Termux with an Ed25519 Key & Disable Passwords
 
-1. **Generate your phone's key in Termux** (install **Termux** from F-Droid, not Play Store):
+1. **Generate your phone's key in [Termux](../configs/termux/README.md)** (install **Termux** from F-Droid, not Play Store):
    ```bash
    pkg update -y && pkg install -y openssh
    ssh-keygen -t ed25519 -C "termux-phone"
@@ -451,6 +451,11 @@ notify() {
   timeout 2 termux-toast -g bottom "$1" >/dev/null 2>&1 &
 }
 
+buzz() {
+  command -v termux-vibrate >/dev/null 2>&1 || return 0
+  timeout 2 termux-vibrate -d 60 >/dev/null 2>&1 &
+}
+
 STOP_CMD='cmd.exe /c "schtasks.exe /end /tn Copyparty_Server >nul 2>&1 & taskkill.exe /F /T /IM copyparty.exe >nul 2>&1 & exit /b 0"'
 if ssh -o ConnectTimeout=2 -o BatchMode=yes laptop-lan "$STOP_CMD" >/dev/null 2>&1; then
   MODE="LAN"
@@ -458,9 +463,12 @@ elif ssh -o ConnectTimeout=5 -o BatchMode=yes laptop-ts "$STOP_CMD" >/dev/null 2
   MODE="Tailscale"
 else
   notify "PC unreachable (check Wi-Fi or Tailscale)"
+  wait
   exit 1
 fi
 notify "Copyparty OFF ($MODE)"
+buzz
+wait
 EOF
 
   chmod +x ~/.shortcuts/tasks/Party-ON ~/.shortcuts/tasks/Party-OFF
@@ -468,7 +476,7 @@ EOF
 )
 ```
 
-*(Note: `IgnoreUnknown WarnWeakCrypto` + `WarnWeakCrypto no-pq-kex` quiet post-quantum warnings between newer Termux OpenSSH and Windows' built-in OpenSSH without breaking older clients. `Party-ON` tries home LAN first in 2 seconds and automatically falls back to Tailscale on 5G.)*
+*(Note: `IgnoreUnknown WarnWeakCrypto` + `WarnWeakCrypto no-pq-kex` quiet post-quantum warnings between newer Termux OpenSSH and Windows' built-in OpenSSH without breaking older clients. `Party-ON` tries home LAN first in 2 seconds and automatically falls back to Tailscale on 5G. Because modern Android often throttles background toasts from `Termux:API`, `Party-OFF` pairs the toast with a short `termux-vibrate` pulse plus `wait` for reliable tactile confirmation.)*
 
 **Wire up the Android 1-tap widget:**
 1. Install **Termux:Widget** (and optionally **Termux:API** for toast notifications) from **F-Droid** so signatures match your Termux app—do not mix F-Droid and Play Store builds.

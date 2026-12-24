@@ -31,7 +31,7 @@
 - `archive/valorant-permablock/` (`README.md`, `valorant-permablock.ps1`, `reverse-valorant-permablock.ps1`) — `[Archived / Unmaintained]` PS 5.1 blocker with `# BEGIN RIOTBLOCK` markers, scoped firewall rules, and non-destructive reversal.
 - `archive/espanso/` (`README.md`, `config/` 2 files, `match/` 18 files) — `[Archived / Unmaintained]` cleaned Espanso v2 Windows snippet & Edge clipboard pack.
 - `archive/simkl-to-trakt-import-helper/` (`README.md`, `simkl-to-trakt-import-helper.ps1`) — `[Archived / Unmaintained]` hardened PS 5.1 read-only Simkl AUTH V2 → incremental Trakt JSON exporter.
-- `configs/terminal/`, `configs/vscode/` & `configs/termux/` — AMOLED Minimal Windows Terminal, Starship, PS 7/Git Bash profiles, zero-AI VS Code configs, and F-Droid Android Termux baseline (`termux.properties` 1-tap `PASTE` + quiet UI).
+- `configs/terminal/`, `configs/vscode/` & `configs/termux/` — AMOLED Minimal Windows Terminal, Starship, PS 7/Git Bash profiles, zero-AI VS Code configs, and F-Droid Android Termux baseline (`termux.properties` 1-tap `PASTE` + quiet UI, optional `Termux:API` / `Termux:Widget`).
 - `.gitattributes` & `.gitignore` — Enforces `LF` on text/shell files, `CRLF` on `*.bat`/`*.cmd`; gitignores `/upcoming!/` for local WIP drafts.
 
 ## Env / Secrets (Names Only)
