@@ -9,7 +9,13 @@
     without echoing secrets.
 .PARAMETER Check
     Run a read-only health report (files, config, Wi-Fi profile, firewall, lid action,
-    endpoints, and running process) (alias: -c).
+    endpoints, running process, and optional OpenSSH/Task status) (alias: -c).
+.PARAMETER Bg
+    Start Copyparty silently in the background via the Copyparty_Server Scheduled Task
+    (alias: -b).
+.PARAMETER Stop
+    Stop the Copyparty_Server task and terminate any copyparty.exe worker tree
+    (alias: -s).
 .PARAMETER Edit
     Open party.conf in Notepad++ (fallback: notepad.exe) (alias: -e).
 .PARAMETER Update
@@ -23,6 +29,10 @@
 .EXAMPLE
     party -Check
 .EXAMPLE
+    party -Bg
+.EXAMPLE
+    party -Stop
+.EXAMPLE
     party -Edit
 .EXAMPLE
     party -Update
@@ -32,6 +42,12 @@
 param(
     [Alias('c')]
     [switch]$Check,
+
+    [Alias('b')]
+    [switch]$Bg,
+
+    [Alias('s')]
+    [switch]$Stop,
 
     [Alias('e')]
     [switch]$Edit,
@@ -138,10 +154,11 @@ function Write-StatusRow {
         [string]$GlyphStyle,
         [string]$Label,
         [string]$Value,
-        [string]$ValueStyle = ''
+        [string]$ValueStyle = '',
+        [int]$LabelWidth = 13
     )
     $g = C $GlyphStyle $Glyph
-    $l = C $script:Pal.Muted $Label.PadRight(13)
+    $l = C $script:Pal.Muted $Label.PadRight($LabelWidth)
     $v = if ($ValueStyle) { C $ValueStyle $Value } else { $Value }
     Write-Host "    $g  $l $v"
 }
@@ -167,6 +184,8 @@ function Show-HelpCheatSheet {
     Write-Host ''
     Write-Host ('  ' + (C $script:Pal.Bold 'MODES'))
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Green  '-Check   (-c)  '), 'Check files, config, Wi-Fi, firewall, lid, PID')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green  '-Bg      (-b)  '), 'Start silently via Copyparty_Server task')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Red    '-Stop    (-s)  '), 'Stop Copyparty_Server task and worker tree')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Violet '-Edit    (-e)  '), 'Open party.conf in Notepad++ (fallback: notepad)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber  '-Update  (-u)  '), 'Update copyparty.exe (>1 MB + PE MZ header check)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber  '-Pass    (-p)  '), 'Rotate view:/admin: passwords (masked, 3 tries)')
@@ -178,7 +197,9 @@ function Show-HelpCheatSheet {
     Write-Host ''
     Write-Host ('  ' + (C $script:Pal.Bold 'EXAMPLES'))
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'party          '), (C $script:Pal.Muted '# Launch safely (refuses bare wide-open .exe)'))
-    Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'party -c       '), (C $script:Pal.Muted '# Inspect config, firewall, Wi-Fi & lid mode'))
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'party -c       '), (C $script:Pal.Muted '# Inspect config, firewall, Wi-Fi, lid & remote'))
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'party -b       '), (C $script:Pal.Muted '# Start silently via Scheduled Task'))
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'party -s       '), (C $script:Pal.Muted '# Stop background task and child workers'))
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'party -p       '), (C $script:Pal.Muted '# Rotate view and admin passwords cleanly'))
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'party -u       '), (C $script:Pal.Muted '# Stop first, then safely update copyparty.exe'))
     Write-Host ''
@@ -477,6 +498,84 @@ function Get-FirewallStatus {
     }
 }
 
+function Get-SshdStatus {
+    $svc = Get-Service -Name 'sshd' -ErrorAction SilentlyContinue
+    if ($null -eq $svc) {
+        return 'Not installed'
+    }
+    return "$($svc.Status)"
+}
+
+function Get-ScheduledTaskStatus {
+    param([string]$TaskName = 'Copyparty_Server')
+    try {
+        $out = & schtasks.exe /query /tn $TaskName /fo CSV /nh 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            return [PSCustomObject]@{ Exists = $false; Status = 'Not registered' }
+        }
+        $line = @($out) | Where-Object { -not [string]::IsNullOrWhiteSpace("$_") -and ("$_".TrimStart()).StartsWith('"') } | Select-Object -First 1
+        if ($line) {
+            $row = $line | ConvertFrom-Csv -Header 'TaskName', 'NextRunTime', 'Status' | Select-Object -First 1
+            $st = if ($null -ne $row -and -not [string]::IsNullOrWhiteSpace("$($row.Status)")) { "$($row.Status)".Trim() } else { 'Ready' }
+            return [PSCustomObject]@{ Exists = $true; Status = $st }
+        }
+        return [PSCustomObject]@{ Exists = $true; Status = 'Ready' }
+    } catch {
+        return [PSCustomObject]@{ Exists = $false; Status = 'Not registered' }
+    }
+}
+
+function Test-TcpPort {
+    param(
+        [string]$TargetHost = '127.0.0.1',
+        [int]$Port = 3923,
+        [int]$TimeoutMs = 400
+    )
+    $client = $null
+    $ar = $null
+    try {
+        $client = New-Object System.Net.Sockets.TcpClient
+        $ar = $client.BeginConnect($TargetHost, $Port, $null, $null)
+        if (-not $ar.AsyncWaitHandle.WaitOne($TimeoutMs, $false)) {
+            return $false
+        }
+        $client.EndConnect($ar)
+        return $client.Connected
+    } catch {
+        return $false
+    } finally {
+        if ($null -ne $ar -and $null -ne $ar.AsyncWaitHandle) {
+            try { $ar.AsyncWaitHandle.Close() } catch {}
+        }
+        if ($null -ne $client) {
+            try { $client.Close() } catch {}
+            try { $client.Dispose() } catch {}
+        }
+    }
+}
+
+function Write-EndpointRows {
+    param(
+        $Lan,
+        $Ts,
+        [int]$Port,
+        [string]$LanStyle = $script:Pal.Cyan
+    )
+    $S = $script:Sym
+    if ($null -ne $Lan -and $Lan.Ip) {
+        Write-StatusRow -Glyph $S.Arrow -GlyphStyle $LanStyle -Label 'Home LAN' -Value "http://$($Lan.Ip):$Port/" -ValueStyle $LanStyle
+    } else {
+        Write-StatusRow -Glyph $S.Mid -GlyphStyle $script:Pal.Amber -Label 'Home LAN' -Value '(none detected)' -ValueStyle $script:Pal.Amber
+    }
+    if ($Ts.Installed) {
+        if ($Ts.Ip) {
+            Write-StatusRow -Glyph $S.Arrow -GlyphStyle $script:Pal.Violet -Label 'Tailscale' -Value "http://$($Ts.Ip):$Port/" -ValueStyle $script:Pal.Violet
+        } else {
+            Write-StatusRow -Glyph $S.Mid -GlyphStyle $script:Pal.Muted -Label 'Tailscale' -Value '(offline)' -ValueStyle $script:Pal.Muted
+        }
+    }
+}
+
 function Invoke-Check {
     $S = $script:Sym
     Write-BoxHeader -Title "PARTY  $($S.Mid)  Health Check (Read-Only)" -BorderStyle $script:Pal.Cyan -Width 74
@@ -597,6 +696,168 @@ function Invoke-Check {
     }
 
     Write-Host ''
+    Write-Host ('  ' + (C $script:Pal.Bold 'REMOTE MODE (OPTIONAL)'))
+    $sshdState = Get-SshdStatus
+    if ($sshdState -eq 'Running') {
+        Write-StatusRow -Glyph $S.Check -GlyphStyle $script:Pal.Green -Label 'OpenSSH (sshd)' -Value 'Running' -ValueStyle $script:Pal.Green -LabelWidth 24
+    } elseif ($sshdState -eq 'Stopped') {
+        Write-StatusRow -Glyph $S.Mid -GlyphStyle $script:Pal.Amber -Label 'OpenSSH (sshd)' -Value 'Stopped' -ValueStyle $script:Pal.Amber -LabelWidth 24
+    } else {
+        Write-StatusRow -Glyph $S.Mid -GlyphStyle $script:Pal.Muted -Label 'OpenSSH (sshd)' -Value $sshdState -ValueStyle $script:Pal.Muted -LabelWidth 24
+    }
+
+    $taskInfo = Get-ScheduledTaskStatus -TaskName 'Copyparty_Server'
+    if (-not $taskInfo.Exists) {
+        Write-StatusRow -Glyph $S.Mid -GlyphStyle $script:Pal.Muted -Label 'Task (Copyparty_Server)' -Value 'Not registered' -ValueStyle $script:Pal.Muted -LabelWidth 24
+    } elseif ($taskInfo.Status -eq 'Ready' -or $taskInfo.Status -eq 'Running') {
+        Write-StatusRow -Glyph $S.Check -GlyphStyle $script:Pal.Green -Label 'Task (Copyparty_Server)' -Value $taskInfo.Status -ValueStyle $script:Pal.Green -LabelWidth 24
+    } else {
+        Write-StatusRow -Glyph $S.Mid -GlyphStyle $script:Pal.Amber -Label 'Task (Copyparty_Server)' -Value $taskInfo.Status -ValueStyle $script:Pal.Amber -LabelWidth 24
+    }
+
+    Write-Host ''
+    return 0
+}
+
+function Invoke-Bg {
+    $S = $script:Sym
+    $hasExe  = Test-Path -LiteralPath $ExePath -PathType Leaf
+    $hasConf = Test-Path -LiteralPath $ConfPath -PathType Leaf
+
+    if (-not $hasExe -or -not $hasConf) {
+        $missing = @()
+        if (-not $hasExe)  { $missing += $ExePath }
+        if (-not $hasConf) { $missing += $ConfPath }
+        Write-Host ''
+        Write-Err ('Missing required file(s): ' + ($missing -join ', '))
+        Write-Host (C $script:Pal.Amber '  Complete Step 1-2 & Step 7 in my-gists\guides\home-cloud-copyparty.md before using -Bg.')
+        Write-Host ''
+        return 1
+    }
+
+    $taskInfo = Get-ScheduledTaskStatus -TaskName 'Copyparty_Server'
+    if (-not $taskInfo.Exists) {
+        Write-Host ''
+        Write-Err "Scheduled Task 'Copyparty_Server' is not registered."
+        Write-Host (C $script:Pal.Amber '  Register it using Step 7.2 of my-gists\guides\home-cloud-copyparty.md, then retry party -Bg.')
+        Write-Host ''
+        return 1
+    }
+
+    $cfg  = Read-PartyConfigInfo -Path $ConfPath
+    $port = $cfg.Port
+    $lan  = Get-LanInfo
+    $ts   = Get-TailscaleIPv4
+
+    $running = @(Get-Process -Name 'copyparty' -ErrorAction SilentlyContinue)
+    if ($running.Count -gt 0) {
+        $pids = ($running | ForEach-Object { $_.Id }) -join ', '
+        Write-BoxHeader -Title "PARTY  $($S.Mid)  Already Running" -BorderStyle $script:Pal.Amber -Width 74
+        Write-StatusRow -Glyph $S.Dot -GlyphStyle $script:Pal.Amber -Label 'Process' -Value "PID $pids (skipping duplicate start)" -ValueStyle $script:Pal.Amber
+        Write-EndpointRows -Lan $lan -Ts $ts -Port $port -LanStyle $script:Pal.Cyan
+        Write-Host ''
+        Write-Host ('  ' + (C $script:Pal.Muted "Run 'party -Stop' to stop or 'party -Check' for health status."))
+        Write-Host ''
+        return 0
+    }
+
+    $runOut = & schtasks.exe /run /tn 'Copyparty_Server' 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        $detail = (@($runOut) | ForEach-Object { "$_" }) -join ' '
+        Write-Host ''
+        Write-Err "Failed to start Scheduled Task 'Copyparty_Server' (exit $LASTEXITCODE): $detail"
+        Write-Host (C $script:Pal.Amber '  Verify task permissions in Step 7.2 of my-gists\guides\home-cloud-copyparty.md.')
+        Write-Host ''
+        return 1
+    }
+
+    $ready = $false
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    while ($sw.ElapsedMilliseconds -lt 6000) {
+        if (Test-TcpPort -TargetHost '127.0.0.1' -Port $port -TimeoutMs 400) {
+            $ready = $true
+            break
+        }
+        Start-Sleep -Milliseconds 250
+    }
+    $sw.Stop()
+
+    $after = @(Get-Process -Name 'copyparty' -ErrorAction SilentlyContinue)
+    $pidText = if ($after.Count -gt 0) { "PID " + (($after | ForEach-Object { $_.Id }) -join ', ') } else { 'no process detected' }
+
+    if ($ready) {
+        Write-BoxHeader -Title "PARTY  $($S.Mid)  Running in Background" -BorderStyle $script:Pal.Green -Width 74
+        Write-StatusRow -Glyph $S.Check -GlyphStyle $script:Pal.Green -Label 'Process' -Value "$pidText (via Copyparty_Server)" -ValueStyle $script:Pal.Green
+        Write-StatusRow -Glyph $S.Mid -GlyphStyle $script:Pal.Muted -Label 'Port' -Value "$port" -ValueStyle $script:Pal.Muted
+        Write-EndpointRows -Lan $lan -Ts $ts -Port $port -LanStyle $script:Pal.Green
+        Write-StatusRow -Glyph $S.Dot -GlyphStyle $script:Pal.Muted -Label 'Stop' -Value "Run 'party -Stop'" -ValueStyle $script:Pal.Muted
+
+        $warnings = @()
+        if ($null -ne $lan -and $lan.NetworkCategory -eq 'Public') {
+            $warnings += "Active Wi-Fi profile is 'Public' ($($lan.AdapterName)) $($S.Em) Windows Firewall may block LAN access."
+        }
+        if ($cfg.HasPlaceholder) {
+            $names = $cfg.PlaceholderAccounts -join ', '
+            $warnings += "Placeholder CHANGE_ME password detected on [$names] $($S.Em) run 'party -Pass' to rotate."
+        }
+        if ($warnings.Count -gt 0) {
+            Write-Host ''
+            foreach ($w in $warnings) {
+                Write-Host ('  ' + (C $script:Pal.Amber "$($S.Mid) WARNING: $w"))
+            }
+        }
+        Write-Host ''
+        return 0
+    }
+
+    Write-BoxHeader -Title "PARTY  $($S.Mid)  Started (Port Not Ready)" -BorderStyle $script:Pal.Amber -Width 74
+    Write-StatusRow -Glyph $S.Mid -GlyphStyle $script:Pal.Amber -Label 'Process' -Value $pidText -ValueStyle $script:Pal.Amber
+    Write-StatusRow -Glyph $S.Mid -GlyphStyle $script:Pal.Amber -Label 'Probe' -Value "127.0.0.1:$port did not respond within 6s" -ValueStyle $script:Pal.Amber
+    Write-EndpointRows -Lan $lan -Ts $ts -Port $port -LanStyle $script:Pal.Cyan
+    Write-Host ''
+    Write-Host ('  ' + (C $script:Pal.Amber "Run 'party -Check' or inspect Task Scheduler -> Copyparty_Server History."))
+    Write-Host ''
+    return 1
+}
+
+function Invoke-Stop {
+    $S = $script:Sym
+    $runningBefore = @(Get-Process -Name 'copyparty' -ErrorAction SilentlyContinue)
+    $taskInfo = Get-ScheduledTaskStatus -TaskName 'Copyparty_Server'
+    $taskWasRunning = ($taskInfo.Exists -and $taskInfo.Status -eq 'Running')
+
+    if ($taskInfo.Exists) {
+        & schtasks.exe /end /tn 'Copyparty_Server' 2>$null | Out-Null
+    }
+    & taskkill.exe /F /T /IM 'copyparty.exe' 2>$null | Out-Null
+
+    $remaining = @()
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    do {
+        $remaining = @(Get-Process -Name 'copyparty' -ErrorAction SilentlyContinue)
+        if ($remaining.Count -eq 0) { break }
+        Start-Sleep -Milliseconds 150
+    } while ($sw.ElapsedMilliseconds -lt 2000)
+    $sw.Stop()
+
+    if ($remaining.Count -gt 0) {
+        $pids = ($remaining | ForEach-Object { $_.Id }) -join ', '
+        Write-Err "copyparty is still running (PID: $pids). If started elevated, stop it from an Admin shell."
+        return 1
+    }
+
+    if ($runningBefore.Count -eq 0 -and -not $taskWasRunning) {
+        Write-Host (C $script:Pal.Muted "  $($S.Dot) Copyparty is already stopped.")
+        return 0
+    }
+
+    if ($runningBefore.Count -gt 0) {
+        $pids = ($runningBefore | ForEach-Object { $_.Id }) -join ', '
+        $note = if ($taskInfo.Exists) { " (task Copyparty_Server ended; PID $pids cleared)" } else { " (PID $pids cleared)" }
+        Write-Host (C $script:Pal.Green "  $($S.Check) Stopped Copyparty$note.")
+    } else {
+        Write-Host (C $script:Pal.Green "  $($S.Check) Ended Copyparty_Server task (no copyparty processes remain).")
+    }
     return 0
 }
 
@@ -725,7 +986,7 @@ function Invoke-Update {
     $running = @(Get-Process -Name 'copyparty' -ErrorAction SilentlyContinue)
     if ($running.Count -gt 0) {
         $pids = ($running | ForEach-Object { $_.Id }) -join ', '
-        Write-Err "copyparty is currently running (PID: $pids). Stop it with Ctrl+C before updating."
+        Write-Err "copyparty is currently running (PID: $pids). Stop it with 'party -Stop' (or Ctrl+C) before updating."
         return 1
     }
 
@@ -952,15 +1213,21 @@ try {
         } else {
             $modeCount = 0
             if ($Check)  { $modeCount++ }
+            if ($Bg)     { $modeCount++ }
+            if ($Stop)   { $modeCount++ }
             if ($Edit)   { $modeCount++ }
             if ($Update) { $modeCount++ }
             if ($Pass)   { $modeCount++ }
 
             if ($modeCount -gt 1) {
-                Write-Err 'Specify only one of -Check, -Edit, -Update, or -Pass.'
+                Write-Err 'Specify only one of -Check, -Bg, -Stop, -Edit, -Update, or -Pass.'
                 $script:ExitCode = 1
             } elseif ($Check) {
                 $script:ExitCode = Invoke-Check
+            } elseif ($Bg) {
+                $script:ExitCode = Invoke-Bg
+            } elseif ($Stop) {
+                $script:ExitCode = Invoke-Stop
             } elseif ($Edit) {
                 $script:ExitCode = Invoke-Edit
             } elseif ($Update) {

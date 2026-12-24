@@ -152,9 +152,9 @@ Zero-firewall `127.0.0.1` + phone HTTPS/QR live preview auto-detecting static si
 
 <br>
 
-▸ [**Home Cloud with Copyparty (`party`) — LAN & Tailscale**](./guides/home-cloud-copyparty.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- added: 2026-12-19 -->  
-Two-tier Windows home cloud (`view` read-only + hidden `admin` volume) with router/firewall hardening, lid-closed AC mode, Android Chrome/Bitwarden autofill fix, VLC streaming, and minimal Tailscale 5G access—launched safely via `party`.  
-<sub>↳ Direct script: [`scripts/party.ps1`](./scripts/party.ps1) (synced byte-identical with `_bin\`; TrueColor UI, read-only `-Check`, refuses bare `copyparty.exe`).</sub>
+▸ [**Home Cloud with Copyparty (`party`) — LAN & Tailscale**](./guides/home-cloud-copyparty.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- added: 2026-12-19 --> <!-- updated: 2026-12-24 -->  
+Two-tier Windows home cloud (`view` read-only + hidden `admin` volume) with router/firewall hardening, lid-closed AC mode, Android Chrome/Bitwarden autofill fix, VLC 4K/HDR streaming tweaks, minimal Tailscale 5G access, and optional 1-tap OpenSSH + Termux:Widget remote control.  
+<sub>↳ Direct script: [`scripts/party.ps1`](./scripts/party.ps1) (synced byte-identical with `_bin\`; TrueColor UI, `-Check`/`-Bg`/`-Stop`, refuses bare `copyparty.exe`).</sub>
 
 <br>
 
