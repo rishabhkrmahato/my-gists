@@ -2,9 +2,9 @@
 
 # Flash Thoughts & Windows PATH Toolkit
 
-A lightweight, zero-dependency Windows `PATH` toolkit combining **Flash Thoughts** (instant CLI & `Ctrl+Alt+F` multi-line thought capture + AI verbatim sorter) with Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N/R`, `Win+~`).
+A lightweight, zero-dependency Windows `PATH` toolkit combining **Flash Thoughts** (instant CLI & `Ctrl+Alt+F` multi-line thought capture + AI verbatim sorter), Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N/R`, `Win+~`), and **`gd`** (clean Google Drive for Desktop pause/resume with zero-Admin auto-resume).
 
-Direct scripts: [`flash.ps1`](../scripts/flash.ps1) · [`flash-key.ahk`](../scripts/flash-key.ahk) · [`terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk) · [`rnd-key.ahk`](../scripts/rnd-key.ahk)
+Direct scripts: [`flash.ps1`](../scripts/flash.ps1) · [`flash-key.ahk`](../scripts/flash-key.ahk) · [`terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk) · [`rnd-key.ahk`](../scripts/rnd-key.ahk) · [`gd.ps1`](../scripts/gd.ps1)
 
 Prerequisites: Windows PowerShell 5.1+ (built-in), [AutoHotkey v2](https://www.autohotkey.com/) (Windows automation/hotkey engine; optional for `Ctrl+Alt+F` and Section 2), and [Windows Terminal](https://github.com/microsoft/terminal) (for `Ctrl+Alt+T` / `Win+~`; optional setup in [`configs/terminal/README.md`](../configs/terminal/README.md)).
 
@@ -80,10 +80,44 @@ Scripts: [`scripts/terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ah
 
 ---
 
-## 3. One-Time Setup & Auto-Start
+## 3. Google Drive Pause & Auto-Resume (`gd`)
+
+Pause [Google Drive for Desktop](https://www.google.com/drive/download/) during heavy Git or coding sessions (preventing file locks on active Git repos or [`ghbak`](./github-auto-backup.md) backup archives) and let a zero-Admin Windows Task Scheduler one-shot timer (`GD_AutoResume`, default `2h`) bring it back quietly in the tray (`--startup_mode`) without stealing focus.
+
+Script: [`scripts/gd.ps1`](../scripts/gd.ps1)
+
+| Command | Action |
+| :--- | :--- |
+| `gd` / `gd status` | Rounded-box card showing process state (version, PIDs, uptime), armed `GD_AutoResume` time, and boot auto-start state |
+| `gd off [dur]` | Send graceful `--quit` (15s timeout), then arm `GD_AutoResume` (default `2h`; bare minutes `45`, `Xm`, decimal `1.5h`, `XhYm`, or `0`; max `7d` / `10080m`) |
+| `gd off -NoTimer` | Quit Drive and clear any existing `GD_AutoResume` task (stays off until `gd on` or reboot) |
+| `gd off -Force` | Force-kill `GoogleDriveFS.exe` if graceful `--quit` exceeds 15s (never touches `msedgewebview2.exe`) |
+| `gd on` | Unregister `GD_AutoResume`, launch `GoogleDriveFS.exe --startup_mode` detached, confirm startup (8s), and show status |
+| `gd -h` | Rounded-box TrueColor command reference and cheat sheet |
 
 <details>
-<summary>One-Command _bin\ Bootstrap (PowerShell 5.1+ — downloads all 4 scripts, writes flash.cmd & start-hotkeys.ahk, adds PATH)</summary>
+<summary>How GD_AutoResume, boot auto-start detection & edge cases work</summary>
+
+- **Install lookup:** Checks `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6BBAE539-2232-434A-A4E5-9A33560C6283}\InstallLocation` first, then scans `%ProgramFiles%\Google\Drive File Stream` for the highest `[version]` subfolder containing `GoogleDriveFS.exe` (falling back to `launch.bat`). Set `GDRIVE_DIR` to override both (skips registry lookup).
+- **Zero-Admin headless resume:** `GD_AutoResume` runs `conhost.exe --headless powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "<path>\gd.ps1" -Resume` with `LogonType Interactive` and `RunLevel Limited`, so Google Drive gets a real system-tray icon with zero UAC prompts or console flash.
+- **Laptop sleep/wake safety:** Deliberately omits `EndBoundary` and `DeleteExpiredTaskAfter` so `-StartWhenAvailable` resumes Drive cleanly after waking past the scheduled time; `-Resume`, `gd on`, and `gd off -NoTimer` handle task cleanup.
+- **Boot auto-start reading:** Inspects `HKCU`/`HKLM`/`WOW6432Node` `...\Run` plus Startup folders *and* Task Manager's `Explorer\StartupApproved\*` binary flag (`0x02`/`0x06` = Enabled, `0x03`/`0x07` = Disabled). Leave Drive auto-start enabled in Drive preferences and use `gd off` before Git/backup sessions.
+- **Manual `gd.cmd` shim:** Place `gd.ps1` in `%USERPROFILE%\Documents\GitHub\_bin\` next to a 3-line `gd.cmd` wrapper:
+  ```bat
+  @echo off
+  powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0gd.ps1" %*
+  EXIT /B %ERRORLEVEL%
+  ```
+- **Idempotency & safety:** `gd off` on an already-stopped Drive still updates/clears the timer. If graceful `--quit` times out without `-Force`, `gd off` exits `1` and leaves any existing timer untouched.
+
+</details>
+
+---
+
+## 4. One-Time Setup & Auto-Start
+
+<details>
+<summary>One-Command _bin\ Bootstrap (PowerShell 5.1+ — downloads all 5 scripts, writes flash.cmd/gd.cmd & start-hotkeys.ahk, adds PATH)</summary>
 
 ```powershell
 $bin = Join-Path $env:USERPROFILE 'Documents\GitHub\_bin'
@@ -91,11 +125,13 @@ $base = 'https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/scripts
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 New-Item -ItemType Directory -Path $bin -Force | Out-Null
 
-foreach ($file in @('flash.ps1', 'flash-key.ahk', 'rnd-key.ahk', 'terminal-and-newfile.ahk')) {
+foreach ($file in @('flash.ps1', 'flash-key.ahk', 'rnd-key.ahk', 'terminal-and-newfile.ahk', 'gd.ps1')) {
     Invoke-WebRequest -UseBasicParsing -Uri "$base/$file" -OutFile (Join-Path $bin $file)
 }
 $cmd = "@echo off`r`npowershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File `"%~dp0flash.ps1`" %*`r`n"
 [System.IO.File]::WriteAllText((Join-Path $bin 'flash.cmd'), $cmd, $utf8NoBom)
+$gdCmd = "@echo off`r`npowershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File `"%~dp0gd.ps1`" %*`r`nEXIT /B %ERRORLEVEL%`r`n"
+[System.IO.File]::WriteAllText((Join-Path $bin 'gd.cmd'), $gdCmd, $utf8NoBom)
 
 $launcher = @'
 #Requires AutoHotkey v2.0

@@ -43,7 +43,7 @@
 1. [**Windows Setup Snapshot & Rebuild**](./guides/windows-setup-snapshot.md) — Capture a read-only audit before wiping, build a versionless WinGet v2.0 `packages.json` + `FRESH_INSTALL.md`, and batch-install core apps in one pass.
 2. [**Terminal, Nerd Font, Starship & Shell Profiles**](./configs/terminal/README.md) — Install Windows Terminal, PowerShell 7, Git, `CaskaydiaCove NF`, and Starship, then drop in the 5 config/profile files.
 3. [**VS Code AMOLED Zero-AI Setup**](./configs/vscode/README.md) — Install VS Code + extensions first, then apply the pure-black `#000000` `settings.json`.
-4. **`_bin\` PATH Toolkit & Hotkeys** — Bootstrap [`ai-workflow.md`](./guides/ai-workflow.md) (`ctx`/`xdf`), [`windows-symlink-maker.md`](./guides/windows-symlink-maker.md) (`sym`), [`windows-folder-snapshotter.md`](./guides/windows-folder-snapshotter.md) (`tre`), [`website-live-preview.md`](./guides/website-live-preview.md) (`prv`), [`home-cloud-copyparty.md`](./guides/home-cloud-copyparty.md) (`party`), [`github-auto-backup.md`](./guides/github-auto-backup.md) (`ghbak`), [`windows-path-toolkit.md`](./guides/windows-path-toolkit.md) (`flash` + AHK v2 `shell:startup`), and [`windows-text-expander.md`](./guides/windows-text-expander.md) (`;;` AHK v2 expander).
+4. **`_bin\` PATH Toolkit & Hotkeys** — Bootstrap [`ai-workflow.md`](./guides/ai-workflow.md) (`ctx`/`xdf`), [`windows-symlink-maker.md`](./guides/windows-symlink-maker.md) (`sym`), [`windows-folder-snapshotter.md`](./guides/windows-folder-snapshotter.md) (`tre`), [`website-live-preview.md`](./guides/website-live-preview.md) (`prv`), [`home-cloud-copyparty.md`](./guides/home-cloud-copyparty.md) (`party`), [`github-auto-backup.md`](./guides/github-auto-backup.md) (`ghbak`), [`windows-path-toolkit.md`](./guides/windows-path-toolkit.md) (`flash`/`gd` + AHK v2 `shell:startup`), and [`windows-text-expander.md`](./guides/windows-text-expander.md) (`;;` AHK v2 expander).
 5. **Native Media & CLI Utilities** — Set up [`yt-dlp-windows.md`](./guides/yt-dlp-windows.md), [`ffmpeg-recipes.md`](./guides/ffmpeg-recipes.md), and [`windows-cli-oneliners.md`](./guides/windows-cli-oneliners.md).
 
 </details>
@@ -164,9 +164,9 @@ Two-tier Windows home cloud (`view` read-only + hidden `admin` volume) with rout
 
 <br>
 
-▸ [**Flash Thoughts & Windows PATH Toolkit**](./guides/windows-path-toolkit.md) &nbsp;![Windows · PowerShell & AHK](https://img.shields.io/badge/Windows_%C2%B7_PS_%26_AHK-5C4B8A?style=flat-square) <!-- added: 2026-12-15 --> <!-- updated: 2026-12-23 -->  
-`flash` single-file thought capture (dark `Ctrl+Alt+F` popup, TrueColor CLI, `-ai` verbatim sorter + `-raw`/`-undo`) paired with Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N`, `Win+~` Quake cold-start, `Ctrl+Alt+R`).  
-<sub>↳ Direct scripts: [`flash.ps1`](./scripts/flash.ps1), [`flash-key.ahk`](./scripts/flash-key.ahk), [`terminal-and-newfile.ahk`](./scripts/terminal-and-newfile.ahk), & [`rnd-key.ahk`](./scripts/rnd-key.ahk) (synced byte-identical with `_bin\`).</sub>
+▸ [**Flash Thoughts & Windows PATH Toolkit**](./guides/windows-path-toolkit.md) &nbsp;![Windows · PowerShell & AHK](https://img.shields.io/badge/Windows_%C2%B7_PS_%26_AHK-5C4B8A?style=flat-square) <!-- added: 2026-12-15 --> <!-- updated: 2026-12-26 -->  
+`flash` single-file thought capture (dark `Ctrl+Alt+F` popup, TrueColor CLI, `-ai` verbatim sorter + `-raw`/`-undo`), `gd` Google Drive pause/resume CLI (zero-Admin `GD_AutoResume` timer + `StartupApproved` boot check), and Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N`, `Win+~` Quake cold-start, `Ctrl+Alt+R`).  
+<sub>↳ Direct scripts: [`flash.ps1`](./scripts/flash.ps1), [`flash-key.ahk`](./scripts/flash-key.ahk), [`terminal-and-newfile.ahk`](./scripts/terminal-and-newfile.ahk), [`rnd-key.ahk`](./scripts/rnd-key.ahk), & [`gd.ps1`](./scripts/gd.ps1) (synced byte-identical with `_bin\`).</sub>
 
 <br>
 
