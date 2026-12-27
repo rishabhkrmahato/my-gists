@@ -59,8 +59,8 @@ Close and reopen your terminal, then verify with `ctx -h` and `xdf -h`.
 
 Or inspect/save both PowerShell 5.1-compatible scripts manually into `%USERPROFILE%\Documents\GitHub\_bin\`:
 
-- [`scripts/ctx.ps1`](../scripts/ctx.ps1) — Packs `AI_CONTEXT.md`, git status, recent commits, tracked/untracked file list, and targeted files (with `*`/`?` glob and folder expansion) or full repo contents (`-Full`, auto-skipping lockfiles/minified assets unless `-IncludeLockfiles`) into a Markdown Context Pack on your clipboard (`512 KB` `-ClipLimitKB` cap, `100 KB` `-MaxFileKB` per-file cap, expanded secret-file guard covering `.env*` [excluding `.example`/`.sample`/`.template`], `.dev.vars*`, `*.env`, keys/certs/vaults, dynamic code fences). Includes a matching `-Menu` dashboard, `-Save`/`-Here`/`-OutDir` (passing `-OutDir` auto-enables `-Save`; `<repo>_ctx.md` / `<repo>_full_ctx.md`), `-Open`, and `-Reveal` (`[e] Explore`). Set `-RootDir` or `CTX_ROOT_DIR` if your repos live outside `Documents\GitHub` (shared with [`prv.ps1`](./website-live-preview.md)).
-- [`scripts/xdf.ps1`](../scripts/xdf.ps1) — Exports staged, unstaged, and untracked changes (or commit/branch/stash ranges across all 7 modes) as `.diff` patches or structured `*_ai.md` bundles (`-AI`, which defaults to 12-line unified context (`-U12`) unless `-Context <N>` or `-FuncContext` (`-W`) is explicitly passed, excludes lockfiles, and stops clean-tree `wip` from silently falling back to `HEAD`) to `%USERPROFILE%\Documents\GitHub\_diffs` (or `-Here`) + clipboard, with a fail-closed secret blocker (aborts export if any secret-looking file appears in diff headers), write timestamps (`Saved HH:mm:ss`), `-Menu` dashboard, on-demand `-Reveal` / `[e] Explore`, and `CTX_ROOT_DIR` / `-RootDir` support (shared with `prv.ps1`).
+- [`scripts/ctx.ps1`](../scripts/ctx.ps1) — Packs `AI_CONTEXT.md`, git status, recent commits, tracked/untracked file list, and targeted files (with `*`/`?` glob and folder expansion) or full repo contents (`-Full`, auto-skipping lockfiles/minified assets unless `-IncludeLockfiles`) into a Markdown Context Pack on your clipboard (`512 KB` `-ClipLimitKB` cap, `100 KB` `-MaxFileKB` per-file cap, expanded secret-file guard covering `.env*` [excluding `.example`/`.sample`/`.template`], `.dev.vars*`, `*.env`, keys/certs/vaults, dynamic code fences). Includes a matching `-Menu` dashboard, `-Save`/`-Here`/`-OutDir` (passing `-OutDir` auto-enables `-Save`; `<repo>_ctx.md` / `<repo>_full_ctx.md`), `-Open`, and `-Reveal` (`[e] Explore`). Set `-RootDir` or `CTX_ROOT_DIR` if your repos live outside `Documents\GitHub` (shared with [`prv.ps1`](./website-live-preview.md), [`ghbak.ps1`](./github-auto-backup.md), and [`text-expand.ahk`](./windows-text-expander.md)).
+- [`scripts/xdf.ps1`](../scripts/xdf.ps1) — Exports staged, unstaged, and untracked changes (or commit/branch/stash ranges across all 7 modes) as `.diff` patches or structured `*_ai.md` bundles (`-AI`, which defaults to 12-line unified context (`-U12`) unless `-Context <N>` or `-FuncContext` (`-W`) is explicitly passed, excludes lockfiles, and stops clean-tree `wip` from silently falling back to `HEAD`) to `%USERPROFILE%\Documents\GitHub\_diffs` (or `-Here`) + clipboard, with a fail-closed secret blocker (aborts export if any secret-looking file appears in diff headers), write timestamps (`Saved HH:mm:ss`), `-Menu` dashboard, on-demand `-Reveal` / `[e] Explore`, and `CTX_ROOT_DIR` / `-RootDir` support (shared with `prv.ps1`, `ghbak.ps1`, and `text-expand.ahk`).
 
 > [!NOTE]
 > Keep your live runtime copies in `_bin\` outside repo clones; in `my-gists`, `scripts/` is the clean tracked snapshot.
@@ -203,6 +203,16 @@ Before brainstorming or writing a Blueprint, route the request to the right door
 - Security rule: never write real API keys, tokens, or secrets into `AI_CONTEXT.md` or prompts—list environment/secret **names only**.
 - Before finishing any meaningful repo change, update `AI_CONTEXT.md` to reflect the new state and keep it concise (under 80 lines).
 - End every Blueprint execution with a concise **RUN REPORT** (verification checks PASS/FAIL, any deviations, and any files touched outside the repo).
+
+# Licensing & Attribution Standard
+
+- **Public tool repos** (`[EDIT ME: repo-1, repo-2, and future public tools]`): untouched standard MIT `LICENSE` at root (`Copyright (c) [EDIT ME: YYYY Your Name]`).
+- **Personal / private repos** (`[EDIT ME: portfolio, profile, private dotfiles]`): no root `LICENSE` (All Rights Reserved).
+- **Mandatory 7-bit ASCII 2-line header on every new first-party source file** (`.js`, `.mjs`, `.css`, `.html`, `.ps1`, `.py`, `.ahk`):
+  - MIT repos: `SPDX-License-Identifier: MIT` + `Copyright (c) [EDIT ME: YYYY Your Name (handle)] | <repo-url>`
+  - Unlicensed/private repos: `Copyright (c) [EDIT ME: YYYY Your Name (handle)] | All Rights Reserved` + `<repo-url>`
+- **Placement & skips:** Lines 2-3 strictly after `<!DOCTYPE html>` for HTML; after `#!` shebang/encoding for Python/MJS; after `@charset` for CSS; skip JSON, manifests, `_redirects`, `_headers`, `.cmd`, `.md`, SVGs/binaries, configs/dotfiles, and third-party/vendored files.
+- **Personal asset carve-out (optional):** Whenever personal non-code assets (e.g., custom fonts or signature media) live inside an MIT repo, keep a local `FONT-LICENSE.txt` / `ASSET-LICENSE.txt` in that folder excluding them from MIT (All Rights Reserved).
 ````
 
 </details>
@@ -239,6 +249,11 @@ Before brainstorming or writing a Blueprint, route the request to the right door
 ## Next Up (Queue)
 
 - [EDIT ME: Next planned task or backlog item.]
+
+## Licensing & Headers
+
+- **License & Carve-Outs:** [EDIT ME: MIT (`LICENSE` at root) or All Rights Reserved (no root `LICENSE`); note any excluded personal/vendored assets.]
+- **Headers:** [EDIT ME: Required 7-bit ASCII 2-line header for new first-party source files, plus skipped paths.]
 ```
 
 </details>
@@ -259,6 +274,7 @@ Create (or update) `AI_CONTEXT.md` at the repository root using this exact struc
 - `## Env / Secrets (Names Only)` (environment/secret variable NAMES only, or `None` — NEVER write real keys, tokens, or values)
 - `## Current State & Quirks` (important constraints, deploy triggers, platform limits, or manual sync notes)
 - `## Next Up (Queue)` (pending tasks or backlog items, if any)
+- `## Licensing & Headers` (license tier, any personal/vendored asset carve-outs, and required 2-line file header rule)
 
 Rules:
 - Keep the entire file concise and strictly **under 80 lines**.
@@ -346,5 +362,5 @@ Keep these two exact prompts handy for daily runs:
 ## Rules of Thumb
 
 - **Targeted files vs. full-repo audits:** For scoped tasks, pass specific paths, folders, or wildcards with `ctx <repo> scripts/*.ps1` (`ctx.ps1` skips files `> -MaxFileKB` [`100 KB` default], binaries, and secret filenames). For true full-repo audits, run `ctx <repo> -Full -Save -Reveal` (skips binaries, secrets, and lockfiles/minified assets unless `-IncludeLockfiles`) or ask `@chief-architect` for a custom plain-text `.txt` bundling command (no `.zip` uploads); attach live screenshots for visual web apps. For standalone directory-tree snapshots without packing file contents, use [`tre`](./windows-folder-snapshotter.md).
-- **Secret hygiene:** Never paste API keys, tokens, or `.env` values into prompts or `AI_CONTEXT.md`—list environment variable **names only**. (Both `ctx.ps1` and `xdf.ps1` share an identical hardened `$script:SecretFileRegex` guard—skipping in `ctx` and failing closed in `xdf`—that blocks real secrets including `.env`, `.env.local`, `.dev.vars`, `*.env`, `*.pem/*.key/*.p12/*.pfx/*.jks/*.keystore/*.kdbx/*.ppk`, `.npmrc`/`.pypirc`, `id_rsa*`/`id_ed25519*`, `secret(s).json/.yaml/.yml/.toml`, `credentials.json`, and `service-account*.json`, while exempting safe trailing templates ending in `.example`, `.sample`, or `.template`—e.g., `.dev.vars.example` and `.env.local.example`.)
+- **Secret hygiene:** Never paste API keys, tokens, or `.env` values into prompts or `AI_CONTEXT.md`—list environment variable **names only**. (Both `ctx.ps1` and `xdf.ps1` share an identical hardened `$script:SecretFileRegex` guard—skipping in `ctx` and failing closed in `xdf`—that blocks real secrets including `.env`, `.env.local`, `.dev.vars`, `*.env`, `*.pem/*.key/*.p12/*.pfx/*.jks/*.keystore/*.kdbx/*.ppk`, `.npmrc`/`.pypirc`, `id_rsa*`/`id_ed25519*`, `secret(s).json/.yaml/.yml/.toml`, `credentials.json`, `service-account*.json`, and `*.private.ahk`, while exempting safe trailing templates ending in `.example`, `.sample`, or `.template`—e.g., `.dev.vars.example` and `.env.local.example`.)
 - **Context freshness:** Always let your Local Builder update `AI_CONTEXT.md` whenever files, structure, or repo quirks change so the next `ctx` bundle stays accurate.
