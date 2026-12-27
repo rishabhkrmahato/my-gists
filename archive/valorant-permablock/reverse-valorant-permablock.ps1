@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Rishabh Kumar Mahato (rishabhkrm) | https://github.com/rishabhkrmahato/my-gists
 <#
 .SYNOPSIS
     [Archived / Unmaintained] Safely reverses valorant-permablock.ps1 without clobbering unrelated hosts or firewall rules.

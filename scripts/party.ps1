@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Rishabh Kumar Mahato (rishabhkrm) | https://github.com/rishabhkrmahato/my-gists
 <#
 .SYNOPSIS
     party - Hardened local/Tailscale Copyparty launcher & health manager (PS 5.1+).

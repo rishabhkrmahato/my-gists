@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Rishabh Kumar Mahato (rishabhkrm) | https://github.com/rishabhkrmahato/my-gists
 <#
 .SYNOPSIS
     Generates a concise report of Sleep, Wake, Clean Shutdown/Restart, Unexpected Shutdown, and BSOD events.

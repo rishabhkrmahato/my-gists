@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Rishabh Kumar Mahato (rishabhkrm) | https://github.com/rishabhkrmahato/my-gists
 (() => {
   // Reddit Gallery / Image / GIF Grabber (DevTools Snippet or Console)
   // Generates a single-line PowerShell 5.1 (or Bash/Termux) curl.exe download

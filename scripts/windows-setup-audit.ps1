@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Rishabh Kumar Mahato (rishabhkrm) | https://github.com/rishabhkrmahato/my-gists
 <#
 .SYNOPSIS
     Read-only Windows setup audit that writes a redacted UTF-8 (no BOM) snapshot to a text file.

@@ -1,0 +1,12 @@
+FONT LICENSE — Personal Handwriting Font (rishabhkrm.woff2)
+
+Copyright (c) 2026 Rishabh Kumar Mahato (@rishabhkrm)
+All Rights Reserved.
+
+The personal handwriting font file `rishabhkrm.woff2` in this directory is the
+personal signature asset of Rishabh Kumar Mahato and is explicitly excluded from
+this repository's MIT License.
+
+No redistribution, modification, derivative creation, or commercial or
+non-commercial reuse is permitted without prior written permission from the
+copyright holder.

@@ -1,3 +1,5 @@
+; SPDX-License-Identifier: MIT
+; Copyright (c) 2026 Rishabh Kumar Mahato (rishabhkrm) | https://github.com/rishabhkrmahato/my-gists
 ; ====================================================================
 ; PRIVATE TEXT EXPANDER TEMPLATE (1-to-1 Redacted Example)
 ; ====================================================================

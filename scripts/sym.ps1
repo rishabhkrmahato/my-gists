@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Rishabh Kumar Mahato (rishabhkrm) | https://github.com/rishabhkrmahato/my-gists
 <#
 .SYNOPSIS
     sym - Windows PowerShell 5.1+ TrueColor CLI & Explorer SendTo symlink workbench.

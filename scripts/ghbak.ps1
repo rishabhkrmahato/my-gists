@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Rishabh Kumar Mahato (rishabhkrm) | https://github.com/rishabhkrmahato/my-gists
 <#
 .SYNOPSIS
     ghbak - 1-to-1 Ultra 7-Zip backup & zero-Admin Smart Daily scheduler for Windows (PS 5.1+).

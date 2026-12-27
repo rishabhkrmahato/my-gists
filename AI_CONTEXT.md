@@ -6,7 +6,7 @@
 
 ## Key Files
 
-- `.nojekyll`, `index.html`, `site/theme.css`, `site/style.css`, `site/highlight.js`, `site/app.js`, `site/vendor/marked.min.js`, `site/fonts/rishabhkrm.woff2`, `assets/favicon.svg` — Zero-build GitHub Pages tactile book reader (OS-aware `Mix · AG + Brass` dark / `AG Light + Brass` light tokens in `site/theme.css`, `480ms` L→R Feathered Page Sweep transition with `.theme-fading` fallback, zero-dep copy-safe syntax highlighting in `site/highlight.js`, collapsed slide-over chapters drawer (`[`/`/`), dead-centered paper leaf, whisper-quiet toggleable `rAF` TOC (`]`, `localStorage`), lazy `sessionStorage`-cached full-book search (bypassed on `127.0.0.1`/`localhost`/`::1`/`*.trycloudflare.com` preview hosts) with `↑`/`↓`/`Enter`, `NEW`/`UPD` badges, slim quiet scrollbars, same-page hash `popstate` guard, `properties|conf|ini|cfg` code modal, `<!-- inputs: ... -->` / `<!-- copy: lines -->` blocks; `*.min.js` auto-skipped by `ctx.ps1`).
+- `.nojekyll`, `index.html`, `site/theme.css`, `site/style.css`, `site/highlight.js`, `site/app.js`, `site/vendor/marked.min.js`, `site/fonts/rishabhkrm.woff2`, `site/fonts/FONT-LICENSE.txt`, `assets/favicon.svg` — Zero-build GitHub Pages tactile book reader (OS-aware `Mix · AG + Brass` dark / `AG Light + Brass` light tokens in `site/theme.css`, `480ms` L→R Feathered Page Sweep transition with `.theme-fading` fallback, zero-dep copy-safe syntax highlighting in `site/highlight.js`, collapsed slide-over chapters drawer (`[`/`/`), dead-centered paper leaf, whisper-quiet toggleable `rAF` TOC (`]`, `localStorage`), lazy `sessionStorage`-cached full-book search (bypassed on `127.0.0.1`/`localhost`/`::1`/`*.trycloudflare.com` preview hosts) with `↑`/`↓`/`Enter`, `NEW`/`UPD` badges, slim quiet scrollbars, same-page hash `popstate` guard, `properties|conf|ini|cfg` code modal, `<!-- inputs: ... -->` / `<!-- copy: lines -->` blocks; `*.min.js` auto-skipped by `ctx.ps1`).
 
 - `README.md` — Book-style chapter index (`I. Field Guides` .. `V. Appendix (Archived)`, `Colophon`) with `Entries-28` + `Read Online` (`drrkm.pages.dev/gists`) slate/steel/emerald/brass shields.io badges and `assets/banner.svg` cover.
 - `assets/banner.svg` & `assets/banner-light.svg` — Dark (charcoal+brass) & light (AG Light+brass) bookplate SVGs (`960x220`) with stitched spine, brass rules, and zero-drift pure-CSS typing animation (`textLength` + `clipPath`, Camo-safe), wired via dual-theme `<picture>` in `README.md` and live theme sync in `site/app.js`.
@@ -71,3 +71,7 @@
 ## Next Up (Queue)
 
 - None queued.
+
+## Licensing & Headers
+- **License & Carve-Outs:** MIT (`LICENSE` at root); `site/fonts/rishabhkrm.woff2` is **All Rights Reserved** (`site/fonts/FONT-LICENSE.txt`, excluded from MIT) and `site/vendor/marked.min.js` keeps its original third-party license.
+- **Headers:** First-party `.js`/`.css`/`.html`/`.ps1`/`.py`/`.ahk` files (incl. 14 `_bin`-synced scripts) carry the 7-bit ASCII 2-line `SPDX-License-Identifier: MIT` + `Copyright (c) 2026 Rishabh Kumar Mahato (rishabhkrm) | https://github.com/rishabhkrmahato/my-gists` header (skip `site/vendor/`, `configs/`, `archive/espanso/`).

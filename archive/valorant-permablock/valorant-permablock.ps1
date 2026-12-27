@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Rishabh Kumar Mahato (rishabhkrm) | https://github.com/rishabhkrmahato/my-gists
 <#
 .SYNOPSIS
     [Archived / Unmaintained] Blocks Riot Client, Valorant, and Vanguard via hosts markers, scoped firewall rules, and a Downloads cleanup task.

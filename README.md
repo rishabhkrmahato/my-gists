@@ -255,7 +255,7 @@ Hardened PowerShell 5.1 read-only Simkl AUTH V2 exporter generating incremental 
 * **Clean links & version history** in one place.
 * **Interactive or raw**—read in the zero-build [Live Book](https://drrkm.pages.dev/gists), browse directly on GitHub, or grab the raw script.
 
-Licensed under the [MIT License](./LICENSE).
+Licensed under the [MIT License](./LICENSE). The personal handwriting font `site/fonts/rishabhkrm.woff2` is All Rights Reserved (see [`site/fonts/FONT-LICENSE.txt`](./site/fonts/FONT-LICENSE.txt)), and `site/vendor/marked.min.js` remains under its original third-party license.
 
 <div align="right">
   <sub>Maintained by <a href="https://github.com/rishabhkrmahato">Dr. Rishabh Kumar Mahato</a></sub>

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Rishabh Kumar Mahato (rishabhkrm) | https://github.com/rishabhkrmahato/my-gists
 (async () => {
   // If Netflix updates Viewing Activity markup, inspect one row title in DevTools
   // (Right-click title -> Inspect), grab its CSS selector or class name,

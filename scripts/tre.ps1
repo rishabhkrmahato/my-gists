@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Rishabh Kumar Mahato (rishabhkrm) | https://github.com/rishabhkrmahato/my-gists
 <#
 .SYNOPSIS
     tre - Universal, 100% read-only Windows PowerShell 5.1+ folder snapshotter & Explorer SendTo tool.
