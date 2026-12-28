@@ -208,10 +208,10 @@ Before brainstorming or writing a Blueprint, route the request to the right door
 
 - **Public tool repos** (`[EDIT ME: repo-1, repo-2, and future public tools]`): untouched standard MIT `LICENSE` at root (`Copyright (c) [EDIT ME: YYYY Your Name]`).
 - **Personal / private repos** (`[EDIT ME: portfolio, profile, private dotfiles]`): no root `LICENSE` (All Rights Reserved).
-- **Mandatory 7-bit ASCII 2-line header on every new first-party source file** (`.js`, `.mjs`, `.css`, `.html`, `.ps1`, `.py`, `.ahk`):
+- **Mandatory 7-bit ASCII 2-line header on every new standalone first-party source/script file** (any language supporting comments — e.g., `.js`, `.mjs`, `.ts`, `.css`, `.html`, `.ps1`, `.py`, `.sh`, `.ahk`, `.kt`, etc.):
   - MIT repos: `SPDX-License-Identifier: MIT` + `Copyright (c) [EDIT ME: YYYY Your Name (handle)] | <repo-url>`
   - Unlicensed/private repos: `Copyright (c) [EDIT ME: YYYY Your Name (handle)] | All Rights Reserved` + `<repo-url>`
-- **Placement & skips:** Lines 2-3 strictly after `<!DOCTYPE html>` for HTML; after `#!` shebang/encoding for Python/MJS; after `@charset` for CSS; skip JSON, manifests, `_redirects`, `_headers`, `.cmd`, `.md`, SVGs/binaries, configs/dotfiles, and third-party/vendored files.
+- **Placement & skips:** Lines 2-3 strictly after `<!DOCTYPE html>` for HTML; after `#!` shebang/encoding for Python/Shell/MJS; after `@charset` for CSS; skip JSON, manifests, `_redirects`, `_headers`, `.cmd`, `.md`, inline code snippets inside .md guides, SVGs/binaries, configs/dotfiles, and third-party/vendored files.
 - **Personal asset carve-out (optional):** Whenever personal non-code assets (e.g., custom fonts or signature media) live inside an MIT repo, keep a local `FONT-LICENSE.txt` / `ASSET-LICENSE.txt` in that folder excluding them from MIT (All Rights Reserved).
 ````
 
