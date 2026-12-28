@@ -483,6 +483,9 @@ EOF
 2. In Android **Settings → Apps → Termux** (and **Termux:Widget**), enable **Display over other apps** so `Party-ON` can open your browser from the background shortcut.
 3. Long-press your home screen → **Widgets → Termux:Widget** (list or single shortcut), tap refresh, and enjoy 1-tap **Party-ON** / **Party-OFF**.
 
+> [!TIP]
+> Want the full 6-widget bed-remote suite (`PC-Shell`, interactive `PC-Status` notification card, `PC-Lock`, `Goodnight` hibernate, and the shared `pc-remote.sh` helper)? Continue to [`windows-ssh-termux-remote.md`](./windows-ssh-termux-remote.md)—Steps 7.1 & 7.3 here already cover its OpenSSH setup.
+
 <details>
 <summary>Rollback / Disable Remote Mode (Windows PowerShell as Administrator)</summary>
 

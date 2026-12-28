@@ -82,11 +82,12 @@ termux-media-scan -v /sdcard/Download
 2. Put executable (`chmod +x`) scripts in the folder matching the behavior you want:
    - **`~/.shortcuts/`** — opens a visible Termux window when tapped.
    - **`~/.shortcuts/tasks/`** — runs silently in the background with no terminal popup.
-3. For reliable silent widgets, grant two Android permissions:
+3. For reliable silent widgets, grant three Android permissions:
    - **Display over other apps** ON for **Termux** (and **Termux:Widget**) so background scripts can launch URLs or apps.
    - **App battery usage → Unrestricted** on **Termux** and its plugins.
+   - **Notifications ON** for **Termux:API** (required for interactive `termux-notification` cards and silent widget error alerts).
 
-See [`home-cloud-copyparty.md`](../../guides/home-cloud-copyparty.md) for a complete `~/.shortcuts/tasks/` example (1-tap LAN/Tailscale remote switch).
+See [`windows-ssh-termux-remote.md`](../../guides/windows-ssh-termux-remote.md) for the full 6-widget Windows SSH remote suite, or [`home-cloud-copyparty.md`](../../guides/home-cloud-copyparty.md) for the standalone Copyparty switch.
 
 <details>
 <summary>Gotchas: Keep base lean, Termux:API hangs, background toasts, keyboard shortcuts, and paste highlight</summary>

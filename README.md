@@ -14,7 +14,7 @@
 #####################################################################
 -->
 
-![Entries](https://img.shields.io/badge/Entries-28-22262E?style=for-the-badge)
+![Entries](https://img.shields.io/badge/Entries-29-22262E?style=for-the-badge)
 ![Focus](https://img.shields.io/badge/Focus-Windows_%7C_Android_%7C_Web-2B5B84?style=for-the-badge)
 ![Stack](https://img.shields.io/badge/Stack-FOSS_%26_Native-1F6E50?style=for-the-badge)
 [![Read Online](https://img.shields.io/badge/Read_Online-Live_Book-8F6A2E?style=for-the-badge)](https://drrkm.pages.dev/gists)
@@ -44,7 +44,7 @@
 2. [**Terminal, Nerd Font, Starship & Shell Profiles**](./configs/terminal/README.md) — Install Windows Terminal, PowerShell 7, Git, `CaskaydiaCove NF`, and Starship, then drop in the 5 config/profile files.
 3. [**VS Code AMOLED Zero-AI Setup**](./configs/vscode/README.md) — Install VS Code + extensions first, then apply the pure-black `#000000` `settings.json`.
 4. **`_bin\` PATH Toolkit & Hotkeys** — Bootstrap [`ai-workflow.md`](./guides/ai-workflow.md) (`ctx`/`xdf`), [`windows-symlink-maker.md`](./guides/windows-symlink-maker.md) (`sym`), [`windows-folder-snapshotter.md`](./guides/windows-folder-snapshotter.md) (`tre`), [`website-live-preview.md`](./guides/website-live-preview.md) (`prv`), [`home-cloud-copyparty.md`](./guides/home-cloud-copyparty.md) (`party`), [`github-auto-backup.md`](./guides/github-auto-backup.md) (`ghbak`), [`windows-path-toolkit.md`](./guides/windows-path-toolkit.md) (`flash`/`gd` + AHK v2 `shell:startup`), and [`windows-text-expander.md`](./guides/windows-text-expander.md) (`;;` AHK v2 expander).
-5. **Native Media & CLI Utilities** — Set up [`yt-dlp-windows.md`](./guides/yt-dlp-windows.md), [`ffmpeg-recipes.md`](./guides/ffmpeg-recipes.md), and [`windows-cli-oneliners.md`](./guides/windows-cli-oneliners.md).
+5. **Native Media & CLI Utilities** — Set up [`yt-dlp-windows.md`](./guides/yt-dlp-windows.md), [`ffmpeg-recipes.md`](./guides/ffmpeg-recipes.md), and [`windows-cli-oneliners.md`](./guides/windows-cli-oneliners.md) (plus optional [`windows-ssh-termux-remote.md`](./guides/windows-ssh-termux-remote.md) for pocket SSH control).
 
 </details>
 
@@ -95,6 +95,12 @@ Copy-paste recipes for compressing speech/call recordings to 16 kbps mono Opus, 
 ▸ [**Native Windows CLI One-Liners**](./guides/windows-cli-oneliners.md) &nbsp;![Windows · CLI](https://img.shields.io/badge/Windows_%C2%B7_CLI-2B5B84?style=flat-square) <!-- updated: 2026-12-22 -->  
 Zero-bloat terminal tricks using built-in `curl.exe` (plus a 12-line `dl` `$PROFILE` function), `7z` split/rejoin archives, Windows install-date lookup, LOC counting (`PowerShell`/`scc`), and 1-to-1 folder comparison (`git diff --no-index`/`robocopy /L`).  
 <sub>↳ Pure Windows 10/11 native commands with minimal dependencies.</sub>
+
+<br>
+
+▸ [**Windows SSH Pocket Remote (`Termux:Widget`)**](./guides/windows-ssh-termux-remote.md) &nbsp;![Windows · Termux](https://img.shields.io/badge/Windows_%C2%B7_Termux-1F6E50?style=flat-square) <!-- added: 2026-12-29 -->  
+Key-only Windows 10/11 OpenSSH + `Termux:Widget` 6-button remote suite (`PC-Shell` and `1-Party-ON`..`5-Goodnight`) over Wi-Fi LAN with automatic Tailscale 5G fallback and haptic/notification feedback.  
+<sub>↳ Shared `~/.local/lib/pc-remote.sh` helper, interactive `PC-Status` card buttons, `PC-Shell`, `PC-Lock`, and `Goodnight` (`shutdown.exe /h`).</sub>
 
 ---
 
@@ -152,7 +158,7 @@ Zero-firewall `127.0.0.1` + phone HTTPS/QR live preview auto-detecting static si
 
 <br>
 
-▸ [**Home Cloud with Copyparty (`party`) — LAN & Tailscale**](./guides/home-cloud-copyparty.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- added: 2026-12-19 --> <!-- updated: 2026-12-24 -->  
+▸ [**Home Cloud with Copyparty (`party`) — LAN & Tailscale**](./guides/home-cloud-copyparty.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- added: 2026-12-19 --> <!-- updated: 2026-12-29 -->  
 Two-tier Windows home cloud (`view` read-only + hidden `admin` volume) with router/firewall hardening, lid-closed AC mode, Android Chrome/Bitwarden autofill fix, VLC 4K/HDR streaming tweaks, minimal Tailscale 5G access, and optional 1-tap OpenSSH + Termux:Widget remote control.  
 <sub>↳ Direct script: [`scripts/party.ps1`](./scripts/party.ps1) (synced byte-identical with `_bin\`; TrueColor UI, `-Check`/`-Bg`/`-Stop`, refuses bare `copyparty.exe`).</sub>
 
@@ -200,7 +206,7 @@ Pure-black (`#000000`) GitHub Dark Default theme with AI/chat/telemetry disabled
 
 <br>
 
-▸ [**Termux (Android Fresh-Phone Setup)**](./configs/termux/README.md) &nbsp;![Android · Termux](https://img.shields.io/badge/Android_%C2%B7_Termux-1F6E50?style=flat-square) <!-- added: 2026-12-17 --> <!-- updated: 2026-12-24 -->  
+▸ [**Termux (Android Fresh-Phone Setup)**](./configs/termux/README.md) &nbsp;![Android · Termux](https://img.shields.io/badge/Android_%C2%B7_Termux-1F6E50?style=flat-square) <!-- added: 2026-12-17 --> <!-- updated: 2026-12-29 -->  
 Clean F-Droid Termux baseline with a fast India mirror, storage symlink, 1-tap extra-keys `PASTE` + quiet UI (`termux.properties`), optional `Termux:API` Gallery auto-scan, and `Termux:Widget` home-screen shortcuts.  
 <sub>↳ Includes [`termux.properties`](./configs/termux/termux.properties).</sub>
 
