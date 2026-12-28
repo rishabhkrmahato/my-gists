@@ -446,15 +446,8 @@ EOF
 
 ## Step 5 — Android Permissions & Home-Screen Box
 
-1. Install **Termux**, **Termux:API**, and **Termux:Widget** from the **exact same F-Droid source** (never mix with Google Play Store or GitHub Releases APKs—mismatched signatures break plugin binding). Also install the CLI bridge once in Termux if you have not already:
-   ```bash
-   pkg install -y termux-api
-   ```
-2. Enable three Android permissions:
-   * **Display over other apps** ON for **Termux** & **Termux:Widget** (required so `1-Party-ON` can open your browser from the background).
-   * **App battery usage → Unrestricted** on **Termux** and its plugins.
-   * **Notifications ON** for **Termux:API** (required for `3-PC-Status` cards and error alerts).
-3. Long-press your home screen → **Widgets → Termux:Widget** (list widget), tap **refresh**, and test in safe order: **`PC-Shell` → `3-PC-Status` (+ inline buttons) → `4-PC-Lock` → `5-Goodnight` last**.
+1. Complete **Sections 5–6** of [`configs/termux/README.md`](../configs/termux/README.md) (`Termux:API` + `pkg install -y termux-api`, `Termux:Widget` from the same F-Droid source, and the 3 Android toggles: **Display over other apps**, **App battery usage → Unrestricted**, **Notifications ON** for **Termux:API**).
+2. Long-press your home screen → **Widgets → Termux:Widget** (list widget), tap **refresh**, and test in safe order: **`PC-Shell` → `3-PC-Status` (+ inline buttons) → `4-PC-Lock` → `5-Goodnight` last**.
 
 ---
 
