@@ -122,9 +122,9 @@ Quiet Windows clipboard monitor using native `ctypes` Win32 calls that swaps cop
 
 <br>
 
-▸ [**Dual-Agent AI Workflow**](./guides/ai-workflow.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- updated: 2026-12-28 -->  
+▸ [**Dual-Agent AI Workflow**](./guides/ai-workflow.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- updated: 2026-12-29 -->  
 A portable Web Architect + Local Builder loop with helper CLIs for packing repo context and auditing diffs—complete with four collapsible copy-paste templates for fresh setups.  
-<sub>↳ Direct scripts: [`scripts/ctx.ps1`](./scripts/ctx.ps1) & [`scripts/xdf.ps1`](./scripts/xdf.ps1) (PowerShell 5.1+, secret-file guard, dynamic fences, and `-U12` AI diffs).</sub>
+<sub>↳ Direct scripts: [`scripts/ctx.ps1`](./scripts/ctx.ps1) & [`scripts/xdf.ps1`](./scripts/xdf.ps1) (PowerShell 5.1+, timestamped outputs, provenance headers, `CTX_ROOT_DIR\_diffs`, secret guards, and `-U12` AI diffs).</sub>
 
 <br>
 
@@ -164,14 +164,14 @@ Two-tier Windows home cloud (`view` read-only + hidden `admin` volume) with rout
 
 <br>
 
-▸ [**GitHub Folder Auto-Backup (`ghbak`)**](./guides/github-auto-backup.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- added: 2026-12-20 -->  
-1-to-1 Ultra LZMA2 7-Zip snapshotter (`BAK_Github.7z`) with CRC verify, atomic swap, single-instance mutex, SHA-256 skip fingerprinting, and a zero-Admin headless `GHBak_Daily` Smart Daily scheduler.  
+▸ [**GitHub Folder Auto-Backup (`ghbak`)**](./guides/github-auto-backup.md) &nbsp;![Windows · PowerShell](https://img.shields.io/badge/Windows_%C2%B7_PowerShell-5C4B8A?style=flat-square) <!-- added: 2026-12-20 --> <!-- updated: 2026-12-29 -->  
+Ultra LZMA2 7-Zip snapshotter (`BAK_Github.7z`, excluding top-level `_diffs` by default; `-IncludeDiffs` for 1-to-1) with CRC verify, atomic swap, single-instance mutex, SHA-256 skip fingerprinting, and a zero-Admin headless `GHBak_Daily` Smart Daily scheduler.  
 <sub>↳ Direct script: [`scripts/ghbak.ps1`](./scripts/ghbak.ps1) (synced byte-identical with `_bin\`; requires 7-Zip).</sub>
 
 <br>
 
-▸ [**Flash Thoughts & Windows PATH Toolkit**](./guides/windows-path-toolkit.md) &nbsp;![Windows · PowerShell & AHK](https://img.shields.io/badge/Windows_%C2%B7_PS_%26_AHK-5C4B8A?style=flat-square) <!-- added: 2026-12-15 --> <!-- updated: 2026-12-26 -->  
-`flash` single-file thought capture (dark `Ctrl+Alt+F` popup, TrueColor CLI, `-ai` verbatim sorter + `-raw`/`-undo`), `gd` Google Drive pause/resume CLI (zero-Admin `GD_AutoResume` timer + `StartupApproved` boot check), and Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N`, `Win+~` Quake cold-start, `Ctrl+Alt+R`).  
+▸ [**Flash Thoughts & Windows PATH Toolkit**](./guides/windows-path-toolkit.md) &nbsp;![Windows · PowerShell & AHK](https://img.shields.io/badge/Windows_%C2%B7_PS_%26_AHK-5C4B8A?style=flat-square) <!-- added: 2026-12-15 --> <!-- updated: 2026-12-29 -->  
+`flash` single-file thought capture (dark `Ctrl+Alt+F` popup w/ `Ctrl+Shift+Enter` Save & Next, TrueColor CLI, `-ai` verbatim sorter + `-raw`/`-undo`), `gd` Google Drive pause/resume CLI (zero-Admin `GD_AutoResume` timer + `StartupApproved` boot check), and Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N`, `Win+~` Quake cold-start, `Ctrl+Alt+R`).  
 <sub>↳ Direct scripts: [`flash.ps1`](./scripts/flash.ps1), [`flash-key.ahk`](./scripts/flash-key.ahk), [`terminal-and-newfile.ahk`](./scripts/terminal-and-newfile.ahk), [`rnd-key.ahk`](./scripts/rnd-key.ahk), & [`gd.ps1`](./scripts/gd.ps1) (synced byte-identical with `_bin\`).</sub>
 
 <br>

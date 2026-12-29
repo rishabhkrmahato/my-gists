@@ -22,7 +22,7 @@
 .PARAMETER FuncContext
     Include complete enclosing functions (-W / --function-context).
 .PARAMETER AI
-    Export structured Markdown AI context bundle (*_ai.md) with -U12 context and lockfiles/minified files excluded.
+    Export structured Markdown AI context bundle (yyMMdd_HHmmss_<repo>_<tag>[_<mods>]_ai.md) with -U12 context and lockfiles/minified files excluded.
 .PARAMETER NoLockfiles
     Exclude lockfiles and minified assets (*.min.js, *.min.css, *.map, package-lock.json, etc.).
 .PARAMETER IncludeLockfiles
@@ -48,7 +48,7 @@
 .PARAMETER RootDir
     Directory scanned for Git repositories (default: CTX_ROOT_DIR or $env:USERPROFILE\Documents\GitHub).
 .PARAMETER OutDir
-    Default directory for exported files (default $env:USERPROFILE\Documents\GitHub\_diffs).
+    Default directory for exported files (default: CTX_ROOT_DIR\_diffs or $env:USERPROFILE\Documents\GitHub\_diffs).
 .PARAMETER Help
     Display the full colorful cheat sheet and options reference.
 .EXAMPLE
@@ -88,7 +88,7 @@ param(
     [switch]$NoClip,
     [int]$ClipLimitKB = 512,
     [string]$RootDir = $(if ($env:CTX_ROOT_DIR) { $env:CTX_ROOT_DIR } else { Join-Path $env:USERPROFILE 'Documents\GitHub' }),
-    [string]$OutDir = (Join-Path $env:USERPROFILE 'Documents\GitHub\_diffs'),
+    [string]$OutDir = (Join-Path $(if ($env:CTX_ROOT_DIR) { $env:CTX_ROOT_DIR } else { Join-Path $env:USERPROFILE 'Documents\GitHub' }) '_diffs'),
 
     [Alias('h')]
     [switch]$Help
@@ -102,6 +102,7 @@ try {
     [Console]::InputEncoding  = $utf8NoBom
 } catch {}
 
+$script:ExitCode = 0
 $script:UseColor = $false
 try {
     if ($Host.UI.SupportsVirtualTerminal) { $script:UseColor = $true }
@@ -178,7 +179,7 @@ function Show-HelpCheatSheet {
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-StashIndex <N>'), 'Export stash@{N} directly')
     Write-Host ""
     Write-Host ("  " + (C $script:Pal.Bold 'FORMAT, CONTEXT & NOISE FILTERS'))
-    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-AI               '), 'Export *_ai.md bundle (-U12 context, lockfiles off)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-AI               '), 'Export yyMMdd_HHmmss_<repo>_..._ai.md (-U12, no locks)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-FuncContext      '), 'Full enclosing functions (-W) instead of -U lines')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-Context <N>      '), 'Context lines around hunks (default: 5; AI: 12)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-NoLockfiles      '), 'Strip lockfiles & *.min.js/*.min.css/*.map')
@@ -188,8 +189,8 @@ function Show-HelpCheatSheet {
     Write-Host ("  " + (C $script:Pal.Bold 'OUTPUT & CLIPBOARD'))
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-Open             '), 'Open file in VS Code / Notepad++ / .diff app / Notepad')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-Reveal           '), 'Reveal output file in File Explorer (selected)')
-    Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-Here             '), 'Write to current dir instead of Documents\GitHub\_diffs')
-    Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-OutDir <path>    '), 'Custom output directory')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-Here             '), 'Write to current dir instead of CTX_ROOT_DIR\_diffs')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-OutDir <path>    '), 'Custom output dir (def: CTX_ROOT_DIR\_diffs)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-NoClip           '), 'Skip copying to clipboard')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-ClipLimitKB <N>  '), 'Clipboard size cap in KB (default: 512)')
     Write-Host ""
@@ -366,6 +367,59 @@ function Sanitize-FileTag {
     return ($t -replace '[<>:"|?*]', '_')
 }
 
+function New-XdfFileName {
+    param(
+        [datetime]$RunTime,
+        [string]$RepoName,
+        [string]$FileTag,
+        [bool]$AsAI,
+        [bool]$UseFuncCtx,
+        [int]$CtxLines,
+        [bool]$ContextExplicit,
+        [bool]$ExcludeNoise,
+        [string]$FilterSubPath,
+        [string]$DestDir
+    )
+    $safeRepo = ($RepoName -replace '[<>:"/\\|?*\s]+', '-').Trim('-', '_')
+    if ([string]::IsNullOrWhiteSpace($safeRepo)) { $safeRepo = 'repo' }
+    $stamp = $RunTime.ToString('yyMMdd_HHmmss')
+    $mods = New-Object System.Collections.Generic.List[string]
+    if ($UseFuncCtx) {
+        $mods.Add('W')
+    } elseif ($ContextExplicit) {
+        $mods.Add("U$CtxLines")
+    }
+    if ($AsAI -and -not $ExcludeNoise) {
+        $mods.Add('locks')
+    } elseif (-not $AsAI -and $ExcludeNoise) {
+        $mods.Add('nolocks')
+    }
+    if (-not [string]::IsNullOrWhiteSpace($FilterSubPath)) {
+        $spNorm = ($FilterSubPath -replace '\\', '/').TrimEnd('/')
+        $spLeaf = if ($spNorm -match '/') { $spNorm.Substring($spNorm.LastIndexOf('/') + 1) } else { $spNorm }
+        if (-not [string]::IsNullOrWhiteSpace($spLeaf) -and $spLeaf -notmatch '^\.+$') { $mods.Add($spLeaf) }
+    }
+
+    $combined = if ($mods.Count -gt 0) { "${FileTag}_" + ($mods -join '_') } else { $FileTag }
+    $combined = $combined -replace '[<>:"/\\|?*\s]+', '-'
+    $combined = $combined -replace '-{2,}', '-'
+    $combined = $combined.Trim('-', '_', '.')
+    if ($combined.Length -gt 36) { $combined = $combined.Substring(0, 36).Trim('-', '_', '.') }
+    if ([string]::IsNullOrWhiteSpace($combined)) { $combined = 'diff' }
+
+    $ext = if ($AsAI) { '_ai.md' } else { '.diff' }
+    $base = "${stamp}_${safeRepo}_${combined}"
+    $name = "${base}${ext}"
+    if (-not [string]::IsNullOrWhiteSpace($DestDir)) {
+        $n = 2
+        while (Test-Path -LiteralPath (Join-Path $DestDir $name)) {
+            $name = "${base}_${n}${ext}"
+            $n++
+        }
+    }
+    return $name
+}
+
 function Get-DefaultBaseBranch {
     param([string]$RepoPath)
     $sym = Invoke-Git -RepoDir $RepoPath -GitArgs @('symbolic-ref', '--short', 'refs/remotes/origin/HEAD')
@@ -484,9 +538,11 @@ function Export-SingleRepo {
         [bool]$ExcludeNoise,
         [string]$FilterSubPath,
         [string]$DestDir,
+        [bool]$UseHere = $false,
         [switch]$InteractivePickers
     )
     [void][System.IO.Directory]::CreateDirectory($DestDir)
+    $runTime = Get-Date
 
     $diffOpts = New-Object System.Collections.Generic.List[string]
     $diffOpts.Add('--no-ext-diff')
@@ -602,14 +658,20 @@ function Export-SingleRepo {
                 $scriptFull = [System.IO.Path]::GetFullPath($PSCommandPath)
                 $destProbe  = if ([System.IO.Path]::IsPathRooted($DestDir)) { $DestDir } else { Join-Path (Get-Location).ProviderPath $DestDir }
                 $destFull   = [System.IO.Path]::GetFullPath($destProbe).TrimEnd('\', '/')
-                $outPrefix  = "$($Repo.Name)_"
+                $safeRepoName = ($Repo.Name -replace '[<>:"/\\|?*\s]+', '-').Trim('-', '_')
+                $repoNamePattern = if ($safeRepoName -and $safeRepoName -ine $Repo.Name) {
+                    "(?:$([regex]::Escape($Repo.Name))|$([regex]::Escape($safeRepoName)))"
+                } else {
+                    [regex]::Escape($Repo.Name)
+                }
+                $selfSkipRegex = "(?i)^(\d{6}_\d{6}_)?${repoNamePattern}((_.+)?(_ai\.md|_ctx\.md)|_.+\.diff)$"
                 foreach ($rel in $untrackedRes.Out.Split([char]0)) {
                     if ([string]::IsNullOrEmpty($rel) -or $rel.EndsWith('/')) { continue }
                     $full = [System.IO.Path]::GetFullPath((Join-Path $Repo.Path ($rel -replace '/', '\')))
                     if ($full -ieq $scriptFull) { continue }
                     $fileDir  = [System.IO.Path]::GetDirectoryName($full).TrimEnd('\', '/')
                     $fileName = [System.IO.Path]::GetFileName($full)
-                    if ($fileDir -ieq $destFull -and $fileName.StartsWith($outPrefix, [System.StringComparison]::OrdinalIgnoreCase) -and ($fileName -like '*.diff' -or $fileName -like '*_ai.md')) {
+                    if ($fileDir -ieq $destFull -and $fileName -match $selfSkipRegex) {
                         continue
                     }
                     if (Test-Path -LiteralPath $full -PathType Container) { continue }
@@ -629,7 +691,7 @@ function Export-SingleRepo {
                 $gitArgsBase.Add($(if ($Repo.HasHead) { 'HEAD' } else { $script:EmptyTree }))
                 $scopeDesc = 'Uncommitted Changes'
                 if ($validUntracked.Count -gt 0) { $scopeDesc += " + $($validUntracked.Count) Untracked" }
-                $fileTag = 'changes'
+                $fileTag = 'wip'
             }
 
             $probeArgs = @($gitDiffVerb) + @($gitArgsBase) + @('--name-only', '-z')
@@ -679,8 +741,10 @@ function Export-SingleRepo {
             }
         }
 
-        $ext = if ($AsAI) { '_ai.md' } else { '.diff' }
-        $outPath = Join-Path $DestDir ("{0}_{1}{2}" -f $Repo.Name, $fileTag, $ext)
+        $outName = New-XdfFileName -RunTime $runTime -RepoName $Repo.Name -FileTag $fileTag `
+            -AsAI $AsAI -UseFuncCtx $UseFuncCtx -CtxLines $CtxLines -ContextExplicit $script:ContextBound `
+            -ExcludeNoise $ExcludeNoise -FilterSubPath $FilterSubPath -DestDir $DestDir
+        $outPath = Join-Path $DestDir $outName
         $tempDiffOut = Join-Path $env:TEMP ("xdf_out_" + $PID + "_" + [guid]::NewGuid().ToString('N'))
 
         $runArgs = New-Object System.Collections.Generic.List[string]
@@ -738,12 +802,40 @@ function Export-SingleRepo {
                 $hl = Invoke-Git -RepoDir $Repo.Path -GitArgs @('log', '-1', '--pretty=format:%h - %s')
                 if ($hl.Code -eq 0) { $headLine = $hl.Out.Trim() }
             }
+            $cmdParts = New-Object System.Collections.Generic.List[string]
+            $cmdParts.Add($(if ($Repo.Name -match '\s') { '"' + $Repo.Name + '"' } else { $Repo.Name }))
+            if (-not [string]::IsNullOrWhiteSpace($RevRange)) {
+                $cmdParts.Add("-Range $RevRange")
+            } elseif ($LastCount -gt 0) {
+                $cmdParts.Add("-Last $LastCount")
+            } elseif ($StashIdx -ge 0) {
+                $cmdParts.Add("-StashIndex $StashIdx")
+            } elseif ($effectiveMode -ne 'wip') {
+                $cmdParts.Add("-Mode $effectiveMode")
+            }
+            if ($UseFuncCtx) {
+                $cmdParts.Add('-FuncContext')
+            } elseif ($script:ContextBound) {
+                $cmdParts.Add("-Context $CtxLines")
+            }
+            if (-not [string]::IsNullOrWhiteSpace($FilterSubPath)) {
+                $spDisp = if ($FilterSubPath -match '\s') { '"' + $FilterSubPath + '"' } else { $FilterSubPath }
+                $cmdParts.Add("-SubPath $spDisp")
+            }
+            $cmdParts.Add('-AI')
+            if (-not $ExcludeNoise) { $cmdParts.Add('-IncludeLockfiles') }
+            if ($UseHere) { $cmdParts.Add('-Here') }
+            $reconCmd = 'xdf ' + ($cmdParts -join ' ')
+            $genStamp = $runTime.ToString('dd-MM-yyyy HH:mm:ss')
+
             $sb = New-Object System.Text.StringBuilder
             [void]$sb.AppendLine("# Diff Context: $($Repo.Name)")
             [void]$sb.AppendLine('')
             [void]$sb.AppendLine("- **Branch:** ``$($Repo.Branch)``")
             if ($headLine) { [void]$sb.AppendLine("- **HEAD:** ``$headLine``") }
             [void]$sb.AppendLine("- **Scope:** $scopeDesc")
+            [void]$sb.AppendLine("- **Generated:** $genStamp")
+            [void]$sb.AppendLine("- **Command:** ``$reconCmd``")
             if ($excludedFiles.Count -gt 0) {
                 [void]$sb.AppendLine("- **Excluded noise:** $($excludedFiles -join ', ')")
             }
@@ -970,7 +1062,7 @@ function Invoke-BatchExport {
         $results.Add((Export-SingleRepo -Repo $repo -ActiveMode $State.Mode -RevRange $State.Range `
             -LastCount $State.Last -StashIdx $State.StashIndex -CtxLines $State.Context `
             -UseFuncCtx $State.FuncCtx -AsAI $State.AI -ExcludeNoise $State.ExcludeNoise `
-            -FilterSubPath $State.SubPath -DestDir $State.OutDir -InteractivePickers:$InteractivePickers))
+            -FilterSubPath $State.SubPath -DestDir $State.OutDir -UseHere ([bool]$State.UseHere) -InteractivePickers:$InteractivePickers))
     }
 
     $okList = @($results | Where-Object { $_.Ok })
@@ -1001,15 +1093,16 @@ function Invoke-BatchExport {
 }
 
 function Main {
-    $helpTokens = @('--help', '-help', '/?', '-?', '/h')
+    $helpTokens = @('--help', '-help', '/?', '-?', '/h', '-h')
     if ($Help -or ($null -ne $Target -and @($Target | Where-Object { $helpTokens -contains $_.ToLowerInvariant() }).Count -gt 0)) {
         Show-HelpCheatSheet
-        return 0
+        return
     }
 
     if (-not (Get-Command 'git' -ErrorAction SilentlyContinue)) {
         Write-Host (C $script:Pal.Red 'Error: git was not found on PATH. Install Git and reopen your terminal.')
-        return 1
+        $script:ExitCode = 1
+        return
     }
 
     $cwdPath = (Get-Location).ProviderPath
@@ -1032,7 +1125,7 @@ function Main {
         Mode = if ($Range) { 'wip' } elseif ($StashIndex -ge 0) { 'stash' } else { $Mode }
         Range = $Range; Last = $Last; StashIndex = $StashIndex; Context = $effectiveCtx
         FuncCtx = $useFuncCtx; AI = $AI.IsPresent; ExcludeNoise = $excludeNoise
-        SubPath = $SubPath; AutoOpen = $Open.IsPresent; AutoReveal = $Reveal.IsPresent; NoClip = $NoClip.IsPresent; ClipLimitKB = $ClipLimitKB
+        SubPath = $SubPath; UseHere = $Here.IsPresent; AutoOpen = $Open.IsPresent; AutoReveal = $Reveal.IsPresent; NoClip = $NoClip.IsPresent; ClipLimitKB = $ClipLimitKB
     }
 
     $lastExported   = @()
@@ -1064,11 +1157,13 @@ function Main {
         }
         if ($batchRepos.Count -eq 0) {
             Write-Host (C $script:Pal.Red '  No matching repositories found.')
-            return 1
+            $script:ExitCode = 1
+            return
         }
         $directInteractive = ($batchRepos.Count -eq 1 -and ($state.Mode -in @('commits', 'branch', 'stash')) -and [string]::IsNullOrWhiteSpace($state.Range) -and $state.Last -eq 0 -and $state.StashIndex -lt 0)
         $exported = @(Invoke-BatchExport -Targets @($batchRepos.ToArray()) -State $state -InteractivePickers:$directInteractive)
-        if ($exported.Count -gt 0) { return 0 } else { return 1 }
+        if ($exported.Count -eq 0) { $script:ExitCode = 1 }
+        return
     }
 
     $goDashboard = $Menu.IsPresent -or ($null -eq $cwdRepoRoot)
@@ -1081,9 +1176,9 @@ function Main {
             Write-Host (C $script:Pal.Muted "  [Enter/q] Exit  [r] Re-export  [m] Mode($($state.Mode))  [a] AI .md($aiTag)  [v] View  [e] Explore  [d] Dashboard  [?] Help") -NoNewline
             Write-Host ' > ' -NoNewline
             $raw = Read-Host
-            if ($null -eq $raw) { return 0 }
+            if ($null -eq $raw) { return }
             $cmd = $raw.Trim()
-            if ([string]::IsNullOrWhiteSpace($cmd) -or $cmd -ieq 'q') { return 0 }
+            if ([string]::IsNullOrWhiteSpace($cmd) -or $cmd -ieq 'q') { return }
             switch -Regex ($cmd.ToLowerInvariant()) {
                 '^(\?|h|help)$' { Show-HelpCheatSheet }
                 '^r$' {
@@ -1134,9 +1229,9 @@ function Main {
         Write-Host (C $script:Pal.Cyan '  xdf') -NoNewline
         Write-Host ' > ' -NoNewline
         $raw = Read-Host
-        if ($null -eq $raw) { return 0 }
+        if ($null -eq $raw) { return }
         $cmd = $raw.Trim()
-        if ([string]::IsNullOrWhiteSpace($cmd) -or $cmd -ieq 'q') { return 0 }
+        if ([string]::IsNullOrWhiteSpace($cmd) -or $cmd -ieq 'q') { return }
 
         if ($cmd -eq '?' -or $cmd -ieq 'h' -or $cmd -ieq 'help') {
             Show-HelpCheatSheet
@@ -1228,9 +1323,12 @@ function Main {
     }
 }
 
-$exitCode = Main
 try {
-    [Console]::OutputEncoding = $origOutEnc
-    [Console]::InputEncoding  = $origInEnc
-} catch {}
-exit $exitCode
+    Main
+} finally {
+    try {
+        [Console]::OutputEncoding = $origOutEnc
+        [Console]::InputEncoding  = $origInEnc
+    } catch {}
+}
+exit $script:ExitCode

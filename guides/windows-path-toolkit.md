@@ -18,7 +18,7 @@ Scripts: [`scripts/flash.ps1`](../scripts/flash.ps1) & [`scripts/flash-key.ahk`]
 
 ### Fast-Capture Loop
 
-1. **Anywhere in Windows (`Ctrl+Alt+F`):** [`flash-key.ahk`](../scripts/flash-key.ahk) opens a dark, always-on-top multi-line popup with a muted recent-entry preview, `Ctrl+O` quick-open (`flash.txt`), `Ctrl+Backspace` word delete, and a proactive amber warning strip if an unsaved `flash.txt` tab is open in VS Code (`Ctrl+Enter` saves, `Esc` cancels, focus returns to your prior window).
+1. **Anywhere in Windows (`Ctrl+Alt+F`):** [`flash-key.ahk`](../scripts/flash-key.ahk) opens a dark, always-on-top multi-line popup with a muted recent-entry preview, a DPI-safe footer (full-width shortcut hint row above the buttons), `Ctrl+O` quick-open (`flash.txt`), `Ctrl+Backspace` word delete, and a proactive amber warning strip if an unsaved `flash.txt` tab is open in VS Code (**`Ctrl+Enter`** saves & closes and returns focus to your prior window, **`Ctrl+Shift+Enter`** saves & next—saving, clearing the box, refreshing the recent preview, and keeping the popup focused—and `Esc` cancels).
 2. **In any terminal (`flash <idea>`):** [`flash.ps1`](../scripts/flash.ps1) logs single-line thoughts immediately, accepts piped stdin (`"line 1","line 2" | flash`), or reads the clipboard (`flash -p`).
 3. **Preserve special shell characters:** Single-argument flags are only matched when passed alone (`flash -o` opens the file, whereas `flash fix -o flag handling` saves verbatim). Use `-n` to force-save literal flag tokens (`flash -n -o`), or use `-i` / `-p` / `Ctrl+Alt+F` for notes containing `( ) % & $`.
 
@@ -128,7 +128,7 @@ New-Item -ItemType Directory -Path $bin -Force | Out-Null
 foreach ($file in @('flash.ps1', 'flash-key.ahk', 'rnd-key.ahk', 'terminal-and-newfile.ahk', 'gd.ps1')) {
     Invoke-WebRequest -UseBasicParsing -Uri "$base/$file" -OutFile (Join-Path $bin $file)
 }
-$cmd = "@echo off`r`npowershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File `"%~dp0flash.ps1`" %*`r`n"
+$cmd = "@echo off`r`npowershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File `"%~dp0flash.ps1`" %*`r`nEXIT /B %ERRORLEVEL%`r`n"
 [System.IO.File]::WriteAllText((Join-Path $bin 'flash.cmd'), $cmd, $utf8NoBom)
 $gdCmd = "@echo off`r`npowershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File `"%~dp0gd.ps1`" %*`r`nEXIT /B %ERRORLEVEL%`r`n"
 [System.IO.File]::WriteAllText((Join-Path $bin 'gd.cmd'), $gdCmd, $utf8NoBom)
@@ -161,11 +161,12 @@ Close and reopen your terminal so Windows loads `%USERPROFILE%\Documents\GitHub\
 
 ### 1. Put the CLI script on `PATH`
 
-If setting up manually, drop [`flash.ps1`](../scripts/flash.ps1) into `%USERPROFILE%\Documents\GitHub\_bin\` alongside a 2-line `flash.cmd` wrapper so it works identically from PowerShell, CMD, and `Win + R`:
+If setting up manually, drop [`flash.ps1`](../scripts/flash.ps1) into `%USERPROFILE%\Documents\GitHub\_bin\` alongside a 3-line `flash.cmd` wrapper so it works identically from PowerShell, CMD, and `Win + R`:
 
 ```bat
 @echo off
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0flash.ps1" %*
+EXIT /B %ERRORLEVEL%
 ```
 
 ### 2. Auto-start the AHK v2 hotkeys cleanly

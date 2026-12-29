@@ -6,7 +6,7 @@
 .DESCRIPTION
     Packs repo AI_CONTEXT.md, git status/commits, tracked/untracked file tree, and targeted
     files (with wildcard/directory expansion) or full repo contents (-Full) into Markdown for
-    clipboard, stdout (-Print), or _diffs/*_ctx.md (-Save). Includes an interactive dashboard (-Menu).
+    clipboard, stdout (-Print), or _diffs/yyMMdd_HHmmss_<repo>[_<slug>]_ctx.md (-Save). Includes an interactive dashboard (-Menu).
 .PARAMETER ArgsList
     Optional target repo (name, substring, or directory) followed by file/folder/glob patterns.
 .PARAMETER RootDir
@@ -18,11 +18,11 @@
 .PARAMETER Menu
     Force opening the interactive multi-repo dashboard even inside a repository.
 .PARAMETER Save
-    Save generated context bundle to OutDir (<repo>_ctx.md or <repo>_full_ctx.md).
+    Save generated context bundle to OutDir (yyMMdd_HHmmss_<repo>[_<slug>]_ctx.md).
 .PARAMETER Here
     Save output file into the current working directory instead of OutDir (implies -Save).
 .PARAMETER OutDir
-    Custom output directory for saved bundles (default: $env:USERPROFILE\Documents\GitHub\_diffs; implies -Save).
+    Custom output directory for saved bundles (default: CTX_ROOT_DIR\_diffs or $env:USERPROFILE\Documents\GitHub\_diffs; implies -Save).
 .PARAMETER Open
     Save and open the output file in VS Code, Notepad++, or Notepad (implies -Save).
 .PARAMETER Reveal
@@ -56,7 +56,7 @@ param(
     [switch]$Menu,
     [switch]$Save,
     [switch]$Here,
-    [string]$OutDir = (Join-Path $env:USERPROFILE 'Documents\GitHub\_diffs'),
+    [string]$OutDir = (Join-Path $(if ($env:CTX_ROOT_DIR) { $env:CTX_ROOT_DIR } else { Join-Path $env:USERPROFILE 'Documents\GitHub' }) '_diffs'),
     [switch]$Open,
     [switch]$Reveal,
     [switch]$Print,
@@ -159,9 +159,9 @@ function Show-HelpCheatSheet {
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-MaxFileKB <N>     '), 'Max per-file size in KB (default: 100)')
     Write-Host ""
     Write-Host ("  " + (C $script:Pal.Bold 'OUTPUT & CLIPBOARD'))
-    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-Save              '), 'Save *_ctx.md or *_full_ctx.md into OutDir')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-Save              '), 'Save yyMMdd_HHmmss_<repo>[_<slug>]_ctx.md to OutDir')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-Here              '), 'Save into current dir instead of _diffs (implies -Save)')
-    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-OutDir <path>     '), 'Custom output directory (implies -Save)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-OutDir <path>     '), 'Custom dir (def: CTX_ROOT_DIR\_diffs; implies -Save)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-Open              '), 'Save + open in VS Code / Notepad++ / Notepad')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Green '-Reveal            '), 'Save + reveal output in File Explorer (selected)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-Print             '), 'Print generated Markdown bundle to stdout')
@@ -431,6 +431,57 @@ function Resolve-TargetRepo {
     return [pscustomobject]@{ Ok = $false; RepoRoot = $null; ReqFiles = @(); FromCwd = $false; NotInRepo = $false; Error = "Target not found and CWD is not inside a Git repo: $first" }
 }
 
+function New-CtxFileName {
+    param(
+        [datetime]$RunTime,
+        [string]$RepoName,
+        [bool]$UseFull,
+        [bool]$IncludeLockfiles,
+        [string[]]$ReqFiles,
+        [string]$OutDir
+    )
+    $safeRepo = ($RepoName -replace '[<>:"/\\|?*\s]+', '-').Trim('-', '_')
+    if ([string]::IsNullOrWhiteSpace($safeRepo)) { $safeRepo = 'repo' }
+    $stamp = $RunTime.ToString('yyMMdd_HHmmss')
+    $slug = ''
+    if ($UseFull) {
+        $slug = if ($IncludeLockfiles) { 'full_locks' } else { 'full' }
+    } elseif ($ReqFiles.Count -gt 0) {
+        $labels = New-Object System.Collections.Generic.List[string]
+        foreach ($rf in $ReqFiles) {
+            $norm = ($rf -replace '\\', '/').TrimEnd('/')
+            if ([string]::IsNullOrWhiteSpace($norm)) { continue }
+            $leaf = if ($norm -match '/') { $norm.Substring($norm.LastIndexOf('/') + 1) } else { $norm }
+            $leaf = $leaf -replace '[*?]', 'x'
+            if (-not [string]::IsNullOrWhiteSpace($leaf) -and $leaf -notmatch '^\.+$') { $labels.Add($leaf) }
+        }
+        if ($labels.Count -gt 0) {
+            $take = [Math]::Min(2, $labels.Count)
+            $extraTag = if ($labels.Count -gt 2) { "+$($labels.Count - 2)" } else { '' }
+            $prefix = ($labels.GetRange(0, $take)) -join '_'
+            $prefix = $prefix -replace '[<>:"/\\|?*\s]+', '-'
+            $prefix = $prefix -replace '-{2,}', '-'
+            $prefix = $prefix.Trim('-', '_', '.')
+            $maxPrefix = 36 - $extraTag.Length
+            if ($prefix.Length -gt $maxPrefix) {
+                $prefix = $prefix.Substring(0, $maxPrefix).Trim('-', '_', '.')
+            }
+            $slug = if ($prefix) { "$prefix$extraTag" } else { '' }
+        }
+    }
+
+    $base = if ($slug) { "${stamp}_${safeRepo}_${slug}" } else { "${stamp}_${safeRepo}" }
+    $name = "${base}_ctx.md"
+    if (-not [string]::IsNullOrWhiteSpace($OutDir)) {
+        $n = 2
+        while (Test-Path -LiteralPath (Join-Path $OutDir $name)) {
+            $name = "${base}_${n}_ctx.md"
+            $n++
+        }
+    }
+    return $name
+}
+
 function Resolve-TargetFiles {
     param(
         [string]$RepoRoot,
@@ -441,11 +492,45 @@ function Resolve-TargetFiles {
         [bool]$UseFull,
         [bool]$ExcludeNoise,
         [bool]$DoSave,
-        [string]$OutPath
+        [string]$OutPath,
+        [System.Collections.Generic.HashSet[string]]$UntrackedSet = $null
     )
     $entries = New-Object System.Collections.Generic.List[object]
     $seenRel = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
     $repoClean = $RepoRoot.TrimEnd('\', '/')
+    $repoName  = [System.IO.Path]::GetFileName($repoClean)
+    $skipPriorCtxDir = ''
+    $skipCtxRegex = ''
+    if ($DoSave -and -not [string]::IsNullOrWhiteSpace($OutPath)) {
+        $outFullNorm = [System.IO.Path]::GetFullPath($OutPath)
+        $outDirNorm  = [System.IO.Path]::GetDirectoryName($outFullNorm).TrimEnd('\', '/')
+        if ($outDirNorm -ieq $repoClean -or $outDirNorm.StartsWith($repoClean + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
+            $skipPriorCtxDir = $outDirNorm
+            $safeRepoName = ($repoName -replace '[<>:"/\\|?*\s]+', '-').Trim('-', '_')
+            $repoNamePattern = if ($safeRepoName -and $safeRepoName -ine $repoName) {
+                "(?:$([regex]::Escape($repoName))|$([regex]::Escape($safeRepoName)))"
+            } else {
+                [regex]::Escape($repoName)
+            }
+            $skipCtxRegex = "(?i)^(\d{6}_\d{6}_)?${repoNamePattern}(_.+)?_ctx\.md$"
+        }
+    }
+
+    function Test-SkipOutput {
+        param([string]$FileFull, [string]$RelLine)
+        if (-not $DoSave -or -not $OutPath) { return $false }
+        if ($FileFull -ieq $OutPath) { return $true }
+        if ($skipPriorCtxDir) {
+            $fDir = [System.IO.Path]::GetDirectoryName($FileFull).TrimEnd('\', '/')
+            if ($fDir -ieq $skipPriorCtxDir) {
+                $fName = [System.IO.Path]::GetFileName($FileFull)
+                if ($fName -match $skipCtxRegex -and ($null -ne $UntrackedSet -and $UntrackedSet.Contains($RelLine))) {
+                    return $true
+                }
+            }
+        }
+        return $false
+    }
 
     if ($ReqFiles.Count -gt 0) {
         $cwdClean = $CwdPath.TrimEnd('\', '/')
@@ -464,7 +549,7 @@ function Resolve-TargetFiles {
                     if ([regex]::IsMatch($line, $rxMain, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase) -or ($rxCwd -and [regex]::IsMatch($line, $rxCwd, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase))) {
                         $hitAny = $true
                         $fFull = [System.IO.Path]::GetFullPath((Join-Path $RepoRoot ($line -replace '/', '\')))
-                        if ($DoSave -and $OutPath -and ($fFull -ieq $OutPath)) { continue }
+                        if (Test-SkipOutput -FileFull $fFull -RelLine $line) { continue }
                         if ($seenRel.Add($line)) {
                             $entries.Add([pscustomobject]@{ Rel = $line; Full = $fFull; Status = 'file'; Note = '' })
                         }
@@ -492,7 +577,7 @@ function Resolve-TargetFiles {
                 if ($fullClean -ieq $repoClean) {
                     foreach ($line in $LsLines) {
                         $fFull = [System.IO.Path]::GetFullPath((Join-Path $RepoRoot ($line -replace '/', '\')))
-                        if ($DoSave -and $OutPath -and ($fFull -ieq $OutPath)) { continue }
+                        if (Test-SkipOutput -FileFull $fFull -RelLine $line) { continue }
                         if ($seenRel.Add($line)) {
                             $entries.Add([pscustomobject]@{ Rel = $line; Full = $fFull; Status = 'file'; Note = '' })
                         }
@@ -507,7 +592,7 @@ function Resolve-TargetFiles {
                     } else {
                         foreach ($line in $dirHits) {
                             $fFull = [System.IO.Path]::GetFullPath((Join-Path $RepoRoot ($line -replace '/', '\')))
-                            if ($DoSave -and $OutPath -and ($fFull -ieq $OutPath)) { continue }
+                            if (Test-SkipOutput -FileFull $fFull -RelLine $line) { continue }
                             if ($seenRel.Add($line)) {
                                 $entries.Add([pscustomobject]@{ Rel = $line; Full = $fFull; Status = 'file'; Note = '' })
                             }
@@ -534,7 +619,7 @@ function Resolve-TargetFiles {
         foreach ($line in $LsLines) {
             if ($line -ieq 'AI_CONTEXT.md') { continue }
             $fFull = [System.IO.Path]::GetFullPath((Join-Path $RepoRoot ($line -replace '/', '\')))
-            if ($DoSave -and $OutPath -and ($fFull -ieq $OutPath)) { continue }
+            if (Test-SkipOutput -FileFull $fFull -RelLine $line) { continue }
             if (-not $seenRel.Add($line)) { continue }
             if ($ExcludeNoise -and $line -match $script:NoiseRegex) {
                 $entries.Add([pscustomobject]@{ Rel = $line; Full = $fFull; Status = 'noise'; Note = '' })
@@ -556,6 +641,9 @@ function Invoke-ContextPack {
         [hashtable]$State
     )
     $repoName = [System.IO.Path]::GetFileName($RepoRoot.TrimEnd('\', '/'))
+    $runTime = Get-Date
+    $useFull = $State.Full -and ($ReqFiles.Count -eq 0)
+
     $brRes = Invoke-Git -RepoDir $RepoRoot -GitArgs @('rev-parse', '--abbrev-ref', 'HEAD')
     $branch = if ($brRes.Code -eq 0 -and -not [string]::IsNullOrWhiteSpace($brRes.Out)) {
         $b = $brRes.Out.Trim(); if ($b -eq 'HEAD') { '(detached)' } else { $b }
@@ -563,9 +651,25 @@ function Invoke-ContextPack {
     $shaRes = Invoke-Git -RepoDir $RepoRoot -GitArgs @('rev-parse', '--short', 'HEAD')
     $headSha = if ($shaRes.Code -eq 0 -and -not [string]::IsNullOrWhiteSpace($shaRes.Out)) { $shaRes.Out.Trim() } else { '(none)' }
 
+    $cmdParts = New-Object System.Collections.Generic.List[string]
+    $cmdParts.Add($(if ($repoName -match '\s') { '"' + $repoName + '"' } else { $repoName }))
+    foreach ($rf in $ReqFiles) {
+        $cmdParts.Add($(if ($rf -match '\s') { '"' + $rf + '"' } else { $rf }))
+    }
+    if ($useFull) { $cmdParts.Add('-Full') }
+    if ($useFull -and $State.IncludeLockfiles) { $cmdParts.Add('-IncludeLockfiles') }
+    if ($State.MaxFileKB -ne 100) { $cmdParts.Add("-MaxFileKB $($State.MaxFileKB)") }
+    if ($State.Save) {
+        if ($State.UseHere) { $cmdParts.Add('-Here') } else { $cmdParts.Add('-Save') }
+    }
+    if ($State.AutoReveal) { $cmdParts.Add('-Reveal') }
+    if ($State.AutoOpen)   { $cmdParts.Add('-Open') }
+    $genStamp = $runTime.ToString('dd-MM-yyyy HH:mm:ss')
+    $reconCmd = 'ctx ' + ($cmdParts -join ' ')
+
     $bt = '`'; $f3 = '```'
     $sb = New-Object System.Text.StringBuilder
-    [void]$sb.Append("# Context Pack: $repoName`nBranch: $bt$branch$bt | HEAD: $bt$headSha$bt`n`n## AI_CONTEXT.md`n")
+    [void]$sb.Append("# Context Pack: $repoName`nBranch: $bt$branch$bt | HEAD: $bt$headSha$bt`nGenerated: $genStamp | Command: $bt$reconCmd$bt`n`n## AI_CONTEXT.md`n")
 
     $aiPath = Join-Path $RepoRoot 'AI_CONTEXT.md'
     $hasAiContext = Test-Path -LiteralPath $aiPath -PathType Leaf
@@ -595,16 +699,28 @@ function Invoke-ContextPack {
     [void]$sb.Append("`n## Files`n")
     [void]$sb.Append($(if ($lsLines.Count -gt 0) { "${f3}text`n" + ($lsLines -join "`n") + "`n$f3`n" } else { "_No tracked or untracked files._`n" }))
 
-    $useFull = $State.Full -and ($ReqFiles.Count -eq 0)
     $outPath = ''
+    $untrackedSet = $null
     if ($State.Save) {
-        $outName = if ($useFull) { "${repoName}_full_ctx.md" } else { "${repoName}_ctx.md" }
+        $outName = New-CtxFileName -RunTime $runTime -RepoName $repoName -UseFull $useFull `
+            -IncludeLockfiles ([bool]$State.IncludeLockfiles) -ReqFiles $ReqFiles -OutDir $State.OutDir
         $outPath = Join-Path $State.OutDir $outName
+        $repoClean = $RepoRoot.TrimEnd('\', '/')
+        $outDirNorm = [System.IO.Path]::GetDirectoryName([System.IO.Path]::GetFullPath($outPath)).TrimEnd('\', '/')
+        if ($outDirNorm -ieq $repoClean -or $outDirNorm.StartsWith($repoClean + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
+            $untrackedSet = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+            $unRes = Invoke-Git -RepoDir $RepoRoot -GitArgs @('ls-files', '--others', '--exclude-standard', '-z')
+            if ($unRes.Code -eq 0 -and -not [string]::IsNullOrEmpty($unRes.Out)) {
+                foreach ($u in $unRes.Out.Split([char]0)) {
+                    if (-not [string]::IsNullOrEmpty($u)) { [void]$untrackedSet.Add($u) }
+                }
+            }
+        }
     }
 
     $targets = @(Resolve-TargetFiles -RepoRoot $RepoRoot -CwdPath $CwdPath -FromCwd $FromCwd `
         -LsLines $lsLines -ReqFiles $ReqFiles -UseFull $useFull -ExcludeNoise (-not $State.IncludeLockfiles) `
-        -DoSave $State.Save -OutPath $outPath)
+        -DoSave $State.Save -OutPath $outPath -UntrackedSet $untrackedSet)
 
     $maxFileBytes = [long]$State.MaxFileKB * 1024
     $includedFull = 0
@@ -940,6 +1056,7 @@ function Main {
         Full             = $Full.IsPresent
         IncludeLockfiles = $IncludeLockfiles.IsPresent
         Save             = $doSave
+        UseHere          = $Here.IsPresent
         AutoOpen         = $Open.IsPresent
         AutoReveal       = $Reveal.IsPresent
         Print            = $Print.IsPresent
@@ -969,9 +1086,12 @@ function Main {
     Invoke-ContextPack -RepoRoot $res.RepoRoot -ReqFiles $res.ReqFiles -FromCwd $res.FromCwd -CwdPath $cwdPath -State $state
 }
 
-Main
 try {
-    [Console]::OutputEncoding = $origOutEnc
-    [Console]::InputEncoding  = $origInEnc
-} catch {}
+    Main
+} finally {
+    try {
+        [Console]::OutputEncoding = $origOutEnc
+        [Console]::InputEncoding  = $origInEnc
+    } catch {}
+}
 exit $script:ExitCode

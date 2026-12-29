@@ -2,15 +2,16 @@
 # Copyright (c) 2026 Rishabh Kumar Mahato (rishabhkrm) | https://github.com/rishabhkrmahato/my-gists
 <#
 .SYNOPSIS
-    ghbak - 1-to-1 Ultra 7-Zip backup & zero-Admin Smart Daily scheduler for Windows (PS 5.1+).
+    ghbak - Ultra 7-Zip backup (excludes top-level _diffs by default) & zero-Admin Smart Daily scheduler for Windows (PS 5.1+).
 .DESCRIPTION
     Snapshots SourceDir (default: CTX_ROOT_DIR or %USERPROFILE%\Documents\GitHub) into a single
-    1-to-1 Ultra LZMA2 7-Zip archive (default: Documents\BAK_Github.7z) with zero exclusions,
-    CRC verification, atomic swap, single-instance mutex, and a per-user Scheduled Task engine.
+    Ultra LZMA2 7-Zip archive (default: Documents\BAK_Github.7z) excluding top-level _diffs by
+    default (pass -IncludeDiffs to include), with CRC verification, atomic swap, single-instance
+    mutex, and a per-user Scheduled Task engine.
 .PARAMETER ExtraArgs
     Captures raw help tokens (--help, -help, /?, -?, /h) and rejects unknown flags.
 .PARAMETER SourceDir
-    Folder to snapshot 1-to-1 (default: CTX_ROOT_DIR or $env:USERPROFILE\Documents\GitHub).
+    Folder to snapshot (default: CTX_ROOT_DIR or $env:USERPROFILE\Documents\GitHub).
 .PARAMETER OutDir
     Destination folder for the archive (default: GHBAK_OUT_DIR or $env:USERPROFILE\Documents).
 .PARAMETER ArchiveName
@@ -31,6 +32,8 @@
     Allow atomic swap when 7z.exe returns exit code 1 (non-fatal locked-file warning).
 .PARAMETER NoVerify
     Skip the 7z.exe t CRC verification pass before swapping.
+.PARAMETER IncludeDiffs
+    Include top-level _diffs inside SourceDir (excluded by default).
 .PARAMETER Threads
     Override LZMA2 thread count (default: 0 -> 2 for -Auto, 4 for manual).
 .PARAMETER SettleMin
@@ -71,6 +74,7 @@ param(
 
     [switch]$Force,
     [switch]$NoVerify,
+    [switch]$IncludeDiffs,
     [int]$Threads = 0,
 
     [int]$SettleMin = 15,
@@ -226,10 +230,10 @@ function Show-BoxHeader {
 
 function Show-HelpCheatSheet {
     $S = $script:Sym
-    Show-BoxHeader -Title "GHBAK  $($S.Mid)  1-to-1 Ultra 7-Zip Backup & Smart Daily Scheduler" -Width 74
+    Show-BoxHeader -Title "GHBAK  $($S.Mid)  Ultra 7-Zip Backup & Smart Daily Scheduler" -Width 74
     Write-Host ""
     Write-Host ("  " + (C $script:Pal.Bold 'USAGE'))
-    Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'ghbak                          '), 'Snapshot SourceDir 1-to-1 with Ultra LZMA2 + CRC')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'ghbak                          '), 'Snapshot SourceDir (excl. top-level _diffs) w/ CRC')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'ghbak -Status | -Test | -Reveal'), 'Inspect health, verify CRC, or open in Explorer')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'ghbak -Install | -Uninstall    '), 'Manage zero-Admin GHBak_Daily scheduled task')
     Write-Host ""
@@ -252,10 +256,11 @@ function Show-HelpCheatSheet {
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-Threads <N>       '), 'LZMA2 threads (def: 0 -> 2 auto, 4 manual)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-Force             '), 'Swap even if 7z returns warning code 1')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-NoVerify          '), 'Skip 7z.exe t CRC check before atomic swap')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-IncludeDiffs      '), 'Include top-level _diffs (excluded by default)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-Help, -h          '), 'Show this command reference and cheat sheet')
     Write-Host ""
     Write-Host ("  " + (C $script:Pal.Bold 'EXAMPLES'))
-    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'ghbak                           '), (C $script:Pal.Muted '# Manual Ultra 1-to-1 snapshot'))
+    Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'ghbak                           '), (C $script:Pal.Muted '# Manual Ultra snapshot (excl. _diffs)'))
     Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'ghbak -s -r                     '), (C $script:Pal.Muted '# Show status card & reveal archive'))
     Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'ghbak -Test                     '), (C $script:Pal.Muted '# Verify CRC of BAK_Github.7z'))
     Write-Host ("    {0}  {1}" -f (C $script:Pal.Cyan 'ghbak -Install                  '), (C $script:Pal.Muted '# Enable zero-Admin Smart Daily task'))
@@ -390,7 +395,10 @@ function Invoke-SevenZip {
 }
 
 function Get-TreeFingerprint {
-    param([string]$RootDir)
+    param(
+        [string]$RootDir,
+        [bool]$ExcludeDiffs = $true
+    )
     $rootFull = Resolve-NormalizedDir -PathValue $RootDir -BaseDir (Get-Location).ProviderPath
     $prefixLen = if ($rootFull.EndsWith('\')) { $rootFull.Length } else { $rootFull.Length + 1 }
 
@@ -419,6 +427,9 @@ function Get-TreeFingerprint {
             $fullPath = $item.FullName
             $rel = if ($fullPath.Length -ge $prefixLen) { $fullPath.Substring($prefixLen) } else { $item.Name }
             if ($item -is [System.IO.DirectoryInfo]) {
+                if ($ExcludeDiffs -and ($curr -ieq $rootFull) -and ($item.Name -ieq '_diffs')) {
+                    continue
+                }
                 $dirCount++
                 $entries.Add("D|$rel")
                 $isReparse = (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)
@@ -617,7 +628,8 @@ function Invoke-BackupRun {
         [string]$OutFull,
         [string]$Name,
         [bool]$IsAuto,
-        [object]$FingerprintInfo = $null
+        [object]$FingerprintInfo = $null,
+        [bool]$ExcludeDiffs = $true
     )
     $paths = Get-ArchivePaths -OutDirFull $OutFull -Name $Name
     $destPath = $paths.Dest
@@ -640,16 +652,22 @@ function Invoke-BackupRun {
         }
     }
 
+    $scopeNote = if ($ExcludeDiffs) { 'excluding top-level _diffs' } else { 'including _diffs' }
     if (-not $IsAuto) {
         Write-Host ""
         Write-Host ("  {0} {1} {2} {3}" -f (C $script:Pal.Cyan $script:Sym.Dot), (C $script:Pal.Bold $srcClean), (C $script:Pal.Muted $script:Sym.Arrow), (C $script:Pal.Cyan $destPath))
-        Write-Host (C $script:Pal.Muted ("    Profile: LZMA2 Ultra (-mx=9 -ms=on -mmt=$effThreads -ssw)  {0}  Verify: {1}" -f $script:Sym.Mid, $(if ($NoVerify) { 'OFF' } else { 'ON' })))
+        Write-Host (C $script:Pal.Muted ("    Profile: LZMA2 Ultra (-mx=9 -ms=on -mmt=$effThreads -ssw)  {0}  {1}  {0}  Verify: {2}" -f $script:Sym.Mid, $scopeNote, $(if ($NoVerify) { 'OFF' } else { 'ON' })))
         Write-Host ""
     } else {
-        Write-AutoLog "Compressing '$srcClean' -> '$tmpPath' (threads=$effThreads, zero exclusions)"
+        Write-AutoLog "Compressing '$srcClean' -> '$tmpPath' (threads=$effThreads, $scopeNote)"
     }
 
     $zArgs = @('a', '-t7z', '-m0=lzma2', '-mx=9', '-ms=on', "-mmt=$effThreads", '-ssw')
+    if ($ExcludeDiffs) {
+        $srcLeaf = [System.IO.Path]::GetFileName($srcClean.TrimEnd('\'))
+        $excludeArg = if ($srcLeaf) { "-x!$srcLeaf\_diffs" } else { '-x!_diffs' }
+        $zArgs += $excludeArg
+    }
     if ($IsAuto) { $zArgs += '-bd' } else { $zArgs += '-bb0' }
     $zArgs += @('--', $tmpPath, $srcClean)
 
@@ -862,7 +880,8 @@ function Invoke-AutoMode {
         return 1
     }
 
-    $fp = Get-TreeFingerprint -RootDir $SrcFull
+    $excludeDiffs = (-not $IncludeDiffs)
+    $fp = Get-TreeFingerprint -RootDir $SrcFull -ExcludeDiffs $excludeDiffs
     Write-AutoLog ("Fingerprint: {0} ({1} files, {2} dirs, {3})" -f $fp.Hash.Substring(0, 12), $fp.FileCount, $fp.DirCount, (Format-Bytes $fp.TotalBytes))
     if ($state -and $state.fingerprint -and ($state.fingerprint -eq $fp.Hash) -and (Test-Path -LiteralPath $destPath -PathType Leaf)) {
         $msg = 'No changes since last backup'
@@ -879,7 +898,7 @@ function Invoke-AutoMode {
         return 1
     }
 
-    $res = Invoke-BackupRun -SevenZipPath $sevenZip -SrcFull $SrcFull -OutFull $OutFull -Name $Name -IsAuto $true -FingerprintInfo $fp
+    $res = Invoke-BackupRun -SevenZipPath $sevenZip -SrcFull $SrcFull -OutFull $OutFull -Name $Name -IsAuto $true -FingerprintInfo $fp -ExcludeDiffs $excludeDiffs
     if ($res.Ok) {
         Update-StateMeta -Existing $state -StatusText 'ok' -Reason 'Backup completed' `
             -LastBackupDate $today -Fingerprint $fp.Hash -RawBytes $res.RawBytes `
@@ -1037,7 +1056,7 @@ function Install-DailyTask {
             -LogonType Interactive -RunLevel Limited
 
         Register-ScheduledTask -TaskName $script:TaskName -Action $act -Trigger $trig -Settings $set -Principal $prin `
-            -Description 'GHBak daily 1-to-1 Ultra 7-Zip backup of Documents\GitHub' -Force | Out-Null
+            -Description 'GHBak daily Ultra 7-Zip backup of Documents\GitHub (excl. top-level _diffs)' -Force | Out-Null
 
         Write-Host ""
         Write-Host ("  {0} Installed task {1} (per-user, RunLevel Limited, headless)." -f (C $script:Pal.Green $script:Sym.Check), (C $script:Pal.Cyan $script:TaskName))
@@ -1164,8 +1183,9 @@ function Main {
             return
         }
 
-        $fp = Get-TreeFingerprint -RootDir $srcFull
-        $res = Invoke-BackupRun -SevenZipPath $sevenZip -SrcFull $srcFull -OutFull $outFull -Name $ArchiveName -IsAuto $false -FingerprintInfo $fp
+        $excludeDiffs = (-not $IncludeDiffs)
+        $fp = Get-TreeFingerprint -RootDir $srcFull -ExcludeDiffs $excludeDiffs
+        $res = Invoke-BackupRun -SevenZipPath $sevenZip -SrcFull $srcFull -OutFull $outFull -Name $ArchiveName -IsAuto $false -FingerprintInfo $fp -ExcludeDiffs $excludeDiffs
         if ($isDefaultTarget) {
             $state = Read-State
             if ($res.Ok) {

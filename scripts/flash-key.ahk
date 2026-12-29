@@ -10,7 +10,7 @@
 ====================================================================
  Shortcut (Global — works in any app, dialog, or Explorer):
    Ctrl + Alt + F  -> Open dark multi-line Flash Thought popup
-                      (Ctrl+Enter: Save · Ctrl+O: Open · Esc: Cancel)
+                      (Ctrl+Enter: Save · Ctrl+Shift+Enter: Next · Ctrl+O: Open · Esc: Cancel)
 
  Manage:
    Reload after editing : Double-click this file (replaces running instance)
@@ -27,8 +27,10 @@ global flashCtxEdit := ""
 ^!f:: OpenFlashPopup()
 
 #HotIf flashGuiHwnd && WinActive("ahk_id " flashGuiHwnd)
-^Enter:: SaveFlashThought()
-^NumpadEnter:: SaveFlashThought()
+^Enter:: SaveFlashThought(false)
+^NumpadEnter:: SaveFlashThought(false)
+^+Enter:: SaveFlashThought(true)
+^+NumpadEnter:: SaveFlashThought(true)
 ^a:: SendMessage(0x00B1, 0, -1, flashEdit)
 ^o:: OpenFlashFile()
 ^Backspace:: DeletePrevWord(flashEdit)
@@ -186,10 +188,10 @@ OpenFlashPopup() {
     ApplyDarkControlTheme(flashEdit)
 
     flashGui.SetFont("s8 c94A3B8", "Segoe UI")
-    flashGui.AddText("xm y+12 w248", "Ctrl+Enter: Save · Ctrl+O: Open · Esc: Cancel")
+    flashGui.AddText("xm y+10 w480", "Ctrl+Enter: Save · Ctrl+Shift+Enter: Next · Ctrl+O: Open · Esc: Cancel")
 
     flashGui.SetFont("s9 cE2E8F0", "Segoe UI")
-    btnOpen := flashGui.AddButton("x+8 yp-5 w68", "Open")
+    btnOpen := flashGui.AddButton("xm+256 y+8 w68", "Open")
     btnSave := flashGui.AddButton("x+6 yp w72", "Save")
     btnCancel := flashGui.AddButton("x+6 yp w72", "Cancel")
     ApplyDarkControlTheme(btnOpen)
@@ -197,7 +199,7 @@ OpenFlashPopup() {
     ApplyDarkControlTheme(btnCancel)
 
     btnOpen.OnEvent("Click", (*) => OpenFlashFile())
-    btnSave.OnEvent("Click", (*) => SaveFlashThought())
+    btnSave.OnEvent("Click", (*) => SaveFlashThought(false))
     btnCancel.OnEvent("Click", (*) => CloseFlashPopup())
     flashGui.OnEvent("Escape", (*) => CloseFlashPopup())
     flashGui.OnEvent("Close", (*) => CloseFlashPopup())
@@ -329,8 +331,8 @@ DeletePrevWord(editCtrl) {
     }
 }
 
-SaveFlashThought() {
-    global flashEdit
+SaveFlashThought(keepOpen := false) {
+    global flashEdit, flashCtxEdit
     if (!flashEdit)
         return
 
@@ -346,9 +348,12 @@ SaveFlashThought() {
         endIdx--
 
     if (startIdx > endIdx) {
-        CloseFlashPopup()
+        if (!keepOpen)
+            CloseFlashPopup()
         ToolTip("Nothing to save")
         SetTimer(HideFlashTip, -1200)
+        if (keepOpen && flashEdit)
+            flashEdit.Focus()
         return
     }
 
@@ -395,13 +400,29 @@ SaveFlashThought() {
     }
 
     if (saved) {
-        CloseFlashPopup()
-        if (dirty) {
-            ToolTip("Saved [" ts "] — unsaved flash.txt in VS Code!")
-            SetTimer(HideFlashTip, -2200)
+        if (keepOpen) {
+            flashEdit.Value := ""
+            if (flashCtxEdit) {
+                flashCtxEdit.Value := GetRecentFlashPreview()
+                try SendMessage(0x00B1, 0, 0, flashCtxEdit)
+            }
+            flashEdit.Focus()
+            if (dirty) {
+                ToolTip("Saved [" ts "] — next (unsaved flash.txt in VS Code!)")
+                SetTimer(HideFlashTip, -2200)
+            } else {
+                ToolTip("Saved [" ts "] — next")
+                SetTimer(HideFlashTip, -1200)
+            }
         } else {
-            ToolTip("Saved [" ts "]")
-            SetTimer(HideFlashTip, -1200)
+            CloseFlashPopup()
+            if (dirty) {
+                ToolTip("Saved [" ts "] — unsaved flash.txt in VS Code!")
+                SetTimer(HideFlashTip, -2200)
+            } else {
+                ToolTip("Saved [" ts "]")
+                SetTimer(HideFlashTip, -1200)
+            }
         }
     } else {
         MsgBox("Could not save flash thought:`n" lastErr.Message, "Flash Thought", "Iconx")
