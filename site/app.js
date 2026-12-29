@@ -85,7 +85,6 @@
     searchIndex: null,
     searchIndexPromise: null,
     kbdSearchIdx: -1,
-    modalBlobUrl: null,
     modalText: '',
     modalRequestId: 0,
     renderId: 0,
@@ -115,6 +114,17 @@
       return decodeURIComponent(str);
     } catch {
       return str;
+    }
+  }
+
+  const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const scrollBehavior = () => (prefersReducedMotion() ? 'auto' : 'smooth');
+
+  function revealTarget(el) {
+    let d = el?.parentElement?.closest('details');
+    while (d) {
+      d.open = true;
+      d = d.parentElement?.closest('details');
     }
   }
 
@@ -904,29 +914,37 @@
       }
     }
     if (!ok) {
+      const host = btn?.closest('dialog[open]') || document.body;
       const ta = document.createElement('textarea');
       ta.value = text;
       ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.top = '-9999px';
-      document.body.appendChild(ta);
+      ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;font-size:16px;';
+      host.appendChild(ta);
+      ta.focus({ preventScroll: true });
       ta.select();
+      ta.setSelectionRange(0, text.length);
       try {
         ok = document.execCommand('copy');
       } catch {
         ok = false;
       }
-      document.body.removeChild(ta);
+      ta.remove();
     }
-    if (ok && btn) {
+    if (btn) {
       const original = btn.dataset.origLabel || btn.textContent;
       btn.dataset.origLabel = original;
-      btn.textContent = 'Copied ✓';
-      btn.classList.add('is-copied');
+      btn.classList.remove('is-copied', 'is-failed');
+      if (ok) {
+        btn.textContent = 'Copied ✓';
+        btn.classList.add('is-copied');
+      } else {
+        btn.textContent = 'Copy failed';
+        btn.classList.add('is-failed');
+      }
       window.clearTimeout(btn._copyTimer);
       btn._copyTimer = window.setTimeout(() => {
         btn.textContent = original;
-        btn.classList.remove('is-copied');
+        btn.classList.remove('is-copied', 'is-failed');
       }, 1600);
     }
   }
@@ -1297,11 +1315,13 @@
 
       if (rawHref.startsWith('#')) {
         a.addEventListener('click', (e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
           const targetId = safeDecode(rawHref.slice(1));
           const targetEl = document.getElementById(targetId);
           if (targetEl) {
             e.preventDefault();
-            targetEl.scrollIntoView({ behavior: 'smooth' });
+            revealTarget(targetEl);
+            targetEl.scrollIntoView({ behavior: scrollBehavior() });
             const base = currentPath === 'README.md'
               ? location.pathname
               : `${location.pathname}?p=${encodeURIComponent(currentPath)}`;
@@ -1438,8 +1458,10 @@
       link.href = `#${encodeURIComponent(h.id)}`;
       link.textContent = h.textContent.trim();
       link.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
         e.preventDefault();
-        h.scrollIntoView({ behavior: 'smooth' });
+        revealTarget(h);
+        h.scrollIntoView({ behavior: scrollBehavior() });
         const base = currentPath === 'README.md'
           ? location.pathname
           : `${location.pathname}?p=${encodeURIComponent(currentPath)}`;
@@ -1583,6 +1605,10 @@
   }
 
   function triggerContentEnter() {
+    if (prefersReducedMotion()) {
+      clearContentEnter();
+      return;
+    }
     clearContentEnter();
     void els.content.offsetWidth;
     const onAnimationEnd = (e) => {
@@ -1657,6 +1683,7 @@
         const cleanHash = safeDecode(hash);
         const target = document.getElementById(cleanHash);
         if (target) {
+          revealTarget(target);
           target.scrollIntoView({ behavior: 'auto' });
         } else {
           window.scrollTo(0, 0);
@@ -1705,9 +1732,12 @@
   function scrollToPageHash(hash = '') {
     if (hash) {
       const target = document.getElementById(safeDecode(hash));
-      if (target) target.scrollIntoView({ behavior: 'smooth' });
+      if (target) {
+        revealTarget(target);
+        target.scrollIntoView({ behavior: scrollBehavior() });
+      }
     } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
     }
     state.tocUpdateFn?.();
   }
@@ -1727,29 +1757,37 @@
     loadDoc(relPath, hash);
   }
 
-  function revokeModalBlob() {
-    if (state.modalBlobUrl) {
-      URL.revokeObjectURL(state.modalBlobUrl);
-      state.modalBlobUrl = null;
-    }
-  }
-
   async function openFileModal(relPath) {
-    const reqId = ++state.modalRequestId;
     const fileName = relPath.split('/').pop() || relPath;
     const ghUrl = `${REPO_WEB}/blob/main/${relPath}`;
 
+    if (typeof els.fileModal.showModal !== 'function') {
+      window.open(ghUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    const reqId = ++state.modalRequestId;
+    state.modalText = '';
+    els.fileModalName.textContent = fileName;
+    els.fileModalPath.textContent = relPath;
+    els.fileModalMeta.textContent = 'Loading…';
+    els.fileModalCode.textContent = 'Loading…';
+    els.fileModalGithub.href = ghUrl;
+    els.fileModalDownload.href = relPath;
+    els.fileModalDownload.setAttribute('download', fileName);
+    els.fileModalCopy.disabled = true;
+
+    if (!els.fileModal.open) els.fileModal.showModal();
+
     try {
       const text = await fetchRepoText(relPath);
-      if (reqId !== state.modalRequestId) return;
+      if (reqId !== state.modalRequestId || !els.fileModal.open) return;
       state.modalText = text;
 
       const lines = text === '' ? 0 : text.split(/\r?\n/).length;
       const kb = (new Blob([text]).size / 1024).toFixed(1);
 
-      els.fileModalName.textContent = fileName;
       els.fileModalMeta.textContent = `${lines} lines · ${kb} KB`;
-      els.fileModalPath.textContent = relPath;
       const modalLang = window.mgHighlight && typeof window.mgHighlight.langFromPath === 'function'
         ? window.mgHighlight.langFromPath(relPath)
         : '';
@@ -1758,21 +1796,11 @@
       } else {
         els.fileModalCode.textContent = text;
       }
-      els.fileModalGithub.href = ghUrl;
-
-      revokeModalBlob();
-      state.modalBlobUrl = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
-      els.fileModalDownload.href = state.modalBlobUrl;
-      els.fileModalDownload.setAttribute('download', fileName);
-
-      if (typeof els.fileModal.showModal === 'function') {
-        if (!els.fileModal.open) els.fileModal.showModal();
-      } else {
-        window.open(ghUrl, '_blank', 'noopener,noreferrer');
-      }
+      els.fileModalCopy.disabled = false;
     } catch {
-      if (reqId !== state.modalRequestId) return;
-      window.open(ghUrl, '_blank', 'noopener,noreferrer');
+      if (reqId !== state.modalRequestId || !els.fileModal.open) return;
+      els.fileModalMeta.textContent = 'Load failed';
+      els.fileModalCode.textContent = 'Could not load file preview. Use the GitHub button above to view it.';
     }
   }
 
@@ -1957,6 +1985,7 @@
     });
 
     els.searchInput.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         const items = els.navTree.querySelectorAll('.nav-item-link');
         if (!items.length) return;
@@ -2004,13 +2033,22 @@
       copyTextToClipboard(state.modalText, els.fileModalCopy);
     });
     els.fileModalClose.addEventListener('click', () => els.fileModal.close());
-    els.fileModal.addEventListener('click', (e) => {
-      if (e.target === els.fileModal) els.fileModal.close();
+    let modalBackdropDown = false;
+    els.fileModal.addEventListener('pointerdown', (e) => {
+      modalBackdropDown = e.target === els.fileModal;
     });
-    els.fileModal.addEventListener('close', revokeModalBlob);
+    els.fileModal.addEventListener('click', (e) => {
+      if (e.target === els.fileModal && modalBackdropDown) els.fileModal.close();
+      modalBackdropDown = false;
+    });
 
     document.addEventListener('keydown', (e) => {
-      if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === '/' || e.key === '[' || e.key === ']')) {
+      if (e.isComposing) return;
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+        if (els.fileModal.open) return;
+        e.preventDefault();
+        openDrawerSearch();
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === '/' || e.key === '[' || e.key === ']')) {
         if (isShortcutBlocked()) return;
         if (e.key === '/') {
           e.preventDefault();
@@ -2060,6 +2098,8 @@
     await loadDoc(initialPath, initialHash);
 
     window.addEventListener('popstate', () => {
+      if (els.fileModal.open) els.fileModal.close();
+      if (els.sidebar.classList.contains('is-open')) closeDrawer();
       const nextParams = new URLSearchParams(location.search);
       const nextPath = validateQueryDocPath(nextParams.get('p'));
       const nextHash = location.hash ? location.hash.slice(1) : '';

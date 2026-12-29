@@ -13,14 +13,16 @@
 html {
   scroll-behavior: smooth;
   background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg);
   background-image: var(--gutter-bg);
-  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 15.5px;
@@ -257,15 +259,6 @@ input {
   transition: transform 0.16s ease;
 }
 
-.github-btn:hover .github-btn-arrow,
-.oneoff-btn-primary:hover span[aria-hidden] {
-  transform: translate(2px, -2px);
-}
-
-#themeToggle:hover svg {
-  transform: rotate(15deg);
-}
-
 .icon-btn {
   width: 34px;
   padding: 0;
@@ -311,6 +304,7 @@ input {
   max-width: 1520px;
   margin: 0 auto;
   min-height: calc(100vh - var(--topbar-h));
+  min-height: calc(100dvh - var(--topbar-h));
 }
 
 .layout.has-toc {
@@ -323,6 +317,8 @@ input {
   z-index: 42;
   background: var(--backdrop-bg);
   backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  touch-action: none;
 }
 
 .backdrop:not([hidden]) {
@@ -332,15 +328,16 @@ input {
 .sidebar {
   position: fixed;
   top: var(--topbar-h);
+  bottom: 0;
   left: 0;
   z-index: 45;
   width: min(86vw, 300px);
-  height: calc(100vh - var(--topbar-h));
   overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--rail);
   border-right: 1px solid var(--border);
-  padding: 0 12px 24px;
+  padding: 0 12px calc(24px + env(safe-area-inset-bottom));
   transform: translateX(-105%);
   transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -507,7 +504,6 @@ input {
 .nav-item-link:hover {
   background: var(--surface-2);
   text-decoration: none;
-  transform: translateX(3px);
 }
 
 .nav-item-link.is-active {
@@ -1376,23 +1372,12 @@ input {
   }
 }
 
-.icon-btn:hover,
-.topbar-btn:hover,
-.doc-back-btn:hover,
-.oneoff-btn:hover,
-.copy-btn:hover,
-.modal-btn:hover,
-.modal-close:hover,
-.input-reset-btn:hover {
-  transform: translateY(-1px);
-}
-
 .icon-btn:active,
 .topbar-btn:active,
 .doc-back-btn:active,
 .oneoff-btn:active,
 .copy-btn:active,
-.modal-btn:active,
+.modal-btn:active:not(:disabled),
 .modal-close:active,
 .input-reset-btn:active {
   transform: scale(0.96);
@@ -1401,6 +1386,13 @@ input {
 .copy-btn.is-copied,
 .modal-btn.is-copied {
   animation: mg-pop 220ms ease-out;
+}
+
+.copy-btn.is-failed,
+.modal-btn.is-failed {
+  border-color: var(--rust-border);
+  background: var(--rust-soft);
+  color: var(--rust);
 }
 
 /* Prev / Next Pager & Footer */
@@ -1430,14 +1422,6 @@ input {
   border-color: var(--accent);
   background: var(--surface-2);
   text-decoration: none;
-}
-
-.pager-link.is-prev:hover {
-  transform: translateX(-3px);
-}
-
-.pager-link.is-next:hover {
-  transform: translateX(3px);
 }
 
 .pager-link.is-next {
@@ -1513,8 +1497,10 @@ input {
   position: sticky;
   top: var(--topbar-h);
   height: calc(100vh - var(--topbar-h));
+  height: calc(100dvh - var(--topbar-h));
   overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 24px 16px;
   opacity: 0.68;
   transition: opacity 0.18s ease;
@@ -1576,6 +1562,7 @@ input {
 .file-modal {
   width: min(92vw, 960px);
   max-height: 86vh;
+  max-height: 86dvh;
   margin: auto;
   padding: 0;
   border: 1px solid var(--border-strong);
@@ -1632,6 +1619,7 @@ input {
   font-size: 0.96rem;
   font-weight: 700;
   color: var(--text-strong);
+  overflow-wrap: anywhere;
 }
 
 .modal-meta {
@@ -1674,9 +1662,14 @@ input {
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.modal-btn:hover {
+.modal-btn:hover:not(:disabled) {
   background: var(--surface-3);
   text-decoration: none;
+}
+
+.modal-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .modal-btn.is-copied {
@@ -1710,6 +1703,8 @@ input {
   padding: 14px 16px;
   overflow: auto;
   flex: 1 1 auto;
+  min-height: 0;
+  overscroll-behavior: contain;
   font-family: var(--font-mono);
   font-size: 0.85rem;
   line-height: 1.55;
@@ -1768,6 +1763,40 @@ html.theme-fading .table-wrap,
 html.theme-fading .input-bar,
 html.theme-fading .file-modal {
   transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease !important;
+}
+
+/* Fine-Pointer Hover Enhancements */
+
+@media (hover: hover) and (pointer: fine) {
+  body {
+    background-attachment: fixed;
+  }
+  .github-btn:hover .github-btn-arrow,
+  .oneoff-btn-primary:hover span[aria-hidden] {
+    transform: translate(2px, -2px);
+  }
+  #themeToggle:hover svg {
+    transform: rotate(15deg);
+  }
+  .nav-item-link:hover {
+    transform: translateX(3px);
+  }
+  .icon-btn:hover,
+  .topbar-btn:hover,
+  .doc-back-btn:hover,
+  .oneoff-btn:hover,
+  .copy-btn:hover,
+  .modal-btn:hover:not(:disabled),
+  .modal-close:hover,
+  .input-reset-btn:hover {
+    transform: translateY(-1px);
+  }
+  .pager-link.is-prev:hover {
+    transform: translateX(-3px);
+  }
+  .pager-link.is-next:hover {
+    transform: translateX(3px);
+  }
 }
 
 /* Reduced Motion */
@@ -1905,6 +1934,13 @@ html.theme-fading .file-modal {
   }
   .site-footer {
     padding: 0 16px;
+  }
+}
+
+@media (pointer: coarse), (max-width: 720px) {
+  #searchInput,
+  .input-field input {
+    font-size: 1rem;
   }
 }
 

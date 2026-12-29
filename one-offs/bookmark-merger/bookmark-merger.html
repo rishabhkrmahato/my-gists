@@ -5,9 +5,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
   <title>Browser Bookmark Merger &amp; Cleaner (v4.0)</title>
   <style>
     :root {
+      color-scheme: dark;
       --bg: #000000;
       --surface: #0c0e13;
       --surface-alt: #06070a;
@@ -25,6 +27,7 @@
       --warn-border: rgba(245, 158, 11, 0.35);
     }
     * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     body {
       margin: 0;
       padding: 32px 16px;
@@ -34,6 +37,7 @@
       display: flex;
       justify-content: center;
       min-height: 100vh;
+      min-height: 100dvh;
     }
     .container {
       width: 100%;
@@ -172,6 +176,11 @@
       outline: none;
       border-color: var(--accent);
     }
+    :focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
     .options label.check-row {
       display: flex;
       align-items: flex-start;
@@ -247,6 +256,10 @@
       background: var(--green);
     }
     .download-btn:hover:not(:disabled) { background: var(--green-hover); }
+    @media (pointer: coarse), (max-width: 620px) { select { font-size: 1rem; } }
+    @media (prefers-reduced-motion: reduce) {
+      .drop-box, input[type="file"]::file-selector-button, select, button { transition: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -265,13 +278,13 @@
       <div class="drop-box" data-slot="0">
         <label for="file1">1. Primary Export (.html)</label>
         <div class="drop-hint">Drop file here or browse (Edge, Chrome, Firefox, etc.)</div>
-        <input type="file" id="file1" accept=".html,.htm" />
+        <input type="file" id="file1" accept=".html,.htm,text/html" />
         <div class="file-status" id="status1"></div>
       </div>
       <div class="drop-box" data-slot="1">
         <label for="file2">2. Second Export (.html, optional)</label>
         <div class="drop-hint">Drop a second export to merge, or leave empty for 1-file clean</div>
-        <input type="file" id="file2" accept=".html,.htm" />
+        <input type="file" id="file2" accept=".html,.htm,text/html" />
         <div class="file-status" id="status2"></div>
       </div>
     </div>
@@ -385,7 +398,16 @@
       reader.onload = (e) => {
         slot.text = e.target.result;
         slot.fileName = file.name;
+        slot.status.style.color = '';
         slot.status.textContent = `Loaded: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+        invalidateOutput();
+        updateProcessButtonState();
+      };
+      reader.onerror = () => {
+        slot.text = null;
+        slot.fileName = '';
+        slot.status.style.color = '#fcd34d';
+        slot.status.textContent = 'Could not read file. Try selecting a local copy.';
         invalidateOutput();
         updateProcessButtonState();
       };
@@ -868,8 +890,10 @@ ${toolbarBlockHtml}${flatLinksHtml}</DL><p>
       const a = document.createElement('a');
       a.href = url;
       a.download = 'output.html';
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
     });
   </script>
 </body>
