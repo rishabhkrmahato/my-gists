@@ -504,22 +504,22 @@ ShowCheatSheet() {
     }
 
     gCheatGui := Gui("+AlwaysOnTop +ToolWindow", "Text Expander — Cheat Sheet")
-    gCheatGui.BackColor := "0D0D0D"
+    gCheatGui.BackColor := "070708"
     gCheatGui.MarginX := 14
     gCheatGui.MarginY := 12
     try DllCall("dwmapi\DwmSetWindowAttribute", "ptr", gCheatGui.Hwnd, "int", 20, "int*", 1, "int", 4)
 
-    gCheatGui.SetFont("s11 Bold cD4A373", "Segoe UI")
+    gCheatGui.SetFont("s11 Bold cD5A848", "Segoe UI")
     gCheatGui.AddText("xm w620", "Text Expander — Snippets")
 
     gCheatGui.SetFont("s8 c9A9A9A", "Segoe UI")
     gCheatGui.AddText("xm y+2 w620", "Type to filter  ·  Enter / Double-click: Copy trigger  ·  Esc: Close")
 
-    gCheatGui.SetFont("s10 cE8E8E8", "Segoe UI")
-    gCheatSearch := gCheatGui.AddEdit("xm y+8 w620 Background141414 cE8E8E8")
+    gCheatGui.SetFont("s10 cFFFFFF", "Segoe UI")
+    gCheatSearch := gCheatGui.AddEdit("xm y+8 w620 Background141414 cFFFFFF")
 
-    gCheatGui.SetFont("s9 cE8E8E8", "Consolas")
-    gCheatLv := gCheatGui.AddListView("xm y+8 w620 r16 ReadOnly -Multi Background141414 cE8E8E8", ["Trigger", "Description", "Scope"])
+    gCheatGui.SetFont("s9 cFFFFFF", "Consolas")
+    gCheatLv := gCheatGui.AddListView("xm y+8 w620 r16 ReadOnly -Multi Background141414 cFFFFFF", ["Trigger", "Description", "Scope"])
     gCheatLv.ModifyCol(1, 110)
     gCheatLv.ModifyCol(2, 400)
     gCheatLv.ModifyCol(3, 82)

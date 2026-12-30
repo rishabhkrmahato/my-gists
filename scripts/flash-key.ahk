@@ -166,7 +166,7 @@ OpenFlashPopup() {
     flashPrevHwnd := WinExist("A")
 
     flashGui := Gui("+AlwaysOnTop +ToolWindow", "Flash Thought")
-    flashGui.BackColor := "0D0F14"
+    flashGui.BackColor := "070708"
     flashGui.MarginX := 14
     flashGui.MarginY := 12
     try {
@@ -174,23 +174,23 @@ OpenFlashPopup() {
             DllCall("dwmapi\DwmSetWindowAttribute", "ptr", flashGui.Hwnd, "int", 19, "int*", 1, "int", 4)
     }
 
-    flashGui.SetFont("s9 c94A3B8", "Consolas")
-    flashCtxEdit := flashGui.AddEdit("xm w480 r5 ReadOnly -Wrap -Tabstop Background14171F c94A3B8", GetRecentFlashPreview())
+    flashGui.SetFont("s9 c9A9A9A", "Consolas")
+    flashCtxEdit := flashGui.AddEdit("xm w480 r5 ReadOnly -Wrap -Tabstop Background0F0F12 c9A9A9A", GetRecentFlashPreview())
     ApplyDarkControlTheme(flashCtxEdit)
 
     if HasDirtyVsCodeFlashTab() {
-        flashGui.SetFont("s8.5 Bold cFBBF24", "Segoe UI")
+        flashGui.SetFont("s8.5 Bold cD5A848", "Segoe UI")
         flashGui.AddText("xm y+8 w480", "! Unsaved flash.txt open in VS Code — save there first to avoid overwrite")
     }
 
-    flashGui.SetFont("s10 cE2E8F0", "Segoe UI")
-    flashEdit := flashGui.AddEdit("xm y+8 w480 r5 WantReturn Background161A23 cE2E8F0")
+    flashGui.SetFont("s10 cFFFFFF", "Segoe UI")
+    flashEdit := flashGui.AddEdit("xm y+8 w480 r5 WantReturn Background121216 cFFFFFF")
     ApplyDarkControlTheme(flashEdit)
 
-    flashGui.SetFont("s8 c94A3B8", "Segoe UI")
+    flashGui.SetFont("s8 c9A9A9A", "Segoe UI")
     flashGui.AddText("xm y+10 w480", "Ctrl+Enter: Save · Ctrl+Shift+Enter: Next · Ctrl+O: Open · Esc: Cancel")
 
-    flashGui.SetFont("s9 cE2E8F0", "Segoe UI")
+    flashGui.SetFont("s9 cFFFFFF", "Segoe UI")
     btnOpen := flashGui.AddButton("xm+256 y+8 w68", "Open")
     btnSave := flashGui.AddButton("x+6 yp w72", "Save")
     btnCancel := flashGui.AddButton("x+6 yp w72", "Cancel")
