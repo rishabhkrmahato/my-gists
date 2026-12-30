@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 220" width="960" height="220" role="img" aria-label="my-gists — Personal Field Manual: Windows, Android, Web">
   <defs>
     <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FAFBFC" />
-      <stop offset="100%" stop-color="#F0F2F5" />
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#F7F7F9" />
     </linearGradient>
     <linearGradient id="brass-rule" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#946318" stop-opacity="0.14" />
-      <stop offset="20%" stop-color="#946318" stop-opacity="0.42" />
-      <stop offset="80%" stop-color="#946318" stop-opacity="0.42" />
-      <stop offset="100%" stop-color="#946318" stop-opacity="0.14" />
+      <stop offset="0%" stop-color="#8C6314" stop-opacity="0.14" />
+      <stop offset="20%" stop-color="#8C6314" stop-opacity="0.42" />
+      <stop offset="80%" stop-color="#8C6314" stop-opacity="0.42" />
+      <stop offset="100%" stop-color="#8C6314" stop-opacity="0.14" />
     </linearGradient>
     <radialGradient id="warm-glow" cx="56%" cy="46%" r="55%">
-      <stop offset="0%" stop-color="#946318" stop-opacity="0.06" />
-      <stop offset="100%" stop-color="#946318" stop-opacity="0" />
+      <stop offset="0%" stop-color="#8C6314" stop-opacity="0.05" />
+      <stop offset="100%" stop-color="#8C6314" stop-opacity="0" />
     </radialGradient>
     <pattern id="linen-grid" width="28" height="28" patternUnits="userSpaceOnUse">
-      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#1F242C" stroke-opacity="0.035" stroke-width="1" />
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#0A0A0C" stroke-opacity="0.035" stroke-width="1" />
     </pattern>
     <clipPath id="card-clip">
       <rect x="0.5" y="0.5" width="959" height="219" rx="16" />
@@ -103,21 +103,21 @@
     <rect width="960" height="220" fill="url(#warm-glow)" />
 
     <!-- Left Stitched Bookplate Spine -->
-    <rect x="0" y="0" width="56" height="220" fill="#E7EBF0" />
-    <rect x="0" y="0" width="3" height="220" fill="#946318" />
-    <line x1="48" y1="6" x2="48" y2="214" stroke="#D8DEE7" stroke-width="1" stroke-dasharray="4 5" />
-    <line x1="56" y1="0" x2="56" y2="220" stroke="#D8DEE7" stroke-width="1" />
+    <rect x="0" y="0" width="56" height="220" fill="#EFEFF2" />
+    <rect x="0" y="0" width="3" height="220" fill="#8C6314" />
+    <line x1="48" y1="6" x2="48" y2="214" stroke="#DFDFE5" stroke-width="1" stroke-dasharray="4 5" />
+    <line x1="56" y1="0" x2="56" y2="220" stroke="#DFDFE5" stroke-width="1" />
 
     <!-- Spine Binding Pips -->
     <circle cx="26" cy="76" r="4" fill="#CF222E" fill-opacity="0.9" />
-    <circle cx="26" cy="110" r="4" fill="#946318" fill-opacity="0.95" />
+    <circle cx="26" cy="110" r="4" fill="#8C6314" fill-opacity="0.95" />
     <circle cx="26" cy="144" r="4" fill="#1A7F37" fill-opacity="0.9" />
-    <line x1="26" y1="86" x2="26" y2="100" stroke="#D8DEE7" stroke-width="1.2" />
-    <line x1="26" y1="120" x2="26" y2="134" stroke="#D8DEE7" stroke-width="1.2" />
+    <line x1="26" y1="86" x2="26" y2="100" stroke="#DFDFE5" stroke-width="1.2" />
+    <line x1="26" y1="120" x2="26" y2="134" stroke="#DFDFE5" stroke-width="1.2" />
 
     <!-- Top-Right Folded Bookmark Notch -->
-    <path d="M 884 0 L 908 0 L 908 42 L 896 32 L 884 42 Z" fill="#EFF2F6" stroke="#D8DEE7" stroke-width="1" />
-    <line x1="884" y1="0" x2="908" y2="0" stroke="#946318" stroke-width="2.5" />
+    <path d="M 884 0 L 908 0 L 908 42 L 896 32 L 884 42 Z" fill="#F4F4F6" stroke="#DFDFE5" stroke-width="1" />
+    <line x1="884" y1="0" x2="908" y2="0" stroke="#8C6314" stroke-width="2.5" />
 
     <!-- Fine Brass Framing Rules -->
     <line x1="96" y1="46" x2="852" y2="46" stroke="url(#brass-rule)" stroke-width="1" />
@@ -126,38 +126,38 @@
     <!-- Overline -->
     <text x="508" y="70" text-anchor="middle"
       font-family="'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-      font-size="11.5" font-weight="600" letter-spacing="3.5" fill="#606875">PERSONAL FIELD MANUAL · WINDOWS · ANDROID · WEB</text>
+      font-size="11.5" font-weight="600" letter-spacing="3.5" fill="#5E5E68">PERSONAL FIELD MANUAL · WINDOWS · ANDROID · WEB</text>
 
     <!-- Steady Prompt Glyph -->
     <text x="212" y="121"
       font-family="'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-      font-size="26" font-weight="600" fill="#946318">§</text>
+      font-size="26" font-weight="600" fill="#8C6314">§</text>
 
     <!-- Typing Line A (35 chars -> 546px) -->
     <g clip-path="url(#clip-a)">
       <text x="235" y="121" textLength="546" lengthAdjust="spacing"
         font-family="'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-        font-size="26"><tspan fill="#606875" font-weight="500">github.com</tspan><tspan fill="#946318" font-weight="400">/</tspan><tspan fill="#606875" font-weight="500">rishabhkrmahato</tspan><tspan fill="#946318" font-weight="400">/</tspan><tspan fill="#111418" font-weight="700">my-gists</tspan></text>
+        font-size="26"><tspan fill="#5E5E68" font-weight="500">github.com</tspan><tspan fill="#8C6314" font-weight="400">/</tspan><tspan fill="#5E5E68" font-weight="500">rishabhkrmahato</tspan><tspan fill="#8C6314" font-weight="400">/</tspan><tspan fill="#0A0A0C" font-weight="700">my-gists</tspan></text>
     </g>
 
     <!-- Typing Line B (21 chars -> 328px) -->
     <g clip-path="url(#clip-b)">
       <text x="235" y="121" textLength="328" lengthAdjust="spacing"
         font-family="'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-        font-size="26"><tspan fill="#606875" font-weight="500">drrkm.pages.dev</tspan><tspan fill="#946318" font-weight="400">/</tspan><tspan fill="#111418" font-weight="700">gists</tspan></text>
+        font-size="26"><tspan fill="#5E5E68" font-weight="500">drrkm.pages.dev</tspan><tspan fill="#8C6314" font-weight="400">/</tspan><tspan fill="#0A0A0C" font-weight="700">gists</tspan></text>
     </g>
 
     <!-- Synchronized Brass Caret -->
     <g class="caret-pos">
-      <rect class="caret-blink" x="235" y="97" width="3" height="28" rx="1" fill="#946318" />
+      <rect class="caret-blink" x="235" y="97" width="3" height="28" rx="1" fill="#8C6314" />
     </g>
 
     <!-- Subtitle -->
     <text x="508" y="168" text-anchor="middle"
       font-family="'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif"
-      font-size="15.5" font-weight="400" letter-spacing="0.3" fill="#374151">Interactive guides · Native scripts · Offline tools — read online or clone raw.</text>
+      font-size="15.5" font-weight="400" letter-spacing="0.3" fill="#383840">Interactive guides · Native scripts · Offline tools — read online or clone raw.</text>
   </g>
 
   <!-- Outer 1px Crisp Border -->
-  <rect x="0.5" y="0.5" width="959" height="219" rx="16" fill="none" stroke="#D8DEE7" stroke-width="1" />
+  <rect x="0.5" y="0.5" width="959" height="219" rx="16" fill="none" stroke="#DFDFE5" stroke-width="1" />
 </svg>

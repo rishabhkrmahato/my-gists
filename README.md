@@ -14,10 +14,10 @@
 #####################################################################
 -->
 
-![Entries](https://img.shields.io/badge/Entries-29-22262E?style=for-the-badge)
+![Entries](https://img.shields.io/badge/Entries-29-18181D?style=for-the-badge)
 ![Focus](https://img.shields.io/badge/Focus-Windows_%7C_Android_%7C_Web-2B5B84?style=for-the-badge)
 ![Stack](https://img.shields.io/badge/Stack-FOSS_%26_Native-1F6E50?style=for-the-badge)
-[![Read Online](https://img.shields.io/badge/Read_Online-Live_Book-8F6A2E?style=for-the-badge)](https://drrkm.pages.dev/gists)
+[![Read Online](https://img.shields.io/badge/Read_Online-Live_Book-8C6314?style=for-the-badge)](https://drrkm.pages.dev/gists)
 
 <!-- ^^^ DID YOU BUMP "Entries-X" AT THE TOP OF THIS FILE? ^^^ -->
 
@@ -110,13 +110,13 @@ Key-only Windows 10/11 OpenSSH + `Termux:Widget` 6-button remote suite (`PC-Shel
 
 <br>
 
-▸ [**Bookmarks HTML → TXT & CSV**](./guides/bookmarks-to-txt-csv.md) &nbsp;![Python · Cross-Platform](https://img.shields.io/badge/Python_%C2%B7_Cross--Platform-8F6A2E?style=flat-square)  
+▸ [**Bookmarks HTML → TXT & CSV**](./guides/bookmarks-to-txt-csv.md) &nbsp;![Python · Cross-Platform](https://img.shields.io/badge/Python_%C2%B7_Cross--Platform-8C6314?style=flat-square)  
 Convert Netscape bookmark exports from any major browser into a clean `.txt` list and an Excel-safe UTF-8 BOM `.csv` spreadsheet preserving folder paths and dates.  
 <sub>↳ Direct script: [`scripts/bookmarks-to-txt-csv.py`](./scripts/bookmarks-to-txt-csv.py) (Python 3 stdlib only; supports drag-and-drop and unquoted paths with spaces).</sub>
 
 <br>
 
-▸ [**IMDb ID Clipboard Watcher**](./guides/imdb-id-clipboard.md) &nbsp;![Windows · Python](https://img.shields.io/badge/Windows_%C2%B7_Python-8F6A2E?style=flat-square)  
+▸ [**IMDb ID Clipboard Watcher**](./guides/imdb-id-clipboard.md) &nbsp;![Windows · Python](https://img.shields.io/badge/Windows_%C2%B7_Python-8C6314?style=flat-square)  
 Quiet Windows clipboard monitor using native `ctypes` Win32 calls that swaps copied `imdb.com` title or person URLs straight into clean `tt`/`nm` IDs ready to paste.  
 <sub>↳ Direct script: [`scripts/imdb-id-clipboard.py`](./scripts/imdb-id-clipboard.py) (handles localized URLs while leaving multi-word copied text untouched).</sub>
 
@@ -182,7 +182,7 @@ Native AutoHotkey v2 `;;` text expander with `LCtrl+LAlt+E` scoped toggle, Win+V
 
 <br>
 
-▸ [**Browser Utilities**](./guides/browser-utilities.md) &nbsp;![Browser · JavaScript](https://img.shields.io/badge/Browser_%C2%B7_JavaScript-8F6A2E?style=flat-square) <!-- updated: 2026-12-17 -->  
+▸ [**Browser Utilities**](./guides/browser-utilities.md) &nbsp;![Browser · JavaScript](https://img.shields.io/badge/Browser_%C2%B7_JavaScript-8C6314?style=flat-square) <!-- updated: 2026-12-17 -->  
 Zero-extension browser helpers: a resilient Netflix Viewing Activity → Simkl CSV exporter (`CONFIG`-driven selector + stall exit), a single-line GitHub Raw URL copier bookmarklet, and a Reddit image/GIF/gallery grabber (desktop DevTools + Android Chrome `!rdl` bookmarklet) generating PowerShell/Termux `curl` commands.  
 <sub>↳ Direct scripts: [`scripts/netflix-simkl-exporter.js`](./scripts/netflix-simkl-exporter.js) & [`scripts/reddit-media-grabber.js`](./scripts/reddit-media-grabber.js).</sub>
 

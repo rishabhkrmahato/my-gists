@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" id="themeColorMeta" content="#090A0C">
+  <meta name="theme-color" id="themeColorMeta" content="#070708">
   <meta name="color-scheme" content="dark light">
   <title>my-gists — Field Manual, Scripts &amp; Configs</title>
   <meta name="description" content="Zero-bloat Windows, Android/Termux, and Web field guides, standalone scripts, terminal/editor configs, and offline utilities.">
@@ -19,7 +19,7 @@
           : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
         document.documentElement.dataset.theme = theme;
         const meta = document.getElementById('themeColorMeta');
-        if (meta) meta.setAttribute('content', theme === 'light' ? '#F0F2F5' : '#090A0C');
+        if (meta) meta.setAttribute('content', theme === 'light' ? '#FFFFFF' : '#070708');
       } catch {
         document.documentElement.dataset.theme = 'dark';
       }
