@@ -1274,8 +1274,8 @@ function Render-Html {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Index of /__TITLE__/</title>
 <style>
-  :root,[data-theme="dark"]{color-scheme:dark;--bg:#090A0C;--hover:#1E2228;--border:#22262E;--text:#DFE3EA;--text-strong:#F2F4F8;--muted:#868E9B;--accent:#D6AA64;--plum:#B89AF4;--ochre:#E5B567;--rust:#F07178;--mark-bg:rgba(214,170,100,.24)}
-  [data-theme="light"]{color-scheme:light;--bg:#F0F2F5;--hover:#E7EBF0;--border:#D0D7DE;--text:#1F242C;--text-strong:#111418;--muted:#606875;--accent:#946318;--plum:#6E40C9;--ochre:#9A6700;--rust:#CF222E;--mark-bg:rgba(214,170,100,.28)}
+  :root,[data-theme="dark"]{color-scheme:dark;--bg:#070708;--hover:#1B1B20;--border:#222228;--text:#E6E6EA;--text-strong:#FFFFFF;--muted:#8C8C96;--accent:#D5A848;--plum:#B89AF4;--ochre:#E5B567;--rust:#F07178;--mark-bg:rgba(213,168,72,.24)}
+  [data-theme="light"]{color-scheme:light;--bg:#FFFFFF;--hover:#F4F4F6;--border:#E4E4E8;--text:#1F1F24;--text-strong:#0A0A0C;--muted:#5E5E68;--accent:#8C6314;--plum:#6E40C9;--ochre:#9A6700;--rust:#CF222E;--mark-bg:rgba(213,168,72,.26)}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
   .mono{font-family:'Cascadia Code',ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace}
