@@ -144,6 +144,68 @@ robocopy "<DIR_A>" "<DIR_B>" /L /E /XJ /NJH /NJS /NDL /NS /NP /R:0 /W:0
 
 * **Empty folders:** Drop `/NDL` to print empty-folder mismatches (`New Dir` / `*EXTRA Dir`, plus every dir header). Robocopy does not list files inside an `*EXTRA Dir`—swap Folder A and B to inspect inside it.
 * **FAT32 / exFAT USB drives:** Add `/FFT` for 2-second timestamp tolerance.
-* **GUI diff or multi-GB checksums:** Use [WinMerge](https://winmerge.org/) (Full Contents mode) or [rclone](https://rclone.org/) (`rclone check --checksum`).
+* **GUI diff or multi-GB checksums:** Use [Meld](https://meldmerge.org/) (see Section 6 below), [WinMerge](https://winmerge.org/) (Full Contents mode), or [rclone](https://rclone.org/) (`rclone check --checksum`).
+
+</details>
+
+---
+
+## 6. Visual Git Diffs (`Meld` + `git dt`)
+
+Install [Meld](https://meldmerge.org/) and wire `Meld.exe` directly into `git config` instead of adding Meld's folder to Windows `PATH`—this avoids clashes between Meld's bundled GTK/Python DLLs and other CLI tools.
+
+Run in Windows PowerShell 5.1 (no terminal restart needed since `Meld.exe` is resolved by path):
+
+```powershell
+winget install -e --id Meld.Meld
+
+$meldExe = @(
+    "$env:LOCALAPPDATA\Programs\Meld\Meld.exe",
+    "$env:ProgramFiles\Meld\Meld.exe",
+    "${env:ProgramFiles(x86)}\Meld\Meld.exe"
+) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if ($meldExe) {
+    git config --global diff.tool meld
+    git config --global difftool.meld.path ($meldExe -replace '\\', '/')
+    git config --global difftool.prompt false
+    git config --global alias.dt 'difftool -d --no-symlinks'
+} else {
+    Write-Warning 'Meld.exe not found; skipping git difftool setup.'
+}
+```
+
+### Daily Commands
+
+<!-- copy: lines -->
+```powershell
+# Uncommitted working edits (right pane saves back on Ctrl+S)
+git dt
+
+# Staged changes before committing
+git dt --staged
+
+# Most recent commit
+git dt HEAD~1 HEAD
+
+# Any past commit (grab hash from: git log --oneline -n 10)
+git dt abc1234~1 abc1234
+```
+
+* **Why `--no-symlinks` is baked into `alias.dt`:** Prevents Git for Windows directory-diff `Function not implemented` errors when running in non-Admin terminals.
+* **Safe eyeballing:** Close Meld without saving to leave working files untouched; pressing `Ctrl+S` on the right pane writes back whenever the right side maps to your working tree (including `git dt` and `HEAD` diffs against clean files).
+
+<details>
+<summary>Recommended Meld Editor preferences (light mode)</summary>
+
+Open Meld → **Preferences** → **Editor**:
+
+* **Prefer dark theme:** OFF (white canvas)
+* **Use syntax highlighting:** ON (`Classic (Meld)`)
+* **Show line numbers:** ON
+* **Highlight current line:** ON
+* **Enable text wrapping:** ON + **Do not split words over two lines:** ON
+* **Tab width:** `4` + **Insert spaces instead of tabs:** ON
+
+Leave the other 4 preference tabs at their defaults.
 
 </details>
