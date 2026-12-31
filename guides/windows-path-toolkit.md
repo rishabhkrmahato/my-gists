@@ -78,6 +78,8 @@ Scripts: [`scripts/terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ah
 > [!NOTE]
 > Looking for `slug` or `rnd` text generation? The standalone CLIs were retired in favor of the zero-dep `;;slug` and `;;rnd` triggers in [`guides/windows-text-expander.md`](./windows-text-expander.md) (while `Ctrl+Alt+R` stays active via `rnd-key.ahk`).
 
+**Optional — Reuse Explorer tabs for external opens:** Windows 11 does not natively merge external folder opens or `-Reveal` (`explorer.exe /select,`) calls into existing File Explorer tabs. Install [`w4po/ExplorerTabUtility`](https://github.com/w4po/ExplorerTabUtility) (signed, `winget install --id w4po.ExplorerTabUtility -e`) as the upstream FOSS fix—or, if preserving `/select,` file highlighting inside reused tabs matters, use the community fork [`lazyalex616/ExplorerTabPlus`](https://github.com/lazyalex616/ExplorerTabPlus) (`v2.6.0+`, portable .NET Framework 4.8.1; pin with `AutoUpdate: false`).
+
 ---
 
 ## 3. Google Drive Pause & Auto-Resume (`gd`)
