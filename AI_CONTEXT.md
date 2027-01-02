@@ -16,6 +16,7 @@
 
 - `CTX_ROOT_DIR` *(optional override for `ctx.ps1`, `xdf.ps1`, `prv.ps1`, `ghbak.ps1`, & `text-expand.ahk` repo scan/source root; defaults to `Documents\GitHub`)*
 - `FLASH_DIR` *(optional storage directory override for `flash.ps1` & `flash-key.ahk`; defaults to `Documents\FlashThoughts`)*
+- `FLASH_EDITOR` *(optional editor path or `PATH` command override for `flash.ps1` `-o` & `flash-key.ahk` `Ctrl+O`; overrides Windows default `.txt` app)*
 - `TRE_OUT_DIR` *(optional save directory override for `tre.ps1`; defaults to `%USERPROFILE%\Downloads`)*
 - `PARTY_DIR` *(optional Copyparty install directory override for `party.ps1`; defaults to `C:\Tools\copyparty`)*
 - `GHBAK_OUT_DIR` *(optional archive output directory override for `ghbak.ps1`; defaults to `%USERPROFILE%\Documents`)*

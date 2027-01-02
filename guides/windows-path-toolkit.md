@@ -18,7 +18,7 @@ Scripts: [`scripts/flash.ps1`](../scripts/flash.ps1) & [`scripts/flash-key.ahk`]
 
 ### Fast-Capture Loop
 
-1. **Anywhere in Windows (`Ctrl+Alt+F`):** [`flash-key.ahk`](../scripts/flash-key.ahk) opens a dark, always-on-top multi-line popup with a muted recent-entry preview, a DPI-safe footer (full-width shortcut hint row above the buttons), `Ctrl+O` quick-open (`flash.txt`), `Ctrl+Backspace` word delete, and a proactive amber warning strip if an unsaved `flash.txt` tab is open in VS Code (**`Ctrl+Enter`** saves & closes and returns focus to your prior window, **`Ctrl+Shift+Enter`** saves & next—saving, clearing the box, refreshing the recent preview, and keeping the popup focused—and `Esc` cancels).
+1. **Anywhere in Windows (`Ctrl+Alt+F`):** [`flash-key.ahk`](../scripts/flash-key.ahk) opens a dark, always-on-top multi-line popup with a muted recent-entry preview, a DPI-safe footer (full-width shortcut hint row above the buttons), `Ctrl+O` quick-open (`flash.txt`, using the same editor order as `flash -o`), `Ctrl+Backspace` word delete, and a proactive amber warning strip if an unsaved `flash.txt` tab is open in VS Code or Notepad++ (**`Ctrl+Enter`** saves & closes and returns focus to your prior window, **`Ctrl+Shift+Enter`** saves & next—saving, clearing the box, refreshing the recent preview, and keeping the popup focused—and `Esc` cancels).
 2. **In any terminal (`flash <idea>`):** [`flash.ps1`](../scripts/flash.ps1) logs single-line thoughts immediately, accepts piped stdin (`"line 1","line 2" | flash`), or reads the clipboard (`flash -p`).
 3. **Preserve special shell characters:** Single-argument flags are only matched when passed alone (`flash -o` opens the file, whereas `flash fix -o flag handling` saves verbatim). Use `-n` to force-save literal flag tokens (`flash -n -o`), or use `-i` / `-p` / `Ctrl+Alt+F` for notes containing `( ) % & $`.
 
@@ -31,7 +31,7 @@ Scripts: [`scripts/flash.ps1`](../scripts/flash.ps1) & [`scripts/flash-key.ahk`]
 | `flash -i` | Interactive multi-line capture (empty line saves, `Ctrl+C` cancels) |
 | `flash -p` | Save current clipboard text (preserves multi-line indentation) |
 | `<input> \| flash` | Save PowerShell pipeline or redirected stdin text |
-| `flash -o` | Open `flash.txt` ([VS Code](https://code.visualstudio.com/) → [Notepad++](https://notepad-plus-plus.org/) (lightweight Windows editor) → Notepad fallback; [VS Code config](../configs/vscode/README.md)) |
+| `flash -o` | Open `flash.txt` (same as `Ctrl+O`): `FLASH_EDITOR` → Windows' default `.txt` app (skipping Windows Notepad) → [VS Code](https://code.visualstudio.com/) → [Notepad++](https://notepad-plus-plus.org/) (lightweight Windows editor) → Notepad fallback; [VS Code config](../configs/vscode/README.md) |
 | `flash -ai` | Copy verbatim sorter bundle (`flash.txt` + prompt) and open `[R] Replace / [C] Clear / [Enter] Exit` loop |
 | `flash -raw` | Copy raw `flash.txt` directly to clipboard (non-blocking, zero prompt) |
 | `flash -clear` | Prompt `y/N`, back up `flash.txt` to `flash.bak`, and clear `flash.txt` |
@@ -58,7 +58,7 @@ Scripts: [`scripts/flash.ps1`](../scripts/flash.ps1) & [`scripts/flash-key.ahk`]
    ```
 
 > [!NOTE]
-> Set the `FLASH_DIR` environment variable to point both `flash.ps1` and `flash-key.ahk` at a custom folder (for example, a synced cloud drive folder) instead of `Documents\FlashThoughts`.
+> Set `FLASH_DIR` to point both `flash.ps1` and `flash-key.ahk` at a custom folder (for example, a synced cloud drive folder) instead of `Documents\FlashThoughts`. Optionally set `FLASH_EDITOR` (full path or command on `PATH`) to override the editor used by `flash -o` and `Ctrl+O` before falling back to Windows' default `.txt` app (skipping Windows Notepad).
 
 ---
 

@@ -3,6 +3,7 @@
 #Requires AutoHotkey v2.0
 #SingleInstance Force
 #NoTrayIcon
+#DllLoad shlwapi
 
 /*
 ====================================================================
@@ -51,22 +52,77 @@ FindExeOnPath(fileName) {
     return ""
 }
 
+QueryTxtAssoc(verb) {
+    cch := 0
+    hr := DllCall("shlwapi\AssocQueryStringW"
+        , "uint", 0
+        , "uint", 2
+        , "wstr", ".txt"
+        , verb ? "wstr" : "ptr", verb ? verb : 0
+        , "ptr", 0
+        , "uint*", &cch
+        , "int")
+    if (cch <= 0 || cch > 32768 || (hr != 0 && hr != 1))
+        return ""
+    buf := Buffer(cch * 2, 0)
+    hr := DllCall("shlwapi\AssocQueryStringW"
+        , "uint", 0
+        , "uint", 2
+        , "wstr", ".txt"
+        , verb ? "wstr" : "ptr", verb ? verb : 0
+        , "ptr", buf
+        , "uint*", &cch
+        , "int")
+    if (hr != 0)
+        return ""
+    return Trim(Trim(StrGet(buf, "UTF-16")), '"')
+}
+
+GetTxtDefaultExe() {
+    try {
+        exe := QueryTxtAssoc("open")
+        if (exe == "")
+            exe := QueryTxtAssoc(0)
+        return exe
+    }
+    return ""
+}
+
+IsWindowsNotepad(exePath) {
+    p := Trim(Trim(exePath), '"')
+    if (p == "")
+        return true
+    SplitPath(p, &leaf)
+    if (StrLower(leaf) == "notepad.exe")
+        return true
+    return RegExMatch(p, "i)\\WindowsApps\\Microsoft\.WindowsNotepad") != 0
+}
+
 ApplyDarkControlTheme(ctrl) {
     try DllCall("uxtheme\SetWindowTheme", "ptr", ctrl.Hwnd, "wstr", "DarkMode_Explorer", "ptr", 0)
 }
 
-HasDirtyVsCodeFlashTab() {
+HasDirtyFlashTab() {
     dot1 := Chr(0x25CF) ; ●
     dot2 := Chr(0x2022) ; •
+    fileRe := "i)(?:^|[^A-Za-z0-9_.-])flash\.txt(?![A-Za-z0-9_.-])"
     try {
         for hwnd in WinGetList("ahk_exe Code.exe") {
             title := ""
             try title := WinGetTitle("ahk_id " hwnd)
-            if (title != "" && RegExMatch(title, "i)flash\.txt") && (InStr(title, dot1) || InStr(title, dot2)))
-                return true
+            if (title != "" && RegExMatch(title, fileRe) && (InStr(title, dot1) || InStr(title, dot2)))
+                return "VS Code"
         }
     }
-    return false
+    try {
+        for hwnd in WinGetList("ahk_exe notepad++.exe") {
+            title := ""
+            try title := WinGetTitle("ahk_id " hwnd)
+            if (title != "" && SubStr(title, 1, 1) == "*" && RegExMatch(title, fileRe))
+                return "Notepad++"
+        }
+    }
+    return ""
 }
 
 GetRecentFlashPreview() {
@@ -178,9 +234,10 @@ OpenFlashPopup() {
     flashCtxEdit := flashGui.AddEdit("xm w480 r5 ReadOnly -Wrap -Tabstop Background0F0F12 c9A9A9A", GetRecentFlashPreview())
     ApplyDarkControlTheme(flashCtxEdit)
 
-    if HasDirtyVsCodeFlashTab() {
+    dirtyEditor := HasDirtyFlashTab()
+    if (dirtyEditor != "") {
         flashGui.SetFont("s8.5 Bold cD5A848", "Segoe UI")
-        flashGui.AddText("xm y+8 w480", "! Unsaved flash.txt open in VS Code — save there first to avoid overwrite")
+        flashGui.AddText("xm y+8 w480", "! Unsaved flash.txt open in " dirtyEditor " — save there first to avoid overwrite")
     }
 
     flashGui.SetFont("s10 cFFFFFF", "Segoe UI")
@@ -239,13 +296,70 @@ OpenFlashFile() {
     }
     CloseFlashPopup()
 
-    candidates := [
-        EnvGet("LOCALAPPDATA") "\Programs\Microsoft VS Code\Code.exe",
-        EnvGet("ProgramFiles") "\Microsoft VS Code\Code.exe",
-        EnvGet("ProgramFiles(x86)") "\Microsoft VS Code\Code.exe"
-    ]
-    for exe in candidates {
-        if (exe != "" && FileExist(exe)) {
+    ; Tier 1: FLASH_EDITOR override
+    ed := Trim(EnvGet("FLASH_EDITOR"), " `t`r`n")
+    if (StrLen(ed) >= 2) {
+        first := SubStr(ed, 1, 1)
+        last := SubStr(ed, -1)
+        if ((first == '"' && last == '"') || (first == "'" && last == "'"))
+            ed := Trim(SubStr(ed, 2, StrLen(ed) - 2), " `t`r`n")
+    }
+    if (ed != "") {
+        resolved := ""
+        attr := FileExist(ed)
+        if (attr != "" && !InStr(attr, "D")) {
+            resolved := ed
+        } else {
+            SplitPath(ed, , , &edExt)
+            probeList := (edExt != "") ? [ed] : [ed ".exe", ed ".cmd", ed]
+            for tryName in probeList {
+                found := FindExeOnPath(tryName)
+                if (found != "") {
+                    SplitPath(found, , , &foundExt)
+                    if (foundExt != "") {
+                        resolved := found
+                        break
+                    }
+                }
+            }
+        }
+        if (resolved != "") {
+            SplitPath(resolved, , , &resExt)
+            opts := (StrLower(resExt) == "cmd" || StrLower(resExt) == "bat") ? "Hide" : ""
+            try {
+                Run('"' resolved '" "' flashFile '"', , opts)
+                return
+            }
+        }
+        ToolTip("FLASH_EDITOR not found: " ed " — using default .txt app")
+        SetTimer(HideFlashTip, -2200)
+    }
+
+    ; Tier 2: Windows default .txt app (skipping Windows Notepad)
+    defExe := GetTxtDefaultExe()
+    if (defExe != "" && !IsWindowsNotepad(defExe)) {
+        defAttr := FileExist(defExe)
+        if ((defAttr != "" && !InStr(defAttr, "D")) || InStr(defExe, "\WindowsApps\")) {
+            try {
+                Run('"' flashFile '"')
+                return
+            }
+        }
+    }
+
+    ; Tier 3: Smart fallback (VS Code -> Notepad++)
+    localApp := EnvGet("LOCALAPPDATA")
+    progFiles := EnvGet("ProgramFiles")
+    progFilesX86 := EnvGet("ProgramFiles(x86)")
+    codeCandidates := []
+    if (localApp != "")
+        codeCandidates.Push(localApp "\Programs\Microsoft VS Code\Code.exe")
+    if (progFiles != "")
+        codeCandidates.Push(progFiles "\Microsoft VS Code\Code.exe")
+    if (progFilesX86 != "")
+        codeCandidates.Push(progFilesX86 "\Microsoft VS Code\Code.exe")
+    for exe in codeCandidates {
+        if FileExist(exe) {
             try {
                 Run('"' exe '" "' flashFile '"')
                 return
@@ -260,14 +374,18 @@ OpenFlashFile() {
         }
     }
     npp := FindExeOnPath("notepad++.exe")
-    if (npp == "" && FileExist("C:\Program Files\Notepad++\notepad++.exe"))
-        npp := "C:\Program Files\Notepad++\notepad++.exe"
+    if (npp == "" && A_ProgramFiles != "" && FileExist(A_ProgramFiles "\Notepad++\notepad++.exe"))
+        npp := A_ProgramFiles "\Notepad++\notepad++.exe"
+    if (npp == "" && progFilesX86 != "" && FileExist(progFilesX86 "\Notepad++\notepad++.exe"))
+        npp := progFilesX86 "\Notepad++\notepad++.exe"
     if (npp != "") {
         try {
             Run('"' npp '" "' flashFile '"')
             return
         }
     }
+
+    ; Tier 4: Last resort
     try Run('notepad.exe "' flashFile '"')
     catch as err
         MsgBox("Could not open flash.txt:`n" err.Message, "Flash Thought", "Iconx")
@@ -367,7 +485,7 @@ SaveFlashThought(keepOpen := false) {
 
     dir := GetFlashDir()
     flashFile := GetFlashFilePath()
-    dirty := HasDirtyVsCodeFlashTab()
+    dirtyEditor := HasDirtyFlashTab()
     saved := false
     lastErr := ""
 
@@ -407,8 +525,8 @@ SaveFlashThought(keepOpen := false) {
                 try SendMessage(0x00B1, 0, 0, flashCtxEdit)
             }
             flashEdit.Focus()
-            if (dirty) {
-                ToolTip("Saved [" ts "] — next (unsaved flash.txt in VS Code!)")
+            if (dirtyEditor != "") {
+                ToolTip("Saved [" ts "] — next (unsaved flash.txt in " dirtyEditor "!)")
                 SetTimer(HideFlashTip, -2200)
             } else {
                 ToolTip("Saved [" ts "] — next")
@@ -416,8 +534,8 @@ SaveFlashThought(keepOpen := false) {
             }
         } else {
             CloseFlashPopup()
-            if (dirty) {
-                ToolTip("Saved [" ts "] — unsaved flash.txt in VS Code!")
+            if (dirtyEditor != "") {
+                ToolTip("Saved [" ts "] — unsaved flash.txt in " dirtyEditor "!")
                 SetTimer(HideFlashTip, -2200)
             } else {
                 ToolTip("Saved [" ts "]")

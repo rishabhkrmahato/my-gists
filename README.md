@@ -170,7 +170,7 @@ Ultra LZMA2 7-Zip snapshotter (`BAK_Github.7z`, excluding top-level `_diffs` by 
 
 <br>
 
-▸ [**Flash Thoughts & Windows PATH Toolkit**](./guides/windows-path-toolkit.md) &nbsp;![Windows · PowerShell & AHK](https://img.shields.io/badge/Windows_%C2%B7_PS_%26_AHK-5C4B8A?style=flat-square) <!-- added: 2026-12-15 --> <!-- updated: 2027-01-02 -->  
+▸ [**Flash Thoughts & Windows PATH Toolkit**](./guides/windows-path-toolkit.md) &nbsp;![Windows · PowerShell & AHK](https://img.shields.io/badge/Windows_%C2%B7_PS_%26_AHK-5C4B8A?style=flat-square) <!-- added: 2026-12-15 --> <!-- updated: 2027-01-03 -->  
 `flash` single-file thought capture (dark `Ctrl+Alt+F` popup w/ `Ctrl+Shift+Enter` Save & Next, TrueColor CLI, `-ai` verbatim sorter + `-raw`/`-undo`), `gd` Google Drive pause/resume CLI (zero-Admin `GD_AutoResume` timer + `StartupApproved` boot check), `pwr` power controls (incl. `#000000` OLED blackout), and Windows 11 Explorer & global/Excel hotkeys (`Ctrl+Alt+T/N`, `Win+~` Quake cold-start, `Ctrl+Alt+R`, Excel `Ctrl+Alt+A` AutoFit).  
 <sub>↳ Direct scripts: [`flash.ps1`](./scripts/flash.ps1), [`flash-key.ahk`](./scripts/flash-key.ahk), [`terminal-and-newfile.ahk`](./scripts/terminal-and-newfile.ahk), [`rnd-key.ahk`](./scripts/rnd-key.ahk), [`excel-autofit.ahk`](./scripts/excel-autofit.ahk), [`gd.ps1`](./scripts/gd.ps1), & [`pwr.ps1`](./scripts/pwr.ps1) (synced byte-identical with `_bin\`).</sub>
 

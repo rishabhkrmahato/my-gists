@@ -213,7 +213,7 @@ function Show-FlashHelp {
     Write-Host ('  ' + (C $script:Pal.Bold 'TRIAGE & VIEW'))
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Violet '-ai               '), 'Copy verbatim sorter bundle + [R]/[C] wait loop')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Violet '-raw              '), 'Copy raw flash.txt directly to clipboard')
-    Write-Host ("    {0}   {1}" -f (C $script:Pal.Violet '-o                '), 'Open flash.txt (VS Code / Notepad++ / Notepad)')
+    Write-Host ("    {0}   {1}" -f (C $script:Pal.Violet '-o                '), 'Open flash.txt (default .txt app, skips Notepad)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-clear            '), 'Backup to flash.bak & empty flash.txt (y/N)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Amber '-undo             '), 'Atomically swap flash.txt and flash.bak (y/N)')
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Muted '-h, --help        '), 'Show this help cheat sheet')
@@ -223,14 +223,146 @@ function Show-FlashHelp {
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'flash -n -undo          '), (C $script:Pal.Muted '# Force-save a literal flag'))
     Write-Host ("    {0}   {1}" -f (C $script:Pal.Cyan 'flash -ai               '), (C $script:Pal.Muted '# Weekly sort + safe replace'))
     Write-Host ''
-    Write-Host ('  ' + (C $script:Pal.Muted "Storage: FLASH_DIR override (def: Documents\FlashThoughts\flash.txt)"))
+    Write-Host ('  ' + (C $script:Pal.Muted "Storage: FLASH_DIR (def: Documents\FlashThoughts\flash.txt) $($S.Mid) FLASH_EDITOR"))
     Write-Host ('  ' + (C $script:Pal.Muted "Tip: Use -i, -p, or Ctrl+Alt+F for notes with ( ) % & $."))
     Write-Host ''
+}
+
+function Ensure-FlashAssoc {
+    if (-not ('FlashAssoc' -as [type])) {
+        $src = @'
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+
+public static class FlashAssoc {
+    private const uint ASSOCF_NONE = 0x00000000;
+    private const uint ASSOCSTR_EXECUTABLE = 2;
+
+    [DllImport("shlwapi.dll", CharSet = CharSet.Unicode, SetLastError = false)]
+    private static extern int AssocQueryStringW(
+        uint flags,
+        uint str,
+        string pszAssoc,
+        string pszExtra,
+        StringBuilder pszOut,
+        ref uint pcchOut
+    );
+
+    private static string QueryVerb(string ext, string verb) {
+        uint cch = 0;
+        int hr = AssocQueryStringW(ASSOCF_NONE, ASSOCSTR_EXECUTABLE, ext, verb, null, ref cch);
+        if (cch == 0 || cch > 32768 || (hr != 0 && hr != 1)) {
+            return string.Empty;
+        }
+        StringBuilder sb = new StringBuilder((int)cch);
+        hr = AssocQueryStringW(ASSOCF_NONE, ASSOCSTR_EXECUTABLE, ext, verb, sb, ref cch);
+        if (hr != 0) {
+            return string.Empty;
+        }
+        return sb.ToString();
+    }
+
+    public static string GetTxtExecutable() {
+        string path = QueryVerb(".txt", "open");
+        if (string.IsNullOrWhiteSpace(path)) {
+            path = QueryVerb(".txt", null);
+        }
+        return path == null ? string.Empty : path.Trim().Trim('"');
+    }
+}
+'@
+        Add-Type -TypeDefinition $src -Language CSharp
+    }
+}
+
+function Test-IsWindowsNotepad {
+    param([string]$ExePath)
+    if ([string]::IsNullOrWhiteSpace($ExePath)) { return $true }
+    $trimmed = $ExePath.Trim().Trim('"')
+    if ([string]::IsNullOrWhiteSpace($trimmed)) { return $true }
+    if ((Split-Path -Leaf $trimmed) -ieq 'notepad.exe') { return $true }
+    return ($trimmed -match '(?i)\\WindowsApps\\Microsoft\.WindowsNotepad')
+}
+
+function Start-EditorDetached {
+    param([string]$ExePath, [string]$QuotedTarget)
+    if ($ExePath -match '\.(cmd|bat)$') {
+        Start-Process -FilePath $ExePath -ArgumentList $QuotedTarget -WindowStyle Hidden
+        return
+    }
+    $leaf = Split-Path -Leaf $ExePath
+    if ($leaf -match '(?i)^code(\s*-\s*insiders)?\.exe$') {
+        $shimName = if ($Matches[1]) { 'code-insiders.cmd' } else { 'code.cmd' }
+        $parent = Split-Path -Parent $ExePath
+        if ($parent) {
+            $localShim = Join-Path $parent "bin\$shimName"
+            if (Test-Path -LiteralPath $localShim -PathType Leaf) {
+                Start-Process -FilePath $localShim -ArgumentList $QuotedTarget -WindowStyle Hidden
+                return
+            }
+        }
+        $pathShim = Get-Command $shimName -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($pathShim) {
+            Start-Process -FilePath $pathShim.Source -ArgumentList $QuotedTarget -WindowStyle Hidden
+            return
+        }
+        $prevElectron = [Environment]::GetEnvironmentVariable('ELECTRON_NO_ATTACH_CONSOLE', 'Process')
+        try {
+            [Environment]::SetEnvironmentVariable('ELECTRON_NO_ATTACH_CONSOLE', '1', 'Process')
+            Start-Process -FilePath $ExePath -ArgumentList $QuotedTarget
+        } finally {
+            [Environment]::SetEnvironmentVariable('ELECTRON_NO_ATTACH_CONSOLE', $prevElectron, 'Process')
+        }
+        return
+    }
+    Start-Process -FilePath $ExePath -ArgumentList $QuotedTarget
 }
 
 function Open-NoteFile {
     param([string]$Path)
     $q = '"' + $Path + '"'
+
+    # Tier 1: FLASH_EDITOR override
+    $ed = if ($null -ne $env:FLASH_EDITOR) { $env:FLASH_EDITOR.Trim() } else { '' }
+    if ($ed.Length -ge 2 -and (($ed[0] -eq '"' -and $ed[-1] -eq '"') -or ($ed[0] -eq "'" -and $ed[-1] -eq "'"))) {
+        $ed = $ed.Substring(1, $ed.Length - 2).Trim()
+    }
+    if (-not [string]::IsNullOrWhiteSpace($ed)) {
+        $resolved = $null
+        if (Test-Path -LiteralPath $ed -PathType Leaf) {
+            $resolved = (Resolve-Path -LiteralPath $ed).ProviderPath
+        } else {
+            $cmd = Get-Command $ed -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($cmd) { $resolved = $cmd.Source }
+        }
+        if ($resolved) {
+            Start-EditorDetached -ExePath $resolved -QuotedTarget $q
+            return
+        }
+        Write-Host (C $script:Pal.Amber "  ! FLASH_EDITOR not found: $ed $($script:Sym.Em) falling back to default .txt app.")
+    }
+
+    # Tier 2: Windows default .txt app (skipping Windows Notepad)
+    $defExe = ''
+    try {
+        Ensure-FlashAssoc
+        $defExe = [FlashAssoc]::GetTxtExecutable()
+    } catch {
+        $defExe = ''
+    }
+    if (-not [string]::IsNullOrWhiteSpace($defExe) -and -not (Test-IsWindowsNotepad $defExe)) {
+        if ((Test-Path -LiteralPath $defExe -PathType Leaf) -or ($defExe -match '(?i)\\WindowsApps\\')) {
+            if ((Split-Path -Leaf $defExe) -match '(?i)^code(\s*-\s*insiders)?\.exe$') {
+                Start-EditorDetached -ExePath $defExe -QuotedTarget $q
+            } else {
+                Start-Process -FilePath $Path
+            }
+            return
+        }
+    }
+
+    # Tier 3: Smart fallback (VS Code -> Notepad++)
     $codeShim = Get-Command 'code.cmd' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $codeShim) {
         $codeAny = Get-Command 'code' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -239,37 +371,36 @@ function Open-NoteFile {
         }
     }
     if ($codeShim) {
-        Start-Process -FilePath $codeShim.Source -ArgumentList $q -WindowStyle Hidden
+        Start-EditorDetached -ExePath $codeShim.Source -QuotedTarget $q
         return
     }
-    $codeCandidates = @(
-        (Join-Path $env:LOCALAPPDATA 'Programs\Microsoft VS Code\Code.exe'),
-        (Join-Path $env:ProgramFiles 'Microsoft VS Code\Code.exe')
-    )
-    if (${env:ProgramFiles(x86)}) {
-        $codeCandidates += (Join-Path ${env:ProgramFiles(x86)} 'Microsoft VS Code\Code.exe')
-    }
+    $codeCandidates = @()
+    if ($env:LOCALAPPDATA)       { $codeCandidates += (Join-Path $env:LOCALAPPDATA 'Programs\Microsoft VS Code\Code.exe') }
+    if ($env:ProgramFiles)       { $codeCandidates += (Join-Path $env:ProgramFiles 'Microsoft VS Code\Code.exe') }
+    if (${env:ProgramFiles(x86)}) { $codeCandidates += (Join-Path ${env:ProgramFiles(x86)} 'Microsoft VS Code\Code.exe') }
     foreach ($exe in $codeCandidates) {
-        if ($exe -and (Test-Path -LiteralPath $exe -PathType Leaf)) {
-            $prevElectron = [Environment]::GetEnvironmentVariable('ELECTRON_NO_ATTACH_CONSOLE', 'Process')
-            try {
-                [Environment]::SetEnvironmentVariable('ELECTRON_NO_ATTACH_CONSOLE', '1', 'Process')
-                Start-Process -FilePath $exe -ArgumentList $q
-            } finally {
-                [Environment]::SetEnvironmentVariable('ELECTRON_NO_ATTACH_CONSOLE', $prevElectron, 'Process')
-            }
+        if (Test-Path -LiteralPath $exe -PathType Leaf) {
+            Start-EditorDetached -ExePath $exe -QuotedTarget $q
             return
         }
     }
-    $nppCmd     = Get-Command 'notepad++' -ErrorAction SilentlyContinue
-    $nppDefault = 'C:\Program Files\Notepad++\notepad++.exe'
+    $nppCmd = Get-Command 'notepad++' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($nppCmd) {
-        Start-Process -FilePath $nppCmd.Source -ArgumentList $q
-    } elseif (Test-Path -LiteralPath $nppDefault -PathType Leaf) {
-        Start-Process -FilePath $nppDefault -ArgumentList $q
-    } else {
-        Start-Process -FilePath 'notepad.exe' -ArgumentList $q
+        Start-EditorDetached -ExePath $nppCmd.Source -QuotedTarget $q
+        return
     }
+    $nppCandidates = @()
+    if ($env:ProgramFiles)       { $nppCandidates += (Join-Path $env:ProgramFiles 'Notepad++\notepad++.exe') }
+    if (${env:ProgramFiles(x86)}) { $nppCandidates += (Join-Path ${env:ProgramFiles(x86)} 'Notepad++\notepad++.exe') }
+    foreach ($exe in $nppCandidates) {
+        if (Test-Path -LiteralPath $exe -PathType Leaf) {
+            Start-EditorDetached -ExePath $exe -QuotedTarget $q
+            return
+        }
+    }
+
+    # Tier 4: Last resort
+    Start-Process -FilePath 'notepad.exe' -ArgumentList $q
 }
 
 function Read-RedirectedStdin {
