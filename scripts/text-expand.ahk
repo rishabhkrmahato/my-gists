@@ -657,6 +657,14 @@ CloseCheatSheet() {
 ::;;ar::→
 ; Left arrow (←)
 ::;;lar::←
+; Down arrow (↓)
+::;;dar::↓
+; Up arrow (↑)
+::;;uar::↑
+; Bent step-down arrow (↳)
+::;;bar::↳
+; Short down pointer (▾)
+::;;var::▾
 ; Check mark (✓)
 ::;;ck::✓
 ; Cross mark (✗)

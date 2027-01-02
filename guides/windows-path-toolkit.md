@@ -2,9 +2,9 @@
 
 # Flash Thoughts & Windows PATH Toolkit
 
-A lightweight, zero-dependency Windows `PATH` toolkit combining **Flash Thoughts** (instant CLI & `Ctrl+Alt+F` multi-line thought capture + AI verbatim sorter), Windows 11 Explorer & global hotkeys (`Ctrl+Alt+T/N/R`, `Win+~`), and **`gd`** (clean Google Drive for Desktop pause/resume with zero-Admin auto-resume).
+A lightweight, zero-dependency Windows `PATH` toolkit combining **Flash Thoughts** (instant CLI & `Ctrl+Alt+F` multi-line thought capture + AI verbatim sorter), Windows 11 Explorer & global/Excel hotkeys (`Ctrl+Alt+T/N/R/A`, `Win+~`), **`gd`** (clean Google Drive for Desktop pause/resume with zero-Admin auto-resume), and **`pwr`** (fast lock, display off, OLED blackout, sleep, shutdown/reboot/abort).
 
-Direct scripts: [`flash.ps1`](../scripts/flash.ps1) · [`flash-key.ahk`](../scripts/flash-key.ahk) · [`terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk) · [`rnd-key.ahk`](../scripts/rnd-key.ahk) · [`gd.ps1`](../scripts/gd.ps1)
+Direct scripts: [`flash.ps1`](../scripts/flash.ps1) · [`flash-key.ahk`](../scripts/flash-key.ahk) · [`terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk) · [`rnd-key.ahk`](../scripts/rnd-key.ahk) · [`excel-autofit.ahk`](../scripts/excel-autofit.ahk) · [`gd.ps1`](../scripts/gd.ps1) · [`pwr.ps1`](../scripts/pwr.ps1)
 
 Prerequisites: Windows PowerShell 5.1+ (built-in), [AutoHotkey v2](https://www.autohotkey.com/) (Windows automation/hotkey engine; optional for `Ctrl+Alt+F` and Section 2), and [Windows Terminal](https://github.com/microsoft/terminal) (for `Ctrl+Alt+T` / `Win+~`; optional setup in [`configs/terminal/README.md`](../configs/terminal/README.md)).
 
@@ -66,7 +66,7 @@ Scripts: [`scripts/flash.ps1`](../scripts/flash.ps1) & [`scripts/flash-key.ahk`]
 
 Install AutoHotkey v2 with `winget install --id AutoHotkey.AutoHotkey -e` (then close and reopen your terminal). The `Win+~` Quake cold-start guard uses Windows Terminal (`wt.exe`).
 
-Scripts: [`scripts/terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk) & [`scripts/rnd-key.ahk`](../scripts/rnd-key.ahk)
+Scripts: [`scripts/terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk), [`scripts/rnd-key.ahk`](../scripts/rnd-key.ahk), & [`scripts/excel-autofit.ahk`](../scripts/excel-autofit.ahk)
 
 | Shortcut | Scope | Behavior |
 | :--- | :--- | :--- |
@@ -74,6 +74,7 @@ Scripts: [`scripts/terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ah
 | **`Ctrl+Alt+N`** | File Explorer & Desktop | Prompts for a filename and creates a 0-byte file—supports dotfiles (`.env`), nested paths (`src/app.js`, auto-creating parent folders), and rejects Windows reserved names (`CON`, `PRN`, `AUX`, `NUL`, `COM1–9`, `LPT1–9`) or illegal characters. |
 | **`Win+~`** (`#sc029`) | Global (when `WindowsTerminal.exe` is closed) | Cold-start + focus guard: launches Quake Mode (`wt.exe -w _quake`), waits for `CASCADIA_HOSTING_WINDOW_CLASS`, and forces keyboard focus (`WinRestore` / `WinActivate` retry loop). Once `WindowsTerminal.exe` is running, the guard yields to Windows Terminal's native `Win+~` Quake toggle. |
 | **`Ctrl+Alt+R`** | Global (any app) | Generates a `yyMMdd_xxxx` lowercase hex token, copies it to the clipboard (with 3x busy retry), and shows a brief tooltip. |
+| **`Ctrl+Alt+A`** | Microsoft Excel (`EXCEL.EXE`) | Targets the active Excel window via `EXCEL71` `AccessibleObjectFromWindow` COM (`ComObjActive` fallback, `#DllLoad oleacc`) and AutoFits `UsedRange` columns and rows without losing selection (restores `ScreenUpdating`), with ToolTip guards for cell-edit mode, non-worksheets, and protected sheets. |
 
 > [!NOTE]
 > Looking for `slug` or `rnd` text generation? The standalone CLIs were retired in favor of the zero-dep `;;slug` and `;;rnd` triggers in [`guides/windows-text-expander.md`](./windows-text-expander.md) (while `Ctrl+Alt+R` stays active via `rnd-key.ahk`).
@@ -116,10 +117,43 @@ Script: [`scripts/gd.ps1`](../scripts/gd.ps1)
 
 ---
 
-## 4. One-Time Setup & Auto-Start
+## 4. Windows Power Controls (`pwr`)
+
+Fast PowerShell 5.1+ CLI for locking, turning displays off, showing a stay-awake pure-black OLED overlay, sleeping, scheduling/aborting shutdowns or restarts, and cancelling pending timers.
+
+Script: [`scripts/pwr.ps1`](../scripts/pwr.ps1)
+
+| Command | Action |
+| :--- | :--- |
+| `pwr` / `pwr -h` | Show the rounded-box TrueColor command reference and cheat sheet |
+| `pwr lock` (`l`) | Lock the workstation immediately (`LockWorkStation`, no prompt) |
+| `pwr screen` (`scr`) | Turn displays off after 450 ms (`WM_SYSCOMMAND` / `SC_MONITORPOWER`; triggers Modern Standby on `S0ix` laptops) |
+| `pwr black` (`blk`) | Pure `#000000` OLED stay-awake overlay across all monitors; any key or mouse click/move exits |
+| `pwr sleep` (`s`) | Suspend the system to sleep after 300 ms (`PowrProf.dll` `SetSuspendState`) |
+| `pwr off` (`sd [-t <sec>] [-f]`) | Shut down PC (`shutdown.exe /s`; optional `-Delay` / `-t` `0..315360000` s, prompts `[y/N]` unless `-Force` / `-f`) |
+| `pwr reboot` (`r [-t <sec>] [-f]`) | Restart PC (`shutdown.exe /r`; optional `-Delay` / `-t` `0..315360000` s, prompts `[y/N]` unless `-Force` / `-f`) |
+| `pwr abort` (`a`) | Cancel a pending shutdown or restart (`shutdown.exe /a`; handles "none scheduled" cleanly) |
 
 <details>
-<summary>One-Command _bin\ Bootstrap (PowerShell 5.1+ — downloads all 5 scripts, writes flash.cmd/gd.cmd & start-hotkeys.ahk, adds PATH)</summary>
+<summary>OLED blackout mechanics, SetSuspendState vs. rundll32 & manual pwr.cmd shim</summary>
+
+- **OLED blackout mechanics:** Enables Per-Monitor DPI V2 (`SetProcessDpiAwarenessContext(-4)`, falling back to `SetProcessDPIAware`) so borderless `#000000` forms cover each monitor's full bounds accurately across mixed-DPI setups. Calls `SetThreadExecutionState(ES_KEEP_AWAKE)` to keep the system awake, hides the cursor, and restores both execution state (`ES_CONTINUOUS`) and cursor/forms inside `finally`. Applies a 500 ms startup debounce on key/click/move events (so launching via `Enter` won't immediately dismiss it) plus a 24 px screen-space move threshold against sensor jitter. Refuses non-interactive or SSH sessions (`SSH_CONNECTION`/`SSH_TTY`).
+- **`SetSuspendState` vs. `rundll32` Hibernate pitfall:** Avoid `rundll32 powrprof.dll,SetSuspendState 0,1,0`—`rundll32` passes an incompatible signature that can trigger **Hibernate** instead of Sleep on machines with hibernation enabled. `pwr sleep` P/Invokes `PowrProf.dll` `SetSuspendState($false, $false, $false)` directly with exact booleans.
+- **Manual `pwr.cmd` shim:** Place `pwr.ps1` in `%USERPROFILE%\Documents\GitHub\_bin\` next to a 3-line `pwr.cmd` wrapper:
+  ```bat
+  @echo off
+  powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0pwr.ps1" %*
+  EXIT /B %ERRORLEVEL%
+  ```
+
+</details>
+
+---
+
+## 5. One-Time Setup & Auto-Start
+
+<details>
+<summary>One-Command _bin\ Bootstrap (PowerShell 5.1+ — downloads all 7 scripts, writes flash.cmd/gd.cmd/pwr.cmd & start-hotkeys.ahk, adds PATH)</summary>
 
 ```powershell
 $bin = Join-Path $env:USERPROFILE 'Documents\GitHub\_bin'
@@ -127,20 +161,22 @@ $base = 'https://raw.githubusercontent.com/rishabhkrmahato/my-gists/main/scripts
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 New-Item -ItemType Directory -Path $bin -Force | Out-Null
 
-foreach ($file in @('flash.ps1', 'flash-key.ahk', 'rnd-key.ahk', 'terminal-and-newfile.ahk', 'gd.ps1')) {
+foreach ($file in @('flash.ps1', 'flash-key.ahk', 'rnd-key.ahk', 'terminal-and-newfile.ahk', 'excel-autofit.ahk', 'gd.ps1', 'pwr.ps1')) {
     Invoke-WebRequest -UseBasicParsing -Uri "$base/$file" -OutFile (Join-Path $bin $file)
 }
 $cmd = "@echo off`r`npowershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File `"%~dp0flash.ps1`" %*`r`nEXIT /B %ERRORLEVEL%`r`n"
 [System.IO.File]::WriteAllText((Join-Path $bin 'flash.cmd'), $cmd, $utf8NoBom)
 $gdCmd = "@echo off`r`npowershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File `"%~dp0gd.ps1`" %*`r`nEXIT /B %ERRORLEVEL%`r`n"
 [System.IO.File]::WriteAllText((Join-Path $bin 'gd.cmd'), $gdCmd, $utf8NoBom)
+$pwrCmd = "@echo off`r`npowershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File `"%~dp0pwr.ps1`" %*`r`nEXIT /B %ERRORLEVEL%`r`n"
+[System.IO.File]::WriteAllText((Join-Path $bin 'pwr.cmd'), $pwrCmd, $utf8NoBom)
 
 $launcher = @'
 #Requires AutoHotkey v2.0
 #SingleInstance Force
 #NoTrayIcon
 
-scripts := ["flash-key.ahk", "rnd-key.ahk", "terminal-and-newfile.ahk"]
+scripts := ["flash-key.ahk", "rnd-key.ahk", "terminal-and-newfile.ahk", "excel-autofit.ahk"]
 for name in scripts {
     full := A_ScriptDir "\" name
     if FileExist(full)
@@ -173,7 +209,7 @@ EXIT /B %ERRORLEVEL%
 
 ### 2. Auto-start the AHK v2 hotkeys cleanly
 
-Drop [`flash-key.ahk`](../scripts/flash-key.ahk), [`rnd-key.ahk`](../scripts/rnd-key.ahk), and [`terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk) into `%USERPROFILE%\Documents\GitHub\_bin\`, save this tiny allowlist launcher alongside them as `start-hotkeys.ahk`, and place **one shortcut** to `start-hotkeys.ahk` in `shell:startup`:
+Drop [`flash-key.ahk`](../scripts/flash-key.ahk), [`rnd-key.ahk`](../scripts/rnd-key.ahk), [`terminal-and-newfile.ahk`](../scripts/terminal-and-newfile.ahk), and [`excel-autofit.ahk`](../scripts/excel-autofit.ahk) into `%USERPROFILE%\Documents\GitHub\_bin\`, save this tiny allowlist launcher alongside them as `start-hotkeys.ahk`, and place **one shortcut** to `start-hotkeys.ahk` in `shell:startup`:
 
 <details>
 <summary>How to add start-hotkeys.ahk to shell:startup</summary>
@@ -189,7 +225,7 @@ Drop [`flash-key.ahk`](../scripts/flash-key.ahk), [`rnd-key.ahk`](../scripts/rnd
 #SingleInstance Force
 #NoTrayIcon
 
-scripts := ["flash-key.ahk", "rnd-key.ahk", "terminal-and-newfile.ahk"]
+scripts := ["flash-key.ahk", "rnd-key.ahk", "terminal-and-newfile.ahk", "excel-autofit.ahk"]
 for name in scripts {
     full := A_ScriptDir "\" name
     if FileExist(full)

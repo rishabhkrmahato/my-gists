@@ -78,6 +78,7 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0prv.ps1" %
 Runs a hardened inline Python 3 `ThreadingHTTPServer` bound strictly to `127.0.0.1`:
 * Strips conditional request headers (`If-Modified-Since`, `If-None-Match`, `If-Unmodified-Since`, `If-Match`) to prevent `304` responses, sends strict browser + Cloudflare Quick Tunnel no-cache headers (`Cache-Control: no-store, no-cache, must-revalidate, max-age=0`, `CDN-Cache-Control: no-store`, `Pragma: no-cache`, `Expires: 0`), and pins explicit MIME types (UTF-8 charset on `.html`, `.htm`, `.md`, `.txt`, `.xml`, `.js`, `.mjs`, `.css`, `.json`, plus `.webmanifest`, `.wasm`, `.svg`, `.woff2`, `.ico`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.avif`).
 * Serves custom `404.html` when present.
+* Resolves extensionless clean-URL `.html` routes (e.g., `/upi` → `upi.html`, matching GitHub Pages and Cloudflare Pages) while preserving trailing-slash `404`s, dotfile/secret blocks, and `os.path.realpath` + `os.path.commonpath` containment.
 * Blocks directory listings, dotfiles (except `.well-known`), secret files (`.pem`, `.key`, `.p12`, `.pfx`, `.jks`, `.keystore`, `.kdbx`, `.ppk`, `secret(s).{json,yaml,yml,toml}`, `credentials.json`, `service-account*.json`; non-dotfile templates ending in `.example`/`.sample`/`.template` stay allowed), and symlink/path-traversal escapes (`os.path.realpath` + `os.path.commonpath`).
 
 ### Cloudflare Pages Mode *(`-CF`, or auto-detected via `functions/` or `wrangler.toml`/`.json`/`.jsonc`)*
@@ -109,6 +110,7 @@ When `-LocalOnly` is not set, `prv` launches `cloudflared tunnel --no-autoupdate
 * **Compact root URLs:** Root origins (`http(s)://host[:port][/]`) encode in **Alphanumeric mode** (typically Version 3-L, compact `29×29` modules → 16 QR lines; ~18–20 rows total with URL and hotkeys) for fast scanning in shorter windows.
 * **Deep-link subpaths:** URLs with subpaths such as `-Path /admin` switch to case-preserving **Byte mode** (UTF-8, up to 106 bytes / Version 5-L).
 * **Short-window tip:** Checks `[Console]::WindowHeight` against `qrLines + 2` and prints a resize tip (`Ctrl+-` or scroll up) when the pane is shorter than the QR block; switches automatically between side-by-side and stacked layouts based on window width.
+* **Non-blocking DoH DNS check (`PrvDnsProbe`):** Renders the QR and local `[o]/[e]/[f]` hotkeys immediately, then polls `cloudflare-dns.com` (with `dns.google` fallback on transport error) in the background for up to `60` s without poisoning Windows' local DNS cache, printing a live `✓ Tunnel DNS ready` line once the `trycloudflare.com` hostname resolves.
 
 ### Common CLI Recipes
 

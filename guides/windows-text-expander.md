@@ -37,6 +37,8 @@ All triggers below live in [`text-expand.ahk`](../scripts/text-expand.ahk).
 | **Symbols & Emote** | `;;rs` | Indian Rupee sign (`₹`) |
 | | `;;em` / `;;en` | Em dash (`—`) / En dash (`–`) |
 | | `;;ar` / `;;lar` | Right arrow (`→`) / Left arrow (`←`) |
+| | `;;dar` / `;;uar` | Down arrow (`↓`) / Up arrow (`↑`) |
+| | `;;bar` / `;;var` | Bent step-down arrow (`↳`) / Short down pointer (`▾`) |
 | | `;;ck` / `;;xx` | Check mark (`✓`) / Cross mark (`✗`) |
 | | `;;deg` / `;;pm` | Degree symbol (`°`) / Plus-minus sign (`±`) |
 | | `;;glhf` | `❤️ ༼ つ ◕_◕ ༽つ GLHF` *(clipboard-safe paste)* |
@@ -91,7 +93,7 @@ foreach ($file in @('text-expand.ahk', 'text-expand.example.ahk')) {
 Add `"text-expand.ahk"` to the `scripts` allowlist in `start-hotkeys.ahk` (see [`windows-path-toolkit.md`](./windows-path-toolkit.md#2-auto-start-the-ahk-v2-hotkeys-cleanly)):
 
 ```autohotkey
-scripts := ["flash-key.ahk", "rnd-key.ahk", "terminal-and-newfile.ahk", "text-expand.ahk"]
+scripts := ["flash-key.ahk", "rnd-key.ahk", "terminal-and-newfile.ahk", "excel-autofit.ahk", "text-expand.ahk"]
 ```
 
 Double-click `start-hotkeys.ahk` (or `text-expand.ahk` directly) to launch immediately. To uninstall, remove `"text-expand.ahk"` from `start-hotkeys.ahk`, click **Tray → Exit**, and delete `text-expand.ahk`, `text-expand.example.ahk`, and `text-expand.private.ahk` (if created).

@@ -231,6 +231,17 @@ function Show-FlashHelp {
 function Open-NoteFile {
     param([string]$Path)
     $q = '"' + $Path + '"'
+    $codeShim = Get-Command 'code.cmd' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $codeShim) {
+        $codeAny = Get-Command 'code' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($codeAny -and $codeAny.Source -match '\.(cmd|bat)$') {
+            $codeShim = $codeAny
+        }
+    }
+    if ($codeShim) {
+        Start-Process -FilePath $codeShim.Source -ArgumentList $q -WindowStyle Hidden
+        return
+    }
     $codeCandidates = @(
         (Join-Path $env:LOCALAPPDATA 'Programs\Microsoft VS Code\Code.exe'),
         (Join-Path $env:ProgramFiles 'Microsoft VS Code\Code.exe')
@@ -240,16 +251,19 @@ function Open-NoteFile {
     }
     foreach ($exe in $codeCandidates) {
         if ($exe -and (Test-Path -LiteralPath $exe -PathType Leaf)) {
-            Start-Process -FilePath $exe -ArgumentList $q
+            $prevElectron = [Environment]::GetEnvironmentVariable('ELECTRON_NO_ATTACH_CONSOLE', 'Process')
+            try {
+                [Environment]::SetEnvironmentVariable('ELECTRON_NO_ATTACH_CONSOLE', '1', 'Process')
+                Start-Process -FilePath $exe -ArgumentList $q
+            } finally {
+                [Environment]::SetEnvironmentVariable('ELECTRON_NO_ATTACH_CONSOLE', $prevElectron, 'Process')
+            }
             return
         }
     }
-    $codeCmd    = Get-Command 'code' -ErrorAction SilentlyContinue
     $nppCmd     = Get-Command 'notepad++' -ErrorAction SilentlyContinue
     $nppDefault = 'C:\Program Files\Notepad++\notepad++.exe'
-    if ($codeCmd) {
-        Start-Process -FilePath $codeCmd.Source -ArgumentList $q -WindowStyle Hidden
-    } elseif ($nppCmd) {
+    if ($nppCmd) {
         Start-Process -FilePath $nppCmd.Source -ArgumentList $q
     } elseif (Test-Path -LiteralPath $nppDefault -PathType Leaf) {
         Start-Process -FilePath $nppDefault -ArgumentList $q

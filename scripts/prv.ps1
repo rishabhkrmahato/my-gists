@@ -101,6 +101,7 @@ $script:Sym = @{
     Cross = [char]0x2717
     Arrow = [char]0x2192
     Mid   = [char]0x00B7
+    Em    = [char]0x2014
     TL    = [char]0x256D
     TR    = [char]0x256E
     BL    = [char]0x2570
@@ -722,6 +723,170 @@ public static class PrvQr {
             }
         }
         return bestMod;
+    }
+}
+"@
+}
+
+if (-not ('PrvDnsProbe' -as [type])) {
+    $dnsRefs = if ($PSVersionTable.PSVersion.Major -ge 6) {
+        @(
+            'System.Net.Http',
+            'System.Net.Primitives',
+            'System.Text.RegularExpressions',
+            'System.Runtime',
+            'System.Threading',
+            'System.Threading.Thread'
+        )
+    } else {
+        @('System.Net.Http')
+    }
+    Add-Type -ReferencedAssemblies $dnsRefs -TypeDefinition @"
+using System;
+using System.Diagnostics;
+using System.Net.Http;
+using System.Text.RegularExpressions;
+using System.Threading;
+
+public sealed class PrvDnsProbe : IDisposable {
+    private static readonly Regex StatusOkRx = new Regex("\"Status\"\\s*:\\s*0\\b");
+    private static readonly Regex AnswerDataRx = new Regex("\"Answer\"\\s*:\\s*\\[[^\\]]*\"data\"\\s*:\\s*\"");
+
+    private readonly string _hostName;
+    private readonly int _maxWaitMs;
+    private readonly object _lock = new object();
+    private readonly CancellationTokenSource _cts = new CancellationTokenSource();
+    private readonly HttpClient _http;
+    private readonly Stopwatch _sw = Stopwatch.StartNew();
+    private readonly Thread _thread;
+
+    private string _state = "pending";
+    private double _elapsedSeconds = 0.0;
+    private int _disposed = 0;
+    private int _refs = 1;
+
+    private enum QueryOutcome { Ready, NotReady, TransportError, Stopped }
+
+    public string State {
+        get { lock (_lock) { return _state; } }
+    }
+
+    public double ElapsedSeconds {
+        get { lock (_lock) { return _elapsedSeconds; } }
+    }
+
+    public PrvDnsProbe(string hostName, int maxWaitSec) {
+        _hostName = hostName ?? string.Empty;
+        _maxWaitMs = (maxWaitSec < 1 ? 1 : maxWaitSec) * 1000;
+        if (string.IsNullOrWhiteSpace(_hostName)) {
+            _state = "skipped";
+            _elapsedSeconds = 0.0;
+            return;
+        }
+        HttpClientHandler handler = new HttpClientHandler();
+        handler.AllowAutoRedirect = false;
+        _http = new HttpClient(handler, true);
+        _http.Timeout = TimeSpan.FromSeconds(2);
+        _refs = 2;
+        _thread = new Thread(RunLoop);
+        _thread.IsBackground = true;
+        _thread.Name = "PrvDnsProbe";
+        _thread.Start();
+    }
+
+    private void ReleaseRefs() {
+        if (Interlocked.Decrement(ref _refs) == 0) {
+            if (_http != null) {
+                try { _http.Dispose(); } catch { }
+            }
+            try { _cts.Dispose(); } catch { }
+        }
+    }
+
+    private void SetFinalState(string state) {
+        lock (_lock) {
+            if (_state == "pending") {
+                _elapsedSeconds = _sw.Elapsed.TotalSeconds;
+                _state = state;
+            }
+        }
+    }
+
+    private QueryOutcome QueryProvider(string url) {
+        if (_cts.IsCancellationRequested) return QueryOutcome.Stopped;
+        try {
+            using (HttpRequestMessage req = new HttpRequestMessage(HttpMethod.Get, url)) {
+                req.Headers.TryAddWithoutValidation("Accept", "application/dns-json");
+                using (HttpResponseMessage resp = _http.SendAsync(req, HttpCompletionOption.ResponseContentRead, _cts.Token).GetAwaiter().GetResult()) {
+                    if (!resp.IsSuccessStatusCode) {
+                        return QueryOutcome.TransportError;
+                    }
+                    string body = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                    if (StatusOkRx.IsMatch(body) && AnswerDataRx.IsMatch(body)) {
+                        return QueryOutcome.Ready;
+                    }
+                    return QueryOutcome.NotReady;
+                }
+            }
+        } catch {
+            if (_cts.IsCancellationRequested) return QueryOutcome.Stopped;
+            return QueryOutcome.TransportError;
+        }
+    }
+
+    private void RunLoop() {
+        try {
+            string escaped = Uri.EscapeDataString(_hostName);
+            string cfUrl = "https://cloudflare-dns.com/dns-query?name=" + escaped + "&type=A";
+            string ggUrl = "https://dns.google/resolve?name=" + escaped + "&type=A";
+            int consecutiveBothErrors = 0;
+
+            while (!_cts.IsCancellationRequested) {
+                QueryOutcome cfOut = QueryProvider(cfUrl);
+                if (cfOut == QueryOutcome.Stopped) return;
+                if (cfOut == QueryOutcome.Ready) {
+                    SetFinalState("ready");
+                    return;
+                }
+
+                if (cfOut == QueryOutcome.TransportError) {
+                    QueryOutcome ggOut = QueryProvider(ggUrl);
+                    if (ggOut == QueryOutcome.Stopped) return;
+                    if (ggOut == QueryOutcome.Ready) {
+                        SetFinalState("ready");
+                        return;
+                    }
+                    if (ggOut == QueryOutcome.TransportError) {
+                        consecutiveBothErrors++;
+                        if (consecutiveBothErrors >= 2) {
+                            SetFinalState("skipped");
+                            return;
+                        }
+                    } else {
+                        consecutiveBothErrors = 0;
+                    }
+                } else {
+                    consecutiveBothErrors = 0;
+                }
+
+                long remaining = _maxWaitMs - _sw.ElapsedMilliseconds;
+                if (remaining <= 0) {
+                    SetFinalState("timeout");
+                    return;
+                }
+                int waitMs = (int)(remaining < 1500 ? remaining : 1500);
+                if (_cts.Token.WaitHandle.WaitOne(waitMs)) return;
+            }
+        } finally {
+            ReleaseRefs();
+        }
+    }
+
+    public void Dispose() {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        try { _cts.Cancel(); } catch { }
+        ReleaseRefs();
+        GC.SuppressFinalize(this);
     }
 }
 "@
@@ -1349,6 +1514,7 @@ function Show-PreviewDisplay {
 $job = $null
 $serverProc = $null
 $tunnelProc = $null
+$dnsProbe = $null
 $serverAssigned = $false
 $tunnelAssigned = $false
 $sessionStarted = $false
@@ -1575,6 +1741,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return os.path.join(root_real, '__prv_blocked_escape__')
         except ValueError:
             return os.path.join(root_real, '__prv_blocked_escape__')
+        raw_clean = path.split('?', 1)[0].split('#', 1)[0]
+        if not raw_clean.endswith('/') and not os.path.exists(res) and not os.path.splitext(res)[1]:
+            html_cand = res + '.html'
+            if os.path.isfile(html_cand):
+                try:
+                    cand_nc = os.path.normcase(os.path.realpath(html_cand))
+                    if os.path.commonpath([root_nc, cand_nc]) == root_nc:
+                        return html_cand
+                except ValueError:
+                    pass
         return res
     def send_head(self):
         if self._is_blocked_path(self.path):
@@ -1726,6 +1902,21 @@ with Server(('127.0.0.1', PORT), handler) as httpd:
     Show-PreviewDisplay -ModeBadge $modeBadge -ModeColor $modeColor -ServedDir $servedDir `
         -LocalUrl $localUrl -TunnelUrl $tunnelUrl -QrUrl $activeUrl -KvNames $kvNames -KvSource $kvSource
 
+    $dnsReported = $false
+    if (-not $LocalOnly -and -not [string]::IsNullOrEmpty($tunnelBase)) {
+        $tunnelHost = ''
+        try { $tunnelHost = ([Uri]$tunnelBase).Host } catch {}
+        if (-not [string]::IsNullOrEmpty($tunnelHost)) {
+            if ($PSVersionTable.PSVersion.Major -lt 6) {
+                try {
+                    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+                } catch {}
+            }
+            $dnsProbe = [PrvDnsProbe]::new($tunnelHost, 60)
+            Write-Host (C $script:Pal.Muted "  $($script:Sym.Dot) Tunnel DNS: propagating... (local [o]/[e]/[f] ready now)")
+        }
+    }
+
     if ($Open) {
         $null = Open-UrlInBrowser -Url $localUrl -Kind 'default'
     }
@@ -1739,6 +1930,18 @@ with Server(('127.0.0.1', PORT), handler) as httpd:
         $origTreatC = [Console]::TreatControlCAsInput
         [Console]::TreatControlCAsInput = $true
         while ($true) {
+            if ($null -ne $dnsProbe -and -not $dnsReported -and $dnsProbe.State -ne 'pending') {
+                $dState = $dnsProbe.State
+                $dSec = $dnsProbe.ElapsedSeconds
+                if ($dState -eq 'ready') {
+                    Write-Host ('  ' + (C $script:Pal.Green "$($script:Sym.Check) Tunnel DNS ready ($('{0:0.0}' -f $dSec)s) $($script:Sym.Em) scan QR now"))
+                } else {
+                    Write-Host ('  ' + (C $script:Pal.Amber "$($script:Sym.Dot) Tunnel DNS still propagating $($script:Sym.Em) if phone shows ERR_NAME_NOT_RESOLVED, wait a moment and reload"))
+                }
+                $dnsReported = $true
+                try { $dnsProbe.Dispose() } catch {}
+                $dnsProbe = $null
+            }
             if (-not $warnedServerDead -and $serverProc.HasExited) {
                 $warnedServerDead = $true
                 Write-Host (C $script:Pal.Amber "  $($script:Sym.Dot) Warning: local server exited unexpectedly (code $($serverProc.ExitCode)).")
@@ -1820,6 +2023,18 @@ with Server(('127.0.0.1', PORT), handler) as httpd:
     } else {
         Write-Host (C $script:Pal.Muted "  Input redirected $($script:Sym.Mid) hotkeys disabled; terminate process to stop.")
         while (-not $serverProc.HasExited) {
+            if ($null -ne $dnsProbe -and -not $dnsReported -and $dnsProbe.State -ne 'pending') {
+                $dState = $dnsProbe.State
+                $dSec = $dnsProbe.ElapsedSeconds
+                if ($dState -eq 'ready') {
+                    Write-Host ('  ' + (C $script:Pal.Green "$($script:Sym.Check) Tunnel DNS ready ($('{0:0.0}' -f $dSec)s) $($script:Sym.Em) scan QR now"))
+                } else {
+                    Write-Host ('  ' + (C $script:Pal.Amber "$($script:Sym.Dot) Tunnel DNS still propagating $($script:Sym.Em) if phone shows ERR_NAME_NOT_RESOLVED, wait a moment and reload"))
+                }
+                $dnsReported = $true
+                try { $dnsProbe.Dispose() } catch {}
+                $dnsProbe = $null
+            }
             $lines = $serverProc.DrainLines()
             if ($lines.Length -gt 0) { $idleSw.Restart() }
             if ($tunnelProc) { $null = $tunnelProc.DrainLines() }
@@ -1832,6 +2047,10 @@ with Server(('127.0.0.1', PORT), handler) as httpd:
     }
     } while ($false)
 } finally {
+    if ($null -ne $dnsProbe) {
+        try { $dnsProbe.Dispose() } catch {}
+        $dnsProbe = $null
+    }
     if ($null -ne $origTreatC) {
         try { [Console]::TreatControlCAsInput = $origTreatC } catch {}
     }
